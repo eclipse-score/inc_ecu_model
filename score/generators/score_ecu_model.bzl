@@ -21,6 +21,8 @@ def _score_ecu_model_artifacts_impl(ctx):
     args = ctx.actions.args()
     args.add("--input", ctx.file.model)
     args.add("--output-dir", artifacts.path)
+    if ctx.attr.validate_model:
+        args.add("--validate-model")
     ctx.actions.run(
         executable = ctx.attr._runner[DefaultInfo].files_to_run,
         inputs = [ctx.file.model],
@@ -46,6 +48,10 @@ score_ecu_model_artifacts = rule(
             mandatory = True,
             allow_single_file = [".pkl"],
             doc = "Target providing one trusted ECU-model pickle with resolved references.",
+        ),
+        "validate_model": attr.bool(
+            default = False,
+            doc = "Validate the input model structure before generating artifacts.",
         ),
         "_runner": attr.label(
             default = Label("//score/generators:generator_runner"),

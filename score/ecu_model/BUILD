@@ -14,7 +14,10 @@ load("@rules_python//python:defs.bzl", "py_library")
 
 py_library(
     name = "ecu_model",
-    srcs = ["model.py"],
+    srcs = [
+        "model.py",
+        "model_category.py",
+    ],
     visibility = ["//visibility:public"],
     deps = [
         "@pypi//pydantic",

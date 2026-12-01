@@ -74,7 +74,7 @@ class TestServicePort(unittest.TestCase):
         with self.assertRaises(ValidationError):
             RequiredServicePort(name="VehicleStateConsumer", interface=self._service_interface())
 
-    def test_port_specification_instantiation_and_registration(self) -> None:
+    def test_port_specification_instantiation_without_registration(self) -> None:
         design = InterfaceDefinition(name="VehicleState", version=Version())
         design_element = PortDefinition(
             interface_design=design,
@@ -83,7 +83,7 @@ class TestServicePort(unittest.TestCase):
 
         self.assertIs(design_element.interface_design, design)
         self.assertEqual(design_element.description, "Speed port specification")
-        self.assertIs(ModelRegistry.elements[design_element.id], design_element)
+        self.assertNotIn(design_element.id, ModelRegistry.get_all_elements())
 
     def test_required_port_with_matching_port_spec_succeeds(self) -> None:
         design = InterfaceDefinition(name="VehicleState", version=Version())

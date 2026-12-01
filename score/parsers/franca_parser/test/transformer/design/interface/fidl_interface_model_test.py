@@ -71,7 +71,7 @@ class FIDLInterfaceModelTest(unittest.TestCase):
         self.assertTrue(
             all(
                 not type(element).__module__.startswith("score.parsers.franca_parser.model")
-                for element in ModelRegistry.elements.values()
+                for element in ModelRegistry.get_all_elements().values()
             )
         )
 

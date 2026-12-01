@@ -12,13 +12,14 @@
 # *******************************************************************************
 
 from enum import Enum
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import Field, field_validator, model_validator
 
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName
 from score.ecu_model.data_types.primitives import PrimitiveDataType
 from score.ecu_model.model import RegisteredModelElement
+from score.ecu_model.model_category import ModelCategory
 
 
 class DataTypeKind(str, Enum):
@@ -60,6 +61,8 @@ class DataTypeSource(str, Enum):
 
 class DataTypeBase(RegisteredModelElement):
     """Shared metadata for data types that are declared in a source language."""
+
+    category: ClassVar[ModelCategory] = ModelCategory.DATA_TYPES
 
     kind: DataTypeKind = Field(
         description="Discriminator identifying the concrete data type definition kind",

@@ -38,7 +38,7 @@ class TestEnumValueRegistry(unittest.TestCase):
         self.assertNotIsInstance(literal, RegisteredModelElement)
         self.assertIsInstance(literal.id, UUID)
         self.assertEqual(literal.description, "Parked gear")
-        self.assertNotIn(literal.id, ModelRegistry.elements)
+        self.assertNotIn(literal.id, ModelRegistry.get_all_elements())
         with self.assertRaises(ValidationError):
             literal.value = True
 
@@ -46,7 +46,7 @@ class TestEnumValueRegistry(unittest.TestCase):
         literal = EnumValue(name="PARK", value=0)
         enumeration = EnumDataType(name="Gear", source_kind=DataTypeSource.FRANCA, values=(literal,))
 
-        self.assertEqual(ModelRegistry.elements, {enumeration.id: enumeration})
+        self.assertEqual(ModelRegistry.get_all_datatypes(), {enumeration.id: enumeration})
         self.assertIs(enumeration.values[0], literal)
 
     def test_registry_round_trip_preserves_owned_literal_without_registering_it(self) -> None:
@@ -61,7 +61,7 @@ class TestEnumValueRegistry(unittest.TestCase):
         ModelRegistry.elements.clear()
 
         self.assertEqual(ModelRegistry.deserialize(payload), 1)
-        restored_enum = ModelRegistry.elements[enumeration.id]
+        restored_enum = ModelRegistry.get_all_datatypes()[enumeration.id]
         self.assertIsInstance(restored_enum, EnumDataType)
         restored_literal = restored_enum.values[0]
         self.assertIsNot(restored_literal, literal)
@@ -70,7 +70,7 @@ class TestEnumValueRegistry(unittest.TestCase):
         self.assertEqual(restored_literal.value, literal.value)
         self.assertEqual(restored_literal.description, literal.description)
         self.assertEqual(restored_literal.deployment_properties, literal.deployment_properties)
-        self.assertNotIn(restored_literal.id, ModelRegistry.elements)
+        self.assertNotIn(restored_literal.id, ModelRegistry.get_all_elements())
 
 
 class TestEnumDataType(unittest.TestCase):

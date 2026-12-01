@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from pydantic import Field, field_validator, model_validator
 
 from score.ecu_model.common.version import Version
@@ -21,14 +23,15 @@ from score.ecu_model.data_types.common import DataTypeBase, DataTypeOrReference,
 from score.ecu_model.data_types.composite import DataTypeField
 from score.ecu_model.data_types.enum import EnumDataType
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName, SelectableIdentifier
-from score.ecu_model.model import RegisteredModelElement
+from score.ecu_model.model import ModelElement, RegisteredModelElement
+from score.ecu_model.model_category import ModelCategory
 
 _DeploymentPropertyMap = (
     dict[str, object] | dict[Identifier, dict[str, object]] | dict[SelectableIdentifier, dict[str, object]]
 )
 
 
-class Broadcast(RegisteredModelElement):
+class Broadcast(ModelElement):
     """Named service broadcast / event carrying zero or more output data types."""
 
     name: SelectableIdentifier
@@ -36,7 +39,7 @@ class Broadcast(RegisteredModelElement):
     selective: bool = Field(default=False, description="Indicates if the broadcast targets a subset of clients")
 
 
-class Attribute(RegisteredModelElement):
+class Attribute(ModelElement):
     """Named service attribute field with access properties."""
 
     name: Identifier
@@ -46,7 +49,7 @@ class Attribute(RegisteredModelElement):
     subscribable: bool = Field(default=True, description="Indicates if the attribute can be subscribed to")
 
 
-class Method(RegisteredModelElement):
+class Method(ModelElement):
     """Named service method with input, output, and error definitions."""
 
     name: SelectableIdentifier
@@ -65,7 +68,7 @@ class Method(RegisteredModelElement):
     )
 
 
-class InterfaceDefinition(RegisteredModelElement):
+class InterfaceDefinition(ModelElement):
     """Reusable design-time declaration of an interface."""
 
     name: Identifier
@@ -108,6 +111,8 @@ class InterfaceDefinition(RegisteredModelElement):
 
 class ServiceInterface(RegisteredModelElement):
     """Concrete deployment of an InterfaceDefinition."""
+
+    category: ClassVar[ModelCategory] = ModelCategory.SERVICE_INTERFACES
 
     name: Identifier
     namespace: QualifiedName = Field(default_factory=QualifiedName)

@@ -13,18 +13,14 @@
 
 """Select concrete service deployments from the loaded ECU model."""
 
-from collections.abc import Mapping
-from uuid import UUID
-
 from score.ecu_model.communication.service_interface import ServiceInterface
-from score.ecu_model.model import ModelElement
+from score.ecu_model.model import ModelRegistry
 
 
 class LayoutCollector:
     """Select layout inputs from the model's service-interface section."""
 
     @staticmethod
-    def collect(model: Mapping[str, Mapping[UUID, ModelElement]]) -> tuple[ServiceInterface, ...]:
-        """Select deployments when the model has a service-interface section."""
-        service_interfaces = model.get("service_interfaces", {})
-        return tuple(element for element in service_interfaces.values() if isinstance(element, ServiceInterface))
+    def collect() -> tuple[ServiceInterface, ...]:
+        """Collect registered service-interface deployments."""
+        return tuple(ModelRegistry.get_all_service_interfaces().values())

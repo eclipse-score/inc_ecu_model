@@ -68,6 +68,7 @@ def main() -> None:
     argument_parser.add_argument("--registry-pickle", action="append", default=[])
     argument_parser.add_argument("--output", required=True)
     argument_parser.add_argument("--text-output")
+    argument_parser.add_argument("--validate-model", action="store_true")
     arguments = argument_parser.parse_args()
 
     output_path = Path(arguments.output)
@@ -84,7 +85,7 @@ def main() -> None:
     if text_output_path is not None:
         text_output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    result = load_and_merge(arguments.registry_pickle)
+    result = load_and_merge(arguments.registry_pickle, validate_model=arguments.validate_model)
     output_path.write_bytes(pickle.dumps(result, protocol=pickle.HIGHEST_PROTOCOL))
 
     if text_output_path is not None:

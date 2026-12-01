@@ -11,8 +11,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
+from __future__ import annotations
+
 import pickle
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 from uuid import UUID, uuid4
 
 from pydantic import (
@@ -21,19 +23,33 @@ from pydantic import (
     Field,
 )
 
+from score.ecu_model.model_category import ModelCategory
+
+if TYPE_CHECKING:
+    from score.ecu_model.communication.service_interface import ServiceInterface
+    from score.ecu_model.data_types.common import DataTypeBase
+
 
 class ModelRegistry:
     """
-    This class provides a registry for instances of RegisteredModelElement. Registered model elements are
-    automatically tracked in the registry to ensure uniqueness and to make them resolvable by their identifier for the
-    whole lifetime of the process.
+    This class provides a registry for categorized RegisteredModelElement instances. DataTypeBase and ServiceInterface
+    models are tracked to ensure uniqueness and to make them resolvable by their identifier for the whole lifetime of
+    the process.
     Future extensions, additional post-initialization, validation, etc. actions can be implemented here.
     """
 
-    elements: ClassVar[dict[UUID, "RegisteredModelElement"]] = {}
+    Category = ModelCategory
+
+    elements: ClassVar[dict[str, dict[UUID, RegisteredModelElement]]] = {}
 
     @classmethod
-    def register(cls, element: "RegisteredModelElement") -> None:
+    def _category_for(cls, element: RegisteredModelElement) -> ModelCategory | None:
+        """Return the supported category declared by the element's model class."""
+        category = getattr(type(element), "category", None)
+        return category if isinstance(category, ModelCategory) else None
+
+    @classmethod
+    def register(cls, element: RegisteredModelElement) -> None:
         """
         Register a model element by its unique identifier.
 
@@ -43,40 +59,87 @@ class ModelRegistry:
         Raises:
             TypeError: If the object is not a RegisteredModelElement.
             ValueError: If an element with the same ID already exists in the registry.
+
+        Registered model elements without a supported category are not stored.
         """
         if not isinstance(element, RegisteredModelElement):
             raise TypeError(f"Expected instance of RegisteredModelElement, got {type(element).__name__}")
-        if element.id in ModelRegistry.elements:
+        category = cls._category_for(element)
+        if category is None:
+            return
+        if any(element.id in category_elements for category_elements in ModelRegistry.elements.values()):
             raise ValueError(f"Duplicate instance {str(element)}")
-        ModelRegistry.elements[element.id] = element
+        ModelRegistry.elements.setdefault(category.value, {})[element.id] = element
+
+    @classmethod
+    def get_all_elements(cls) -> dict[UUID, RegisteredModelElement]:
+        """Return a flat snapshot of all registered elements keyed by UUID."""
+        return {identity: element for category in cls.elements.values() for identity, element in category.items()}
+
+    @classmethod
+    def get_all_datatypes(cls) -> dict[UUID, DataTypeBase]:
+        """Return a snapshot of all registered data type definitions."""
+        elements = cls.elements.get(ModelCategory.DATA_TYPES.value, {})
+        return dict(elements)
+
+    @classmethod
+    def get_all_service_interfaces(cls) -> dict[UUID, ServiceInterface]:
+        """Return a snapshot of all registered deployed service interfaces."""
+        elements = cls.elements.get(ModelCategory.SERVICE_INTERFACES.value, {})
+        return dict(elements)
 
     @classmethod
     def serialize(cls) -> bytes:
         """
-        Pickle the whole registry, i.e. every registered model element.
+        Pickle every registered model element, grouped by its class category.
         """
         return pickle.dumps(ModelRegistry.elements, protocol=pickle.HIGHEST_PROTOCOL)
 
     @classmethod
-    def deserialize(cls, data: bytes) -> int:
+    def deserialize(cls, data: bytes, *, validate_model: bool = False) -> int:
         """
         Replace the registry with a previously serialized one and return the number of restored elements.
 
         Args:
             data: Payload produced by serialize().
-
-        Raises:
-            TypeError: If the payload does not contain a registry of model elements.
+            validate_model: If true, validate the serialized model structure and entries before replacing the current registry.
         """
         restored = pickle.loads(data)
-        if not isinstance(restored, dict) or not all(
-            isinstance(key, UUID) and isinstance(value, RegisteredModelElement) for key, value in restored.items()
-        ):
-            raise TypeError("Payload does not contain a ModelRegistry")
+        if validate_model:
+            cls._validate_serialized_registry(restored)
         # Replacing the contents rather than the dict itself keeps existing references to the registry valid.
         ModelRegistry.elements.clear()
         ModelRegistry.elements.update(restored)
-        return len(ModelRegistry.elements)
+        return sum(len(category_elements) for category_elements in restored.values())
+
+    @classmethod
+    def _validate_serialized_registry(cls, restored: object) -> None:
+        """Validate registry categories and ensure each key matches its registered element."""
+        if not isinstance(restored, dict):
+            raise TypeError("Serialized model registry must be a category mapping")
+
+        seen_ids: set[UUID] = set()
+        for category_name, category_elements in restored.items():
+            if not isinstance(category_name, str):
+                raise TypeError("Serialized model registry category names must be strings")
+            try:
+                category = ModelCategory(category_name)
+            except ValueError as error:
+                raise ValueError(f"Unsupported model registry category: {category_name}") from error
+            if not isinstance(category_elements, dict):
+                raise TypeError(f"Serialized model registry category {category_name!r} must map IDs to elements")
+            for identity, element in category_elements.items():
+                if not isinstance(identity, UUID):
+                    raise TypeError(f"Model registry keys in {category_name!r} must be UUIDs")
+                if not isinstance(element, RegisteredModelElement):
+                    raise TypeError(f"Model registry entry {identity} is not a RegisteredModelElement")
+                if identity != element.id:
+                    raise ValueError(f"Model registry key {identity} does not match element ID {element.id}")
+                if cls._category_for(element) is not category:
+                    raise ValueError(f"Model registry entry {identity} is stored under the wrong category")
+                if identity in seen_ids:
+                    raise ValueError(f"Duplicate model registry ID: {identity}")
+                seen_ids.add(identity)
 
 
 class ModelElement(BaseModel):
@@ -98,7 +161,7 @@ class ModelElement(BaseModel):
 
 
 class RegisteredModelElement(ModelElement, ModelRegistry):
-    """A model element automatically registered in ModelRegistry."""
+    """A model element auto-registered when subclasses declare category: ClassVar[ModelCategory]."""
 
     def model_post_init(self, context: Any, /) -> None:
         """Register the element after its fields have been validated."""

@@ -16,10 +16,11 @@ load("//score/parsers/franca_parser:franca_parser.bzl", "franca_parse")
 
 franca_parse(
     name = "fidl_integration_model",
-    srcs = ["//score/parsers/franca_parser/test/parser/test_data:registry_integration/service.fidl"],
+    srcs = ["//score/parsers/franca_parser/test/parser/test_data:registry_integration/interfaces.fdepl"],
     deps = [
         "//score/parsers/franca_parser/test/parser/test_data:registry_integration/common.fidl",
         "//score/parsers/franca_parser/test/parser/test_data:registry_integration/events.fidl",
+        "//score/parsers/franca_parser/test/parser/test_data:registry_integration/service.fidl",
     ],
 )
 

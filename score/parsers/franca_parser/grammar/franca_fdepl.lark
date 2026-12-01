@@ -303,7 +303,7 @@ fd_interface_element: \
     | fd_event_group
 
 fd_attribute: \
-    f_annotation_block? \
+    [f_annotation_block] \
     "attribute" f_valid_id "{" \
         fd_event_group_ref? \
         fd_parameter_set? \
@@ -311,20 +311,20 @@ fd_attribute: \
     "}"
 
 fd_event_group: \
-    f_annotation_block? \
+    [f_annotation_block] \
     "eventgroup" fd_valid_id "{" \
         fd_parameter_set? \
     "}"
 
 fd_event_group_ref: \
-    f_annotation_block? \
+    [f_annotation_block] \
     "eventgroups" "{" \
         fd_valid_id* \
         fd_parameter_set? \
     "}"
 
 fd_method: \
-    f_annotation_block? \
+    [f_annotation_block] \
     "method" fi_id_with_selector "{" \
         fd_parameter_set? \
         fd_input_arguments? \
@@ -346,7 +346,7 @@ fd_argument: \
     "}"
 
 fd_broadcast: \
-    f_annotation_block? \
+    [f_annotation_block] \
     "broadcast" fi_id_with_selector "{" \
         fd_event_group_ref? \
         fd_parameter_set? \

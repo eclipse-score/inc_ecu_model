@@ -59,7 +59,7 @@ class TypedefTypeTest(unittest.TestCase):
         original_model = alias.model_dump()
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory) / "out"
-            DatatypeGenerator().generate({"data_types": {alias.id: alias}}, output_dir)
+            DatatypeGenerator().generate(output_dir)
             content = (output_dir / "example/Count.h").read_text(encoding="utf-8")
             self.assertIn("#include <cstdint>", content)
             self.assertIn("using Count = std::uint16_t;", content)

@@ -72,7 +72,7 @@ class StructTypeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory)
 
-            DatatypeGenerator().generate({"data_types": {record.id: record}}, output_dir)
+            DatatypeGenerator().generate(output_dir)
 
             content = (output_dir / "example/Record.h").read_text(encoding="utf-8")
             self.assertIn(
@@ -142,7 +142,7 @@ class StructTypeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory)
 
-            DatatypeGenerator().generate({"data_types": {parent.id: parent}}, output_dir)
+            DatatypeGenerator().generate(output_dir)
 
             content = (output_dir / "example/Parent.h").read_text(encoding="utf-8")
             self.assertIn("    using first_generated_type = ::example::ChildAlias;", content)
@@ -225,7 +225,7 @@ class StructTypeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory)
 
-            DatatypeGenerator().generate({"data_types": {derived.id: derived}}, output_dir)
+            DatatypeGenerator().generate(output_dir)
 
             content = (output_dir / "app/Record.h").read_text(encoding="utf-8")
             self.assertIn("struct Record {", content)

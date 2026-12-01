@@ -90,8 +90,8 @@ protobuf_parse(
 `ProtoInfo`, declares those files as action inputs, and passes their paths to
 the executable. It does not reconstruct `--proto_path` from `File.path`,
 external repository names, or `_virtual_imports` paths. Its pickle contains the
-registered model elements keyed by UUID, matching the output contract used by
-the Franca parser.
+registered model elements grouped by model category, then keyed by UUID,
+matching the output contract used by the Franca parser.
 
 The parser runner forwards Bazel-provided descriptor artifact paths to
 `ProtobufToDataTypeParser.parse()`. The parser loads and combines those artifacts

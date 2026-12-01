@@ -105,7 +105,7 @@ def load_pipeline_registry():
     ModelRegistry.deserialize(output_path.read_bytes())
     return {
         element.fully_qualified_name: element
-        for element in ModelRegistry.elements.values()
+        for element in ModelRegistry.get_all_elements().values()
         if isinstance(element, DataTypeBase) and element.name is not None
     }
 

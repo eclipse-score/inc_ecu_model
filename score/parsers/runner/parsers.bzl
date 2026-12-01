@@ -25,6 +25,8 @@ def _load_and_merge_impl(ctx):
     args = ctx.actions.args()
     args.add_all(registry_files, before_each = "--registry-pickle")
     args.add("--output", ctx.outputs.out)
+    if ctx.attr.validate_model:
+        args.add("--validate-model")
     if ctx.outputs.txt_out:
         args.add("--text-output", ctx.outputs.txt_out)
         output_files.append(ctx.outputs.txt_out)
@@ -49,6 +51,10 @@ load_and_merge = rule(
             doc = "Targets each producing one pickle serialized by ModelRegistry.serialize().",
         ),
         "txt_out": attr.output(doc = "Optional human-readable merged output."),
+        "validate_model": attr.bool(
+            default = False,
+            doc = "Validate parser model structure before merging model elements.",
+        ),
         "_runner": attr.label(
             default = Label("//score/parsers/runner:run_load_and_merge"),
             executable = True,

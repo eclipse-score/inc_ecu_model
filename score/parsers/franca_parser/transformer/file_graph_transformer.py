@@ -85,19 +85,23 @@ class FrancaFileGraphTransformer:
             self._process_file(imported_file.file_path)
 
         # 2. Process the current file
-        if parsed_file.file_path.suffix == ".fidl":
-            transformer = FIDLTransformer(self._transformed_files, parsed_file)
-            file_model = transformer.transform_file()
-            self._pending_datatype_references.extend(transformer.pending_datatype_references)
-        elif parsed_file.file_path.suffix in {".fdepl", ".cdepl"}:
-            transformer = FDEPLTransformer(
-                self._transformed_files,
-                parsed_file,
-                self._deployment_property_applier,
-            )
-            file_model = transformer.transform_file()
-            self._pending_use_definitions.extend(transformer.pending_use_definitions)
-        else:
-            raise ValueError(f"Unsupported Franca source type: {parsed_file.file_path}")
+        try:
+            if parsed_file.file_path.suffix == ".fidl":
+                transformer = FIDLTransformer(self._transformed_files, parsed_file)
+                file_model = transformer.transform_file()
+                self._pending_datatype_references.extend(transformer.pending_datatype_references)
+            elif parsed_file.file_path.suffix in {".fdepl", ".cdepl"}:
+                transformer = FDEPLTransformer(
+                    self._transformed_files,
+                    parsed_file,
+                    self._deployment_property_applier,
+                )
+                file_model = transformer.transform_file()
+                self._pending_use_definitions.extend(transformer.pending_use_definitions)
+            else:
+                raise ValueError(f"Unsupported Franca source type: {parsed_file.file_path}")
+        except Exception as error:
+            error.add_note(f"while transforming Franca file: {parsed_file.file_path}")
+            raise
         self._transformed_files[file_path] = file_model
         self._visiting_files.remove(file_path)

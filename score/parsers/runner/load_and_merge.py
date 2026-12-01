@@ -20,9 +20,13 @@ from uuid import UUID
 from score.ecu_model.model import ModelRegistry, RegisteredModelElement
 
 
-def load_and_merge(registry_pickle_files: Sequence[str]) -> dict[str, object]:
-    """Merge parser registry pickles into a single model data-types mapping."""
-    merged_elements: dict[UUID, RegisteredModelElement] = {}
+def load_and_merge(
+    registry_pickle_files: Sequence[str], validate_model: bool = False
+) -> dict[str, dict[UUID, RegisteredModelElement]]:
+    """Merge parser registries into the category mappings consumed by generators."""
+    seen_ids: set[UUID] = set()
+    merged_datatypes: dict[UUID, RegisteredModelElement] = {}
+    merged_service_interfaces: dict[UUID, RegisteredModelElement] = {}
 
     for registry_path in registry_pickle_files:
         registry_file = Path(registry_path)
@@ -30,17 +34,22 @@ def load_and_merge(registry_pickle_files: Sequence[str]) -> dict[str, object]:
             raise RuntimeError(f"Registry pickle file missing: {registry_file}")
 
         try:
-            ModelRegistry.deserialize(registry_file.read_bytes())
-            parser_elements = dict(ModelRegistry.elements)
+            ModelRegistry.deserialize(registry_file.read_bytes(), validate_model=validate_model)
+            parser_datatypes = ModelRegistry.get_all_datatypes()
+            parser_service_interfaces = ModelRegistry.get_all_service_interfaces()
+            parser_elements = {**parser_datatypes, **parser_service_interfaces}
         except Exception as error:
             raise RuntimeError(f"Failed to load registry pickle {registry_file}: {error}") from error
 
-        duplicate_ids = merged_elements.keys() & parser_elements.keys()
+        duplicate_ids = seen_ids & parser_elements.keys()
         if duplicate_ids:
             duplicate_id = min(duplicate_ids, key=str)
             raise RuntimeError(f"Duplicate model element ID {duplicate_id} in {registry_file}")
-        merged_elements.update(parser_elements)
+        seen_ids.update(parser_elements)
+        merged_datatypes.update(parser_datatypes)
+        merged_service_interfaces.update(parser_service_interfaces)
 
     ModelRegistry.elements.clear()
-    ModelRegistry.elements.update(merged_elements)
-    return {"data_types": merged_elements}
+    ModelRegistry.elements[ModelRegistry.Category.DATA_TYPES.value] = merged_datatypes
+    ModelRegistry.elements[ModelRegistry.Category.SERVICE_INTERFACES.value] = merged_service_interfaces
+    return ModelRegistry.elements
