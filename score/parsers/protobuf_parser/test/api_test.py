@@ -84,13 +84,13 @@ class ProtobufApiIntegrationTest(unittest.TestCase):
     """Exercise the public API without compiler or macro dependencies."""
 
     def parse_to_registry(self, descriptor_set_paths: list[Path]) -> dict[str, DataTypeBase]:
-        existing_ids = set(ModelRegistry.elements)
+        existing_ids = set(ModelRegistry.get_all_elements())
         ProtobufToDataTypeParser.parse(descriptor_set_paths)
         registry_bytes = ModelRegistry.serialize()
         ModelRegistry.deserialize(registry_bytes)
         return {
             element.fully_qualified_name: element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_elements().values()
             if element.id not in existing_ids and isinstance(element, DataTypeBase) and element.name is not None
         }
 

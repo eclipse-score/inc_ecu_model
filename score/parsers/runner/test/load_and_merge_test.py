@@ -24,9 +24,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import UUID
 
-from score.ecu_model.architecture.activity import Activity
-from score.ecu_model.communication.service_interface import Broadcast
-from score.ecu_model.data_types.identifier import Identifier
+from score.ecu_model.common.version import Version
+from score.ecu_model.communication.service_interface import (
+    Broadcast,
+    InterfaceDefinition,
+    ServiceInterface,
+)
+from score.ecu_model.data_types.common import DataTypeSource
+from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.model import ModelRegistry, RegisteredModelElement
 from score.parsers.runner.load_and_merge import load_and_merge
 from score.parsers.runner.run_load_and_merge import _stringify_keys, main
@@ -47,10 +52,21 @@ class TestLoadAndMerge(unittest.TestCase):
 
     def write_registry(self, name: str, element: RegisteredModelElement) -> str:
         ModelRegistry.elements.clear()
-        ModelRegistry.elements[element.id] = element
+        ModelRegistry.register(element)
         path = self.directory / name
         path.write_bytes(ModelRegistry.serialize())
         return str(path)
+
+    @staticmethod
+    def datatype(name: str) -> StructDataType:
+        return StructDataType(name=name, source_kind=DataTypeSource.FRANCA)
+
+    @staticmethod
+    def service_interface(name: str) -> ServiceInterface:
+        return ServiceInterface(
+            name=name,
+            design_element=InterfaceDefinition(name=f"{name}Design", version=Version()),
+        )
 
     def run_merge(self, inputs: list[str], name: str) -> Path:
         output = self.directory / name
@@ -68,42 +84,48 @@ class TestLoadAndMerge(unittest.TestCase):
         return output
 
     def test_merges_arbitrary_number_of_registries(self) -> None:
-        elements = [RegisteredModelElement(description=str(index)) for index in range(5)]
+        elements = [self.datatype(f"Type{index}") for index in range(3)] + [
+            self.service_interface(f"Service{index}") for index in range(2)
+        ]
         inputs = [self.write_registry(f"parser_{index}.pkl", element) for index, element in enumerate(elements)]
 
-        result = load_and_merge(inputs)
+        result = load_and_merge(inputs, validate_model=True)
 
-        expected = {element.id: element for element in elements}
-        self.assertEqual(ModelRegistry.elements, expected)
-        self.assertEqual(result["data_types"], expected)
+        expected_datatypes = {element.id: element for element in elements[:3]}
+        expected_services = {element.id: element for element in elements[3:]}
+        self.assertEqual(
+            ModelRegistry.elements,
+            {
+                "data_types": expected_datatypes,
+                "service_interfaces": expected_services,
+            },
+        )
+        self.assertIs(result, ModelRegistry.elements)
+        self.assertEqual(result, {"data_types": expected_datatypes, "service_interfaces": expected_services})
 
     def test_single_registry(self) -> None:
-        element = RegisteredModelElement(description="single")
+        element = self.datatype("Single")
         registry = self.write_registry("single.pkl", element)
 
         load_and_merge([registry])
 
-        self.assertEqual(ModelRegistry.elements, {element.id: element})
+        self.assertEqual(
+            ModelRegistry.elements,
+            {"data_types": {element.id: element}, "service_interfaces": {}},
+        )
 
     def test_empty_list_clears_registry(self) -> None:
-        RegisteredModelElement(description="stale")
+        self.datatype("Stale")
 
-        self.assertEqual(load_and_merge([]), {"data_types": {}})
-        self.assertEqual(ModelRegistry.elements, {})
+        self.assertEqual(load_and_merge([]), {"data_types": {}, "service_interfaces": {}})
+        self.assertEqual(ModelRegistry.elements, {"data_types": {}, "service_interfaces": {}})
 
     def test_missing_file_is_rejected(self) -> None:
         with self.assertRaisesRegex(RuntimeError, "Registry pickle file missing"):
             load_and_merge([str(self.directory / "missing.pkl")])
 
-    def test_non_registry_pickle_is_rejected(self) -> None:
-        path = self.directory / "invalid.pkl"
-        path.write_bytes(pickle.dumps({"data_types": {}}))
-
-        with self.assertRaisesRegex(RuntimeError, "Payload does not contain a ModelRegistry"):
-            load_and_merge([str(path)])
-
     def test_duplicate_element_ids_are_rejected(self) -> None:
-        element = RegisteredModelElement()
+        element = self.datatype("Repeated")
         first = self.write_registry("first.pkl", element)
         second = self.write_registry("second.pkl", element)
 
@@ -111,34 +133,44 @@ class TestLoadAndMerge(unittest.TestCase):
             load_and_merge([first, second])
 
     def test_cli_merges_model_types_into_final_result(self) -> None:
-        elements = [
-            RegisteredModelElement(description="generic parser"),
-            Activity(name=Identifier("Activity")),
-            Broadcast(name="Event"),
-        ]
+        datatype = self.datatype("Speed")
+        design = InterfaceDefinition(
+            name="Vehicle",
+            version=Version(),
+            broadcasts={"Changed": Broadcast(name="Changed")},
+        )
+        service = ServiceInterface(
+            name="VehicleDeployment",
+            design_element=design,
+            broadcast_deployment_properties={name: {} for name in design.broadcasts},
+        )
+        elements = [datatype, service]
         inputs = [self.write_registry(f"parser_{index}.pkl", element) for index, element in enumerate(elements)]
 
         output = self.run_merge(inputs, "merged.pkl")
 
         result = pickle.loads(output.read_bytes())
-        self.assertEqual(result, {"data_types": {element.id: element for element in elements}})
+        self.assertEqual(
+            result,
+            {"data_types": {datatype.id: datatype}, "service_interfaces": {service.id: service}},
+        )
         text = json.loads(output.with_suffix(".json").read_text(encoding="utf-8"))
-        self.assertEqual(set(text), {"data_types"})
-        self.assertEqual(set(text["data_types"]), {str(element.id) for element in elements})
+        self.assertEqual(set(text), {"data_types", "service_interfaces"})
+        self.assertEqual(set(text["data_types"]), {str(datatype.id)})
+        self.assertEqual(set(text["service_interfaces"]), {str(service.id)})
         self.assertEqual(text, json.loads(json.dumps(_stringify_keys(result), default=str)))
 
-    def test_cli_final_result_is_not_a_raw_registry_input(self) -> None:
-        element = RegisteredModelElement(description="parser")
+    def test_cli_final_result_can_be_merged_again(self) -> None:
+        element = self.datatype("Parser")
         registry = self.write_registry("parser.pkl", element)
         output = self.run_merge([registry], "merged.pkl")
 
-        with self.assertRaisesRegex(RuntimeError, "Payload does not contain a ModelRegistry"):
-            load_and_merge([str(output)])
+        self.assertEqual(load_and_merge([str(output)]), pickle.loads(output.read_bytes()))
 
     def test_cli_empty_list_writes_empty_result(self) -> None:
         output = self.run_merge([], "empty.pkl")
 
-        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}})
+        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}, "service_interfaces": {}})
 
     def invoke_main(self, arguments: list[str], workspace: str = "") -> None:
         with (
@@ -148,8 +180,8 @@ class TestLoadAndMerge(unittest.TestCase):
             main()
 
     def test_main_merges_repeated_inputs_and_creates_output_directories(self) -> None:
-        first = RegisteredModelElement(description="first")
-        second = RegisteredModelElement(description="second")
+        first = self.datatype("First")
+        second = self.datatype("Second")
         first_input = self.write_registry("first.pkl", first)
         second_input = self.write_registry("second.pkl", second)
         output = self.directory / "binary" / "merged.pkl"
@@ -168,8 +200,15 @@ class TestLoadAndMerge(unittest.TestCase):
             ]
         )
 
-        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {first.id: first, second.id: second}})
-        self.assertEqual(ModelRegistry.elements, {first.id: first, second.id: second})
+        expected_datatypes = {first.id: first, second.id: second}
+        self.assertEqual(
+            pickle.loads(output.read_bytes()),
+            {"data_types": expected_datatypes, "service_interfaces": {}},
+        )
+        self.assertEqual(
+            ModelRegistry.elements,
+            {"data_types": expected_datatypes, "service_interfaces": {}},
+        )
         text = json.loads(text_output.read_text(encoding="utf-8"))
         self.assertEqual(set(text["data_types"]), {str(first.id), str(second.id)})
 
@@ -178,7 +217,7 @@ class TestLoadAndMerge(unittest.TestCase):
 
         self.invoke_main(["--output", str(output)])
 
-        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}})
+        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}, "service_interfaces": {}})
         self.assertEqual(list(output.parent.iterdir()), [output])
 
     def test_main_resolves_relative_outputs_against_workspace(self) -> None:
@@ -187,10 +226,13 @@ class TestLoadAndMerge(unittest.TestCase):
             workspace=str(self.directory),
         )
 
-        self.assertEqual(pickle.loads((self.directory / "binary/merged.pkl").read_bytes()), {"data_types": {}})
+        self.assertEqual(
+            pickle.loads((self.directory / "binary/merged.pkl").read_bytes()),
+            {"data_types": {}, "service_interfaces": {}},
+        )
         self.assertEqual(
             json.loads((self.directory / "text/merged.json").read_text(encoding="utf-8")),
-            {"data_types": {}},
+            {"data_types": {}, "service_interfaces": {}},
         )
 
     def test_main_preserves_absolute_outputs_with_workspace(self) -> None:
@@ -203,14 +245,17 @@ class TestLoadAndMerge(unittest.TestCase):
             workspace=str(workspace),
         )
 
-        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}})
+        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}, "service_interfaces": {}})
         self.assertTrue(text_output.is_file())
         self.assertFalse(workspace.exists())
 
     def test_main_workspace_without_text_output(self) -> None:
         self.invoke_main(["--output", "merged.pkl"], workspace=str(self.directory))
 
-        self.assertEqual(pickle.loads((self.directory / "merged.pkl").read_bytes()), {"data_types": {}})
+        self.assertEqual(
+            pickle.loads((self.directory / "merged.pkl").read_bytes()),
+            {"data_types": {}, "service_interfaces": {}},
+        )
 
     def test_main_requires_output_argument(self) -> None:
         with patch("sys.stderr"), self.assertRaises(SystemExit) as raised:
@@ -236,7 +281,7 @@ class TestLoadAndMerge(unittest.TestCase):
         ):
             run_path(str(script), run_name="__main__")
 
-        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}})
+        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}, "service_interfaces": {}})
 
 
 class TestStringifyKeys(unittest.TestCase):
@@ -266,7 +311,6 @@ class TestStringifyKeys(unittest.TestCase):
 
     def test_pydantic_fields_are_converted_recursively(self) -> None:
         event = Broadcast(name="Event")
-        self.addCleanup(ModelRegistry.elements.pop, event.id)
 
         self.assertEqual(
             _stringify_keys(event),

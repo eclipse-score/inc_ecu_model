@@ -263,7 +263,7 @@ class TestServiceInterface(unittest.TestCase):
             attribute.name = "Speed:invalid"
         self.assertEqual(attribute.name, Identifier("Speed"))
 
-    def test_registry_round_trip_preserves_member_identities_and_references(self) -> None:
+    def test_registry_round_trip_preserves_owned_members_without_registering_them(self) -> None:
         method = Method(name="Query:first")
         broadcast = Broadcast(name="Changed:first")
         attribute = Attribute(name="Speed", data_type="SpeedData")
@@ -283,9 +283,9 @@ class TestServiceInterface(unittest.TestCase):
         )
         serialized = ModelRegistry.serialize()
         ModelRegistry.elements.clear()
-        self.assertEqual(ModelRegistry.deserialize(serialized), 5)
-        restored_design = ModelRegistry.elements[design.id]
-        restored_deployment = ModelRegistry.elements[deployment.id]
+        self.assertEqual(ModelRegistry.deserialize(serialized), 1)
+        restored_deployment = ModelRegistry.elements["service_interfaces"][deployment.id]
+        restored_design = restored_deployment.design_element
         self.assertIs(restored_deployment.design_element, restored_design)
         for members, properties, original in (
             (restored_design.methods, restored_deployment.method_deployment_properties, method),
@@ -295,9 +295,11 @@ class TestServiceInterface(unittest.TestCase):
             with self.subTest(member=type(original).__name__):
                 lookup = type(original.name)(original.name.as_str)
                 restored_member = members[lookup]
-                self.assertIs(restored_member, ModelRegistry.elements[original.id])
+                self.assertEqual(restored_member.id, original.id)
+                self.assertNotIn(original.id, ModelRegistry.get_all_elements())
                 self.assertIs(next(iter(members)), restored_member.name)
                 self.assertIn(lookup, properties)
+        self.assertNotIn(design.id, ModelRegistry.get_all_elements())
 
     def test_service_id_must_be_a_non_negative_integer(self) -> None:
         with self.assertRaises(ValidationError):

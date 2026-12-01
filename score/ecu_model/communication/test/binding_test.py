@@ -50,10 +50,10 @@ class TestCommunicationBinding(unittest.TestCase):
         self.assertEqual(binding.network, NetworkKind.SOMEIP)
         self.assertEqual(binding.description, "Service binding on SOME/IP")
 
-    def test_binding_is_registered_in_model_registry(self) -> None:
+    def test_binding_is_not_registered_without_a_category(self) -> None:
         binding = CommunicationBinding(protocol=ProtocolKind.MW_COM, network=NetworkKind.IPC)
 
-        self.assertIs(ModelRegistry.elements[binding.id], binding)
+        self.assertNotIn(binding.id, ModelRegistry.get_all_elements())
 
     def test_binding_accepts_enum_string_values(self) -> None:
         binding = CommunicationBinding(protocol="MW::DIAG", network="IPC")

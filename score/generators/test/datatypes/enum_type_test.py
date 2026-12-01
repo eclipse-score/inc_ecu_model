@@ -86,11 +86,11 @@ class EnumTypeTest(unittest.TestCase):
                 EnumValue(name="Default", value=0),
             ),
         )
-        self.assertEqual(ModelRegistry.elements, {enumeration.id: enumeration})
+        self.assertEqual(ModelRegistry.elements, {"data_types": {enumeration.id: enumeration}})
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory)
 
-            DatatypeGenerator().generate({"data_types": dict(ModelRegistry.elements)}, output_dir)
+            DatatypeGenerator().generate(output_dir)
 
             content = (output_dir / "example/Mode.h").read_text(encoding="utf-8")
             self.assertIn("#include <cstdint>\n", content)
@@ -202,7 +202,7 @@ class EnumTypeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory)
 
-            DatatypeGenerator().generate({"data_types": {derived.id: derived}}, output_dir)
+            DatatypeGenerator().generate(output_dir)
 
             self.assertEqual(
                 sorted(path.name for path in output_dir.glob("*.h")), ["Ancestor.h", "Base.h", "Derived.h"]

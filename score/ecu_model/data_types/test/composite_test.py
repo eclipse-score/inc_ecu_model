@@ -34,18 +34,18 @@ class TestCompositeDataType(unittest.TestCase):
         field = DataTypeField(name="child", data_type=child, description="Child member")
         parent = StructDataType(name="Parent", source_kind=DataTypeSource.FRANCA, fields=[field])
 
-        self.assertEqual(ModelRegistry.elements, {child.id: child, parent.id: parent})
-        self.assertNotIn(field.id, ModelRegistry.elements)
+        self.assertEqual(ModelRegistry.get_all_datatypes(), {child.id: child, parent.id: parent})
+        self.assertNotIn(field.id, ModelRegistry.get_all_elements())
 
         restored_count = ModelRegistry.deserialize(ModelRegistry.serialize())
-        restored_parent = ModelRegistry.elements[parent.id]
+        restored_parent = ModelRegistry.get_all_datatypes()[parent.id]
         restored_field = restored_parent.fields[0]
 
         self.assertEqual(restored_count, 2)
         self.assertEqual(restored_field.id, field.id)
         self.assertEqual(restored_field.description, "Child member")
-        self.assertIs(restored_field.data_type, ModelRegistry.elements[child.id])
-        self.assertNotIn(field.id, ModelRegistry.elements)
+        self.assertIs(restored_field.data_type, ModelRegistry.get_all_datatypes()[child.id])
+        self.assertNotIn(field.id, ModelRegistry.get_all_elements())
 
     @staticmethod
     def _field(identifier: str, field_number: int | None = None) -> DataTypeField:
@@ -64,7 +64,7 @@ class TestCompositeDataType(unittest.TestCase):
             )
 
     def test_does_not_register_the_rejected_instance(self) -> None:
-        registered_elements = len(ModelRegistry.elements)
+        registered_elements = len(ModelRegistry.get_all_elements())
 
         with self.assertRaises(TypeError):
             CompositeDataType(
@@ -73,7 +73,7 @@ class TestCompositeDataType(unittest.TestCase):
                 source_kind=DataTypeSource.FRANCA,
             )
 
-        self.assertEqual(len(ModelRegistry.elements), registered_elements)
+        self.assertEqual(len(ModelRegistry.get_all_elements()), registered_elements)
 
     def test_rejects_invalid_or_duplicate_field_identifiers(self) -> None:
         with self.assertRaisesRegex(ValidationError, "Invalid identifier '1field'"):

@@ -13,11 +13,8 @@
 
 """Generate the member-owned SOME/IP layouts used by a loaded ECU model."""
 
-from collections.abc import Mapping
 from pathlib import Path
-from uuid import UUID
 
-from score.ecu_model.model import ModelElement
 from score.generators.src.common.output_writer import OutputWriter
 from score.generators.src.layout.element_layout import ElementLayout
 from score.generators.src.layout.header_renderer import HeaderRenderer
@@ -38,11 +35,11 @@ class LayoutGenerator:
         self._header_path = header_path
         self._report_path = report_path
 
-    def generate(self, model: Mapping[str, Mapping[UUID, ModelElement]], output_dir: Path) -> None:
-        """Generate layouts from concrete deployments without modifying the model."""
+    def generate(self, output_dir: Path) -> None:
+        """Generate C++ layouts and a JSON member-to-layout report."""
         layouts: dict[str, ElementLayout] = {}
         service_layouts = []
-        for service in LayoutCollector.collect(model):
+        for service in LayoutCollector.collect():
             member_layouts = calculate_interface_layouts(service)
             service_layouts.append((service, member_layouts))
             for layout in member_layouts.values():

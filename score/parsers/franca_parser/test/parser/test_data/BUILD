@@ -15,6 +15,7 @@ exports_files(
     [
         "registry_integration/common.fidl",
         "registry_integration/events.fidl",
+        "registry_integration/interfaces.fdepl",
         "registry_integration/service.fidl",
     ],
     visibility = ["//score/parsers/franca_parser/test/parser:__pkg__"],

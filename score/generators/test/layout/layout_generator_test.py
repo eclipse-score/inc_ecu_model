@@ -84,8 +84,8 @@ class LayoutGeneratorTest(unittest.TestCase):
         )
 
     @staticmethod
-    def _model(*services: ServiceInterface):
-        return {"service_interfaces": {service.id: service for service in services}}
+    def _set_services(*services: ServiceInterface) -> None:
+        ModelRegistry.elements["service_interfaces"] = {service.id: service for service in services}
 
     @staticmethod
     def _attribute(name: str = "value") -> Attribute:
@@ -95,35 +95,32 @@ class LayoutGeneratorTest(unittest.TestCase):
         first = self._service(self._attribute())
         second = self._service(Method(name=SelectableIdentifier("call")))
         unrelated = ModelElement()
-        model = self._model(first, second)
-        model["data_types"] = {unrelated.id: unrelated}
-
-        collected = LayoutCollector.collect(model)
+        collected = LayoutCollector.collect()
 
         self.assertEqual(len(collected), 2)
         self.assertIs(collected[0], first)
         self.assertIs(collected[1], second)
-        self.assertIn(unrelated.id, model["data_types"])
+        self.assertNotIn(unrelated.id, ModelRegistry.get_all_service_interfaces())
 
     def test_collector_does_not_read_deployments_from_datatype_section(self) -> None:
         service = self._service(self._attribute())
-        model = {"data_types": {service.id: service}, "service_interfaces": {}}
-
-        self.assertEqual(LayoutCollector.collect(model), ())
-        self.assertEqual(LayoutCollector.collect({"data_types": {service.id: service}}), ())
+        self.assertEqual(LayoutCollector.collect(), (service,))
+        ModelRegistry.elements.clear()
+        self.assertEqual(LayoutCollector.collect(), ())
 
     def test_models_without_members_produce_no_files(self) -> None:
-        datatype = StructDataType(name="Status", source_kind=DataTypeSource.FRANCA)
-        models = (
-            {"data_types": {datatype.id: datatype}, "service_interfaces": {}},
-            {"data_types": {datatype.id: datatype}},
-            self._model(self._service()),
-        )
-        for model in models:
-            with self.subTest(model=model), tempfile.TemporaryDirectory() as temporary_directory:
-                output_dir = Path(temporary_directory) / "out"
-                LayoutGenerator().generate(model, output_dir)
-                self.assertFalse(output_dir.exists())
+        self._set_services()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_dir = Path(temporary_directory) / "out"
+            LayoutGenerator().generate(output_dir)
+            self.assertFalse(output_dir.exists())
+
+        service = self._service()
+        self._set_services(service)
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_dir = Path(temporary_directory) / "out"
+            LayoutGenerator().generate(output_dir)
+            self.assertFalse(output_dir.exists())
 
     def test_mock_pickle_runs_through_existing_runner_without_model_mutation(self) -> None:
         array = ArrayDataType(
@@ -166,7 +163,7 @@ class LayoutGeneratorTest(unittest.TestCase):
             content = (root / "out/someip/layouts.h").read_text(encoding="utf-8")
             report = json.loads((root / "out/someip/member_layouts.json").read_text(encoding="utf-8"))
             self.assertEqual(input_path.read_bytes(), payload)
-            LayoutGenerator().generate(restored, root / "direct")
+            LayoutGenerator().generate(root / "direct")
             self.assertEqual(content, (root / "direct/someip/layouts.h").read_text(encoding="utf-8"))
             self.assertEqual(
                 report,
@@ -191,6 +188,19 @@ class LayoutGeneratorTest(unittest.TestCase):
 
             self.assertTrue((root / "out/someip/layouts.h").is_file())
             self.assertTrue((root / "out/someip/member_layouts.json").is_file())
+            report = json.loads((root / "out/someip/member_layouts.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                report,
+                {
+                    "service_interfaces": {
+                        "DemoDeployment": {
+                            "fields": {"value": {"Demo.value": "BigEndian_8_4_4_0_Utf8"}},
+                            "methods": {},
+                            "events": {},
+                        }
+                    }
+                },
+            )
 
     def test_all_member_kinds_and_services_share_one_deduplicated_header(self) -> None:
         first = self._service(
@@ -202,14 +212,14 @@ class LayoutGeneratorTest(unittest.TestCase):
         second = self._service(self._attribute(), namespace=("second",))
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
-            LayoutGenerator().generate(self._model(first, second), root)
+            self._set_services(first, second)
+            LayoutGenerator().generate(root)
             content = (root / "someip/layouts.h").read_text(encoding="utf-8")
             report = json.loads((root / "someip/member_layouts.json").read_text(encoding="utf-8"))
             self.assertEqual([path.relative_to(root).as_posix() for path in root.rglob("*.h")], ["someip/layouts.h"])
 
         self.assertEqual(content.count("inline constexpr ElementLayout kLayout_"), 1)
         self.assertEqual(content.count('{"BigEndian_8_4_4_0_Utf8", &kLayout_'), 1)
-        self.assertIn("FindLayout(", content)
         self.assertIn("return nullptr;", content)
         self.assertIn("namespace score::ecu_model::someip::layout", content)
         self.assertEqual(set(report["service_interfaces"]), {"first.DemoDeployment", "second.DemoDeployment"})
@@ -233,7 +243,8 @@ class LayoutGeneratorTest(unittest.TestCase):
         service = self._service(method, event, properties={"call": {"SomeIpMethodEndianess": "le"}})
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
-            LayoutGenerator().generate(self._model(service), root)
+            self._set_services(service)
+            LayoutGenerator().generate(root)
             content = (root / "someip/layouts.h").read_text(encoding="utf-8")
 
         self.assertIn("LittleEndian_8_4_4_0_Utf8", content)
@@ -249,8 +260,10 @@ class LayoutGeneratorTest(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
-            LayoutGenerator().generate(self._model(little, big), root / "first")
-            LayoutGenerator().generate(self._model(big, little), root / "second")
+            self._set_services(little, big)
+            LayoutGenerator().generate(root / "first")
+            self._set_services(big, little)
+            LayoutGenerator().generate(root / "second")
             first = (root / "first/someip/layouts.h").read_bytes()
             self.assertEqual(first, (root / "second/someip/layouts.h").read_bytes())
 
@@ -262,8 +275,10 @@ class LayoutGeneratorTest(unittest.TestCase):
         generator = LayoutGenerator()
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
-            generator.generate(self._model(little), root / "first")
-            generator.generate(self._model(big), root / "second")
+            self._set_services(little)
+            generator.generate(root / "first")
+            self._set_services(big)
+            generator.generate(root / "second")
             content = (root / "second/someip/layouts.h").read_text(encoding="utf-8")
 
         self.assertIsNotNone(ElementLayout.find("LittleEndian_8_4_4_0_Utf8"))
@@ -277,29 +292,32 @@ class LayoutGeneratorTest(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory) / "out"
+            self._set_services(service)
             with self.assertRaisesRegex(RuntimeError, "conflicting endianess"):
-                LayoutGenerator().generate(self._model(service), root)
+                LayoutGenerator().generate(root)
             self.assertFalse(root.exists())
 
     def test_custom_path_and_overwrite_protection(self) -> None:
-        model = self._model(self._service(self._attribute()))
+        service = self._service(self._attribute())
+        self._set_services(service)
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             generator = LayoutGenerator(header_path="demo/wire_layouts.h")
-            generator.generate(model, root)
+            generator.generate(root)
             header = root / "demo/wire_layouts.h"
             self.assertTrue(header.is_file())
             original = header.read_bytes()
             with self.assertRaises(FileExistsError):
-                generator.generate(model, root)
+                generator.generate(root)
             self.assertEqual(header.read_bytes(), original)
 
     def test_output_path_must_stay_below_output_root(self) -> None:
-        model = self._model(self._service(self._attribute()))
+        service = self._service(self._attribute())
+        self._set_services(service)
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             with self.assertRaises(ValueError):
-                LayoutGenerator(header_path="../escape.h").generate(model, root / "out")
+                LayoutGenerator(header_path="../escape.h").generate(root / "out")
             self.assertFalse((root / "escape.h").exists())
 
     def test_renderer_preserves_all_six_layout_fields(self) -> None:

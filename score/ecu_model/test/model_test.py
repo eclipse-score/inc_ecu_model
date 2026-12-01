@@ -13,11 +13,19 @@
 
 import pickle
 import unittest
+from typing import ClassVar
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 
 from score.ecu_model.model import ModelElement, ModelRegistry, RegisteredModelElement
+from score.ecu_model.model_category import ModelCategory
+
+
+class _RegisteredTestElement(RegisteredModelElement):
+    """Concrete registry element for exercising supported category behavior."""
+
+    category: ClassVar[ModelCategory] = ModelCategory.DATA_TYPES
 
 
 class TestModelElement(unittest.TestCase):
@@ -27,7 +35,7 @@ class TestModelElement(unittest.TestCase):
 
         self.assertEqual(model_object.id, identity)
         self.assertEqual(model_object.description, "Owned model object")
-        self.assertNotIn(identity, ModelRegistry.elements)
+        self.assertNotIn(identity, ModelRegistry.get_all_elements())
         self.assertEqual(str(model_object), f"ModelElement(id={identity}, description=Owned model object)")
 
     def test_assignment_is_validated_without_registration(self) -> None:
@@ -40,7 +48,7 @@ class TestModelElement(unittest.TestCase):
         self.assertEqual(model_object.description, "updated")
         with self.assertRaises(ValidationError):
             model_object.id = "not-a-uuid"
-        self.assertNotIn(model_object.id, ModelRegistry.elements)
+        self.assertNotIn(model_object.id, ModelRegistry.get_all_elements())
 
 
 class TestModelRegistry(unittest.TestCase):
@@ -50,13 +58,13 @@ class TestModelRegistry(unittest.TestCase):
 
     def test_root_instance_is_not_registered(self) -> None:
         root = ModelRegistry()
-        self.assertNotIn(root, ModelRegistry.elements.values())
+        self.assertNotIn(root, ModelRegistry.get_all_elements().values())
 
     def test_registration_rejects_an_owned_model_object(self) -> None:
         model_object = ModelElement()
 
         self.assertRaises(TypeError, ModelRegistry.register, model_object)
-        self.assertNotIn(model_object.id, ModelRegistry.elements)
+        self.assertNotIn(model_object.id, ModelRegistry.get_all_elements())
 
 
 class TestRegisteredModelElement(unittest.TestCase):
@@ -70,15 +78,15 @@ class TestRegisteredModelElement(unittest.TestCase):
         self.assertEqual(element.description, "Another test element")
 
     def test_registered_in_the_registry(self) -> None:
-        element = RegisteredModelElement()
+        element = _RegisteredTestElement()
         self.assertIsInstance(element, ModelElement)
-        self.assertIs(ModelRegistry.elements[element.id], element)
+        self.assertIs(ModelRegistry.elements[ModelCategory.DATA_TYPES.value][element.id], element)
 
     def test_duplicate_id_raises_validation_error(self) -> None:
         shared_id = uuid4()
-        RegisteredModelElement(id=shared_id)
+        _RegisteredTestElement(id=shared_id)
         with self.assertRaises(ValidationError):
-            RegisteredModelElement(id=shared_id)
+            _RegisteredTestElement(id=shared_id)
 
     def test_str_representation(self) -> None:
         element = RegisteredModelElement(description="desc")
@@ -105,55 +113,68 @@ class TestSerialization(unittest.TestCase):
         ModelRegistry.elements.update(self._saved_registry)
 
     def test_round_trip_restores_all_elements(self) -> None:
-        elements = [RegisteredModelElement(description="first"), RegisteredModelElement(description="second")]
+        elements = [_RegisteredTestElement(description="first"), _RegisteredTestElement(description="second")]
         blob = ModelRegistry.serialize()
         ModelRegistry.elements.clear()
 
         self.assertEqual(ModelRegistry.deserialize(blob), 2)
         for element in elements:
-            restored = ModelRegistry.elements[element.id]
+            restored = ModelRegistry.elements[ModelCategory.DATA_TYPES.value][element.id]
             self.assertIsNot(restored, element)
             self.assertEqual(restored.description, element.description)
 
     def test_registered_model_element_retains_inherited_registry_operations(self) -> None:
-        element = RegisteredModelElement(description="registered model object")
-        blob = RegisteredModelElement.serialize()
+        element = _RegisteredTestElement(description="registered model object")
+        blob = _RegisteredTestElement.serialize()
         ModelRegistry.elements.clear()
 
-        self.assertEqual(RegisteredModelElement.deserialize(blob), 1)
-        self.assertEqual(ModelRegistry.elements[element.id].description, element.description)
+        self.assertEqual(_RegisteredTestElement.deserialize(blob), 1)
+        self.assertEqual(
+            ModelRegistry.elements[ModelCategory.DATA_TYPES.value][element.id].description, element.description
+        )
 
     def test_deserialize_detaches_pre_existing_instances(self) -> None:
-        original = RegisteredModelElement(description="original")
+        original = _RegisteredTestElement(description="original")
         blob = ModelRegistry.serialize()
-        squatter = RegisteredModelElement(description="squatter")
-        ModelRegistry.elements[original.id] = squatter
+        squatter = _RegisteredTestElement(description="squatter")
+        ModelRegistry.elements[ModelCategory.DATA_TYPES.value][original.id] = squatter
 
         ModelRegistry.deserialize(blob)
 
-        restored = ModelRegistry.elements[original.id]
+        restored = ModelRegistry.elements[ModelCategory.DATA_TYPES.value][original.id]
         self.assertEqual(restored.description, "original")
         self.assertIsNot(restored, original)
 
     def test_deserialize_drops_elements_absent_from_the_payload(self) -> None:
         blob = ModelRegistry.serialize()
-        orphan = RegisteredModelElement()
+        orphan = _RegisteredTestElement()
 
         ModelRegistry.deserialize(blob)
 
-        self.assertNotIn(orphan.id, ModelRegistry.elements)
+        self.assertNotIn(orphan.id, ModelRegistry.get_all_elements())
 
     def test_malformed_payload_is_rejected(self) -> None:
         with self.assertRaises(TypeError):
-            ModelRegistry.deserialize(pickle.dumps({"not": "a registry"}))
+            ModelRegistry.deserialize(pickle.dumps(["not a registry"]), validate_model=True)
+
+    def test_deserialize_validation_is_opt_in(self) -> None:
+        model_object = ModelElement()
+        payload = pickle.dumps({"data_types": {model_object.id: model_object}})
+
+        self.assertEqual(ModelRegistry.deserialize(payload), 1)
+        restored = ModelRegistry.elements["data_types"][model_object.id]
+        self.assertIsInstance(restored, ModelElement)
+        with self.assertRaises(TypeError):
+            ModelRegistry.deserialize(payload, validate_model=True)
+        self.assertIs(ModelRegistry.elements["data_types"][model_object.id], restored)
 
     def test_deserialize_rejects_an_owned_model_object_as_a_registry_entry(self) -> None:
         model_object = ModelElement()
-        payload = pickle.dumps({model_object.id: model_object})
+        payload = pickle.dumps({"data_types": {model_object.id: model_object}})
 
         with self.assertRaises(TypeError):
-            ModelRegistry.deserialize(payload)
-        self.assertNotIn(model_object.id, ModelRegistry.elements)
+            ModelRegistry.deserialize(payload, validate_model=True)
+        self.assertNotIn(model_object.id, ModelRegistry.get_all_elements())
 
 
 if __name__ == "__main__":

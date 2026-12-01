@@ -1,0 +1,16 @@
+package integration.deployment
+
+import "service.fidl"
+import "events.fidl"
+
+specification someip {
+    for interfaces { SomeIpServiceID: Integer; }
+}
+
+define someip for interface integration.service.Catalog {
+    SomeIpServiceID = 40
+}
+
+define someip for interface integration.events.Notifications {
+    SomeIpServiceID = 41
+}

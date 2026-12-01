@@ -439,7 +439,7 @@ class LayoutCalculatorTest(unittest.TestCase):
             },
         )
         before = ModelRegistry.serialize()
-        original_objects = dict(ModelRegistry.elements)
+        original_objects = ModelRegistry.get_all_elements()
         layouts = calculate_interface_layouts(service)
         first_layout = layouts[first.id]
         second_layout = layouts[second.id]
@@ -452,9 +452,9 @@ class LayoutCalculatorTest(unittest.TestCase):
         self.assertIs(calculate_interface_layouts(service)[first.id], first_layout)
         self.assertEqual(len(ElementLayout._instances), 2)
         self.assertEqual(ModelRegistry.serialize(), before)
-        self.assertEqual(ModelRegistry.elements.keys(), original_objects.keys())
+        self.assertEqual(ModelRegistry.get_all_elements().keys(), original_objects.keys())
         for model_id, original in original_objects.items():
-            self.assertIs(ModelRegistry.elements[model_id], original)
+            self.assertIs(ModelRegistry.get_all_elements()[model_id], original)
         for member in (first, second, third):
             self.assertIs(member.data_type, data_type)
 

@@ -14,21 +14,18 @@
 """Load a trusted ECU-model pickle and invoke registered code generators."""
 
 import argparse
-import pickle
-from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol
-from uuid import UUID
 
-from score.ecu_model.model import RegisteredModelElement
+from score.ecu_model.model import ModelRegistry
 from score.generators.src.datatypes.datatype_generator import DatatypeGenerator
 from score.generators.src.layout.layout_generator import LayoutGenerator
 
 
 class Generator(Protocol):
-    """Common interface for generators sharing an input model and output root."""
+    """Common interface for generators sharing the loaded registry and output root."""
 
-    def generate(self, model: Mapping[str, Mapping[UUID, RegisteredModelElement]], output_dir: Path) -> None:
+    def generate(self, output_dir: Path) -> None:
         """Write generated artifacts below the supplied output root."""
         ...  # pragma: no cover
 
@@ -39,15 +36,15 @@ GENERATOR_FACTORIES: tuple[type[Generator], ...] = (DatatypeGenerator, LayoutGen
 class GeneratorRunner:
     """Coordinate model loading and sequential generator invocation."""
 
-    def run(self, input_path: Path, output_dir: Path) -> None:
+    def run(self, input_path: Path, output_dir: Path, validate_model: bool = False) -> None:
         """Load the model once and stop on the first loading or generation error."""
-        model = pickle.loads(input_path.read_bytes())
+        ModelRegistry.deserialize(input_path.read_bytes(), validate_model=validate_model)
 
         output_dir.mkdir(parents=True, exist_ok=True)
         for factory in GENERATOR_FACTORIES:
             generator = factory()
             try:
-                generator.generate(model, output_dir)
+                generator.generate(output_dir)
             except Exception as error:
                 raise RuntimeError(f"{type(generator).__name__} generation failed") from error
 
@@ -57,8 +54,9 @@ def main() -> None:
     argument_parser = argparse.ArgumentParser(description=__doc__)
     argument_parser.add_argument("--input", type=Path, required=True)
     argument_parser.add_argument("--output-dir", type=Path, required=True)
+    argument_parser.add_argument("--validate-model", action="store_true")
     arguments = argument_parser.parse_args()
-    GeneratorRunner().run(arguments.input, arguments.output_dir)
+    GeneratorRunner().run(arguments.input, arguments.output_dir, validate_model=arguments.validate_model)
 
 
 if __name__ == "__main__":

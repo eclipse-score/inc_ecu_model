@@ -24,6 +24,7 @@ Inheritance (`<|--`) and references between the documented types; members are om
 
 ```mermaid
 classDiagram
+    class ModelCategory
     RegisteredModelElement <|-- Activity
     RegisteredModelElement <|-- Application
     RegisteredModelElement <|-- ChainNode
@@ -32,10 +33,10 @@ classDiagram
     RegisteredModelElement <|-- CommunicationBinding
     RegisteredModelElement <|-- PortDefinition
     RegisteredModelElement <|-- MessageChannel
-    RegisteredModelElement <|-- Broadcast
-    RegisteredModelElement <|-- Attribute
-    RegisteredModelElement <|-- Method
-    RegisteredModelElement <|-- InterfaceDefinition
+    ModelElement <|-- Broadcast
+    ModelElement <|-- Attribute
+    ModelElement <|-- Method
+    ModelElement <|-- InterfaceDefinition
     RegisteredModelElement <|-- ServiceInterface
     DataTypeBase <|-- ArrayDataType
     RegisteredModelElement <|-- DataTypeBase
@@ -431,7 +432,7 @@ A message port consumed by an application or activity.
 
 ### `Broadcast`
 
-Inherits from [`RegisteredModelElement`](#registeredmodelelement).
+Inherits from [`ModelElement`](#modelelement).
 
 Named service broadcast / event carrying zero or more output data types.
 
@@ -445,7 +446,7 @@ Named service broadcast / event carrying zero or more output data types.
 
 ### `Attribute`
 
-Inherits from [`RegisteredModelElement`](#registeredmodelelement).
+Inherits from [`ModelElement`](#modelelement).
 
 Named service attribute field with access properties.
 
@@ -461,7 +462,7 @@ Named service attribute field with access properties.
 
 ### `Method`
 
-Inherits from [`RegisteredModelElement`](#registeredmodelelement).
+Inherits from [`ModelElement`](#modelelement).
 
 Named service method with input, output, and error definitions.
 
@@ -478,7 +479,7 @@ Named service method with input, output, and error definitions.
 
 ### `InterfaceDefinition`
 
-Inherits from [`RegisteredModelElement`](#registeredmodelelement).
+Inherits from [`ModelElement`](#modelelement).
 
 Reusable design-time declaration of an interface.
 
@@ -962,12 +963,12 @@ A declared union data type whose fields are mutually exclusive,  e.g. a Franca u
 
 ### `ModelRegistry`
 
-This class provides a registry for instances of RegisteredModelElement. Registered model elements are
-automatically tracked in the registry to ensure uniqueness and to make them resolvable by their identifier for the
-whole lifetime of the process.
+This class provides a registry for categorized RegisteredModelElement instances. DataTypeBase and ServiceInterface
+models are tracked to ensure uniqueness and to make them resolvable by their identifier for the whole lifetime of
+the process.
 Future extensions, additional post-initialization, validation, etc. actions can be implemented here.
 
-#### `register(cls, element: 'RegisteredModelElement') -> None`
+#### `register(cls, element: 'RegisteredModelElement') -> 'None'`
 
 _classmethod_
 
@@ -984,13 +985,33 @@ Register a model element by its unique identifier.
 - TypeError: If the object is not a RegisteredModelElement.
 - ValueError: If an element with the same ID already exists in the registry.
 
-#### `serialize(cls) -> bytes`
+Registered model elements without a supported category are not stored.
+
+#### `get_all_elements(cls) -> 'dict[UUID, RegisteredModelElement]'`
 
 _classmethod_
 
-Pickle the whole registry, i.e. every registered model element.
+Return a flat snapshot of all registered elements keyed by UUID.
 
-#### `deserialize(cls, data: bytes) -> int`
+#### `get_all_datatypes(cls) -> 'dict[UUID, DataTypeBase]'`
+
+_classmethod_
+
+Return a snapshot of all registered data type definitions.
+
+#### `get_all_service_interfaces(cls) -> 'dict[UUID, ServiceInterface]'`
+
+_classmethod_
+
+Return a snapshot of all registered deployed service interfaces.
+
+#### `serialize(cls) -> 'bytes'`
+
+_classmethod_
+
+Pickle every registered model element, grouped by its class category.
+
+#### `deserialize(cls, data: 'bytes', *, validate_model: 'bool' = False) -> 'int'`
 
 _classmethod_
 
@@ -1000,11 +1021,7 @@ Replace the registry with a previously serialized one and return the number of r
 **Args:**
 
 - data: Payload produced by serialize().
-
-
-**Raises:**
-
-- TypeError: If the payload does not contain a registry of model elements.
+- validate_model: If true, validate the serialized model structure and entries before replacing the current registry.
 
 ### `ModelElement`
 
@@ -1026,10 +1043,25 @@ Inherit from RegisteredModelElement when automatic registration is required.
 
 Inherits from [`ModelElement`](#modelelement), [`ModelRegistry`](#modelregistry).
 
-A model element automatically registered in ModelRegistry.
+A model element auto-registered when subclasses declare category: ClassVar[ModelCategory].
 
-#### `model_post_init(self, context: Any, /) -> None`
+#### `model_post_init(self, context: 'Any', /) -> 'None'`
 
 _method_
 
 Register the element after its fields have been validated.
+
+## `score.ecu_model.model_category`
+
+### `ModelCategory`
+
+Inherits from `str`, `Enum`.
+
+Categories supported by the model registry.
+
+**Members**
+
+| Member | Value |
+| --- | --- |
+| `DATA_TYPES` | `'data_types'` |
+| `SERVICE_INTERFACES` | `'service_interfaces'` |

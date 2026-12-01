@@ -29,7 +29,7 @@ class TestMessageChannel(unittest.TestCase):
         self.assertEqual(channel.name.as_str, "SpeedChannel")
         self.assertEqual(channel.data_type.as_str, "SpeedData")
         self.assertIsNone(channel.channel_id)
-        self.assertIs(ModelRegistry.elements[channel.id], channel)
+        self.assertNotIn(channel.id, ModelRegistry.get_all_elements())
 
     def test_message_channel_with_channel_id(self) -> None:
         channel = MessageChannel(

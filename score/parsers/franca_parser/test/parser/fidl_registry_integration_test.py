@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-"""Inspect and verify the registry pickle produced by a multi-file FIDL Bazel action."""
+"""Inspect and verify the registry pickle produced by a deployed multi-file FIDL model."""
 
 import argparse
 import json
@@ -31,7 +31,7 @@ from score.ecu_model.model import ModelRegistry, RegisteredModelElement
 
 def encode_value(value: object) -> object:
     """Reference registered elements by UUID and expand owned model values inline."""
-    if isinstance(value, RegisteredModelElement):
+    if isinstance(value, RegisteredModelElement) and value.id in ModelRegistry.get_all_elements():
         return {"$ref": str(value.id)}
     if isinstance(value, (Identifier, QualifiedName, SelectableIdentifier, UUID)):
         return str(value)
@@ -52,7 +52,7 @@ def registry_document() -> dict[str, object]:
     """Describe every registered object, including its fields and graph references."""
     elements = {}
     for element in sorted(
-        ModelRegistry.elements.values(),
+        ModelRegistry.get_all_elements().values(),
         key=lambda item: (type(item).__name__, str(getattr(item, "name", "")), str(item.id)),
     ):
         entry = {
@@ -72,13 +72,12 @@ class FIDLRegistryIntegrationTest(unittest.TestCase):
         self.document = json.loads((directory / "fidl_integration_model.json").read_text(encoding="utf-8"))
         self.datatypes = {
             element.fully_qualified_name: element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_datatypes().values()
             if isinstance(element, DataTypeBase) and element.name is not None
         }
         self.interfaces = {
-            element.fully_qualified_name: element
-            for element in ModelRegistry.elements.values()
-            if isinstance(element, InterfaceDefinition)
+            service.design_element.fully_qualified_name: service.design_element
+            for service in ModelRegistry.get_all_service_interfaces().values()
         }
 
     def tearDown(self) -> None:
@@ -103,7 +102,7 @@ class FIDLRegistryIntegrationTest(unittest.TestCase):
         for datatype in self.datatypes.values():
             self.assertEqual(datatype.source_kind, DataTypeSource.FRANCA)
             self.assertIn(Path(datatype.source_uri).name, {"common.fidl", "service.fidl", "events.fidl"})
-            self.assertIs(ModelRegistry.elements[datatype.id], datatype)
+            self.assertIs(ModelRegistry.get_all_datatypes()[datatype.id], datatype)
 
     def test_pickle_preserves_interface_members_and_datatype_details(self) -> None:
         catalog = self.interfaces["integration.service.Catalog"]
@@ -169,7 +168,7 @@ class FIDLRegistryIntegrationTest(unittest.TestCase):
     def test_json_describes_the_exact_pickle_registry(self) -> None:
         self.assertEqual(self.document, registry_document())
         elements = self.document["elements"]
-        self.assertEqual(set(elements), {str(identifier) for identifier in ModelRegistry.elements})
+        self.assertEqual(set(elements), {str(identifier) for identifier in ModelRegistry.get_all_elements()})
 
         def check_references(value: object) -> None:
             if isinstance(value, dict):

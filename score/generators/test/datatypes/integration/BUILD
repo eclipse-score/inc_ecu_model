@@ -39,12 +39,14 @@ load_and_merge(
     testonly = True,
     out = "test_model.pkl",
     parsers = [":test_model_registry"],
+    validate_model = True,
 )
 
 score_ecu_model_artifacts(
     name = "test_artifacts",
     testonly = True,
     model = ":test_model",
+    validate_model = True,
 )
 
 cc_score_ecu_model_library(

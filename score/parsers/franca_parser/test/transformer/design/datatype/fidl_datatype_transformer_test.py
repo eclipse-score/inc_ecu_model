@@ -132,14 +132,14 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
         parser: FrancaParser,
         source_files: tuple[Path, ...],
     ) -> dict[str, list[DataTypeBase]]:
-        existing_ids = set(ModelRegistry.elements)
+        existing_ids = set(ModelRegistry.get_all_datatypes())
         FrancaFileGraphTransformer(parser.parse_files()).transform_files()
-        new_ids = set(ModelRegistry.elements) - existing_ids
+        new_ids = set(ModelRegistry.get_all_datatypes()) - existing_ids
         registry_bytes = ModelRegistry.serialize()
         ModelRegistry.deserialize(registry_bytes)
         datatypes = [
             element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_datatypes().values()
             if element.id in new_ids and isinstance(element, DataTypeBase) and element.name is not None
         ]
         return {
@@ -285,7 +285,7 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
         ModelRegistry.deserialize(output_path.read_bytes())
         datatypes = {
             element.name.as_str: element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_datatypes().values()
             if isinstance(element, DataTypeBase) and element.name is not None
         }
 

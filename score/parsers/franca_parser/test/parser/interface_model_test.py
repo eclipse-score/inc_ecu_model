@@ -32,7 +32,9 @@ from score.parsers.franca_parser.deployment_property_applier import DeploymentPr
 from score.parsers.franca_parser.franca_model_parser_runner import main
 from score.parsers.franca_parser.model.fdepl.fdepl_file import FDEPLFileModel
 from score.parsers.franca_parser.model.fdepl.interface_deployment import (
+    AttributeDeployment,
     BroadcastDeployment,
+    EventGroup,
     InterfaceDeployment,
     MethodDeployment,
 )
@@ -279,6 +281,63 @@ class InterfaceModelRunnerTest(unittest.TestCase):
     def setUp(self) -> None:
         ModelRegistry.elements.clear()
 
+    def test_interface_member_annotations_preserve_names_and_references(self) -> None:
+        for annotation in ("", "<** @description: annotated deployment element **>\n"):
+            with self.subTest(annotated=bool(annotation)), TemporaryDirectory() as directory:
+                ModelRegistry.elements.clear()
+                design = Path(directory) / "service.fidl"
+                deployment = Path(directory) / "service.fdepl"
+                design.write_text(
+                    "package demo\ninterface API { version { major 1 minor 0 }\n"
+                    "attribute UInt32 temperature\n"
+                    "method request { in { UInt32 input } out { UInt32 output } }\n"
+                    "broadcast changed { out { UInt32 value } }\n}\n",
+                    encoding="utf-8",
+                )
+                deployment.write_text(
+                    'package deployment\nimport "service.fidl"\n'
+                    "specification someip { for interfaces { SomeIpServiceID: Integer; } }\n"
+                    "define someip for interface demo.API {\n"
+                    "SomeIpServiceID = 40\n"
+                    f"{annotation}eventgroup Events {{}}\n"
+                    f"{annotation}attribute temperature {{ {annotation}eventgroups {{ Events }} }}\n"
+                    f"{annotation}method request {{ in {{ input {{}} }} out {{ output {{}} }} }}\n"
+                    f"{annotation}broadcast changed {{ {annotation}eventgroups {{ Events }} "
+                    "out { value {} } }\n}\n",
+                    encoding="utf-8",
+                )
+                parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+                parsed = parser.parse_files()
+                for rule in ("fd_attribute", "fd_method", "fd_broadcast", "fd_event_group", "fd_event_group_ref"):
+                    nodes = list(parsed[deployment.resolve()].parse_tree.find_data(rule))
+                    self.assertTrue(nodes)
+                    for node in nodes:
+                        if annotation:
+                            self.assertEqual(node.children[0].data, "f_annotation_block")
+                        else:
+                            self.assertIsNone(node.children[0])
+
+                transformer = FrancaFileGraphTransformer(parsed)
+                transformer.transform_files()
+
+                model = transformer.transformed_files[deployment.resolve()]
+                self.assertEqual(len(model.interface_deployments), 1)
+                elements = model.interface_deployments[0].deployment_elements
+                self.assertEqual(len(elements), 4)
+                event_group = next(element for element in elements if isinstance(element, EventGroup))
+                attribute = next(element for element in elements if isinstance(element, AttributeDeployment))
+                method = next(element for element in elements if isinstance(element, MethodDeployment))
+                broadcast = next(element for element in elements if isinstance(element, BroadcastDeployment))
+                self.assertEqual(event_group.name.as_str, "Events")
+                self.assertEqual(attribute.deployed_type.name.as_str, "temperature")
+                self.assertEqual(method.deployed_type.name.as_str, "request")
+                self.assertEqual(broadcast.deployed_type.name.as_str, "changed")
+                self.assertEqual(set(method.inputs), {Identifier("input")})
+                self.assertEqual(set(method.outputs), {Identifier("output")})
+                self.assertEqual(set(broadcast.outputs), {Identifier("value")})
+                self.assertEqual(attribute.event_groups.used_event_groups, [event_group])
+                self.assertEqual(broadcast.event_groups.used_event_groups, [event_group])
+
     def test_event_group_member_snapshots_use_the_current_declaration(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory)
@@ -323,7 +382,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             )
             registry = json.loads(json_output.read_text(encoding="utf-8"))
 
-        interface = next(element for element in registry.values() if element.get("deployment_binding"))
+        interface = next(iter(registry["service_interfaces"].values()))
         self.assertEqual(interface["event_groups"]["Events"], {"Marker": 1, "DefaultId": 20, "Extra": 30})
         self.assertEqual(
             interface["attribute_deployment_properties"]["temperature"]["event_groups#ipc"]["Events"],
@@ -369,7 +428,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                         transformer.transform_files()
                         interface = next(
                             element
-                            for element in ModelRegistry.elements.values()
+                            for element in ModelRegistry.get_all_service_interfaces().values()
                             if isinstance(element, ServiceInterface)
                         )
                         self.assertEqual(interface.event_groups[Identifier("Events")], expected)
@@ -482,7 +541,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
 
         interfaces = {
             element.deployment_binding.network: element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_service_interfaces().values()
             if isinstance(element, ServiceInterface)
         }
         self.assertEqual(set(interfaces), {NetworkKind.SOMEIP, NetworkKind.IPC})
@@ -526,7 +585,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                     "outputs#arguments": {"value": arguments[2]},
                 },
             )
-            json_interface = json_registry[str(interface.id)]
+            json_interface = json_registry["service_interfaces"][str(interface.id)]
             self.assertEqual(json_interface["service_id"], service_id)
             self.assertEqual(
                 json_interface["method_deployment_properties"]["call"]["inputs#arguments"]["request"], arguments[0]
@@ -582,7 +641,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             self.assertIs(first_deployment.use_definitions[0], second_deployment)
             self.assertIs(second_deployment.use_definitions[0], first_deployment)
 
-        interfaces = [element for element in ModelRegistry.elements.values() if isinstance(element, ServiceInterface)]
+        interfaces = list(ModelRegistry.get_all_service_interfaces().values())
         self.assertEqual(len(interfaces), 2)
         self.assertEqual(
             {
@@ -635,7 +694,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             main(["--src", str(deployment), "--dep", str(design), "--output", str(output)])
             ModelRegistry.deserialize(output.read_bytes())
 
-        interfaces = [element for element in ModelRegistry.elements.values() if isinstance(element, ServiceInterface)]
+        interfaces = list(ModelRegistry.get_all_service_interfaces().values())
         self.assertEqual(len(interfaces), 2)
         self.assertEqual(
             {
@@ -656,14 +715,21 @@ class InterfaceModelRunnerTest(unittest.TestCase):
     def run_parser(self, source: str, *, preprocess: bool = False) -> list[InterfaceDefinition]:
         with TemporaryDirectory() as directory:
             path = Path(directory) / "input.fidl"
-            output = Path(directory) / "model.pkl"
             path.write_text(source, encoding="utf-8")
-            arguments = ["--src", str(path), "--output", str(output)]
-            if preprocess:
-                arguments.extend(["--need-preprocessor", "--defined", "FEATURE"])
-            main(arguments)
-            ModelRegistry.deserialize(output.read_bytes())
-        return [element for element in ModelRegistry.elements.values() if isinstance(element, InterfaceDefinition)]
+            parser = FrancaParser(
+                root_files=[path],
+                dependency_files=[],
+                defined=["FEATURE"] if preprocess else [],
+                need_preprocessor=preprocess,
+            )
+            transformer = FrancaFileGraphTransformer(parser.parse_files())
+            transformer.transform_files()
+            return [
+                interface
+                for file_model in transformer.transformed_files.values()
+                if isinstance(file_model, FIDLFileModel)
+                for interface in file_model.interfaces
+            ]
 
     def test_runner_preserves_shared_types_and_overloads_without_interface_inheritance(self) -> None:
         interfaces = self.run_parser("""package example
@@ -683,15 +749,16 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         """)
         interface = interfaces[1]
         self.assertFalse(hasattr(interface, "base"))
+        self.assertNotIn(interface.id, ModelRegistry.get_all_elements())
         self.assertNotIn(SelectableIdentifier("ping"), interface.methods)
         container = next(
             element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_elements().values()
             if isinstance(element, DataTypeBase) and element.name.as_str == "Container"
         )
         payload = next(
             element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_elements().values()
             if isinstance(element, DataTypeBase) and element.name.as_str == "Payload"
         )
         errors = interface.datatypes[0]
@@ -700,11 +767,11 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         self.assertIs(method.error_return_codes, errors)
         self.assertIs(container.fields[0].data_type, payload)
         self.assertIs(payload.fields[0].data_type, container)
-        self.assertIs(ModelRegistry.elements[payload.id], payload)
+        self.assertIs(ModelRegistry.elements["data_types"][payload.id], payload)
         self.assertTrue(
             all(
                 element.source_kind == DataTypeSource.FRANCA
-                for element in ModelRegistry.elements.values()
+                for element in ModelRegistry.get_all_elements().values()
                 if isinstance(element, DataTypeBase)
             )
         )
@@ -736,7 +803,7 @@ deliberately invalid source
         self.assertFalse(
             any(
                 type(element).__module__.startswith("score.parsers.franca_parser.model")
-                for element in ModelRegistry.elements.values()
+                for element in ModelRegistry.get_all_elements().values()
             )
         )
 

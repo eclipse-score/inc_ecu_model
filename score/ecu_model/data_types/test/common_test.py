@@ -165,9 +165,9 @@ class TestPickleRoundTrip(unittest.TestCase):
         # 2 structs
         self.assertEqual(ModelRegistry.deserialize(blob), 2)
 
-        restored_waypoint = ModelRegistry.elements[waypoint.id]
+        restored_waypoint = ModelRegistry.get_all_datatypes()[waypoint.id]
         assert isinstance(restored_waypoint, StructDataType)
-        restored_position = ModelRegistry.elements[position.id]
+        restored_position = ModelRegistry.get_all_datatypes()[position.id]
 
         self.assertIs(restored_waypoint.members[0].type, restored_position)
         self.assertIsNot(restored_position, position)
@@ -179,7 +179,7 @@ class TestPickleRoundTrip(unittest.TestCase):
 
         ModelRegistry.deserialize(blob)
 
-        restored = ModelRegistry.elements[position.id]
+        restored = ModelRegistry.get_all_datatypes()[position.id]
         assert isinstance(restored, StructDataType)
         self.assertEqual(str(restored.name), "Position")
         self.assertEqual(restored.members[0].type, PrimitiveDataType.FLOAT)

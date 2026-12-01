@@ -13,11 +13,8 @@
 
 """Generate C++ datatype headers below the shared output root."""
 
-from collections.abc import Mapping
 from pathlib import Path
-from uuid import UUID
 
-from score.ecu_model.model import RegisteredModelElement
 from score.generators.src.common.output_writer import OutputWriter
 from score.generators.src.datatypes.cpp_model import CppHeaderModel
 from score.generators.src.datatypes.datatype_collector import DatatypeCollector
@@ -28,9 +25,9 @@ from score.generators.src.datatypes.header_renderer import HeaderRenderer
 class DatatypeGenerator:
     """Collect input types and immediately render and write each completed header."""
 
-    def generate(self, model: Mapping[str, Mapping[UUID, RegisteredModelElement]], output_dir: Path) -> None:
-        """Generate supported types from the merged model's datatype section."""
-        selected = DatatypeCollector.collect(model)
+    def generate(self, output_dir: Path) -> None:
+        """Generate supported types from the registry's datatype category."""
+        selected = DatatypeCollector.collect()
         renderer = HeaderRenderer()
         writer = OutputWriter(output_dir)
 

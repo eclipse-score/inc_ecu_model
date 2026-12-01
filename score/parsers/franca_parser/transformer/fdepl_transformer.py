@@ -351,8 +351,9 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     @staticmethod
     @v_args(inline=True)
-    def fd_method(name: SelectableIdentifier, *elements: object) -> MethodDeployment:
+    def fd_method(annotation: object, name: SelectableIdentifier, *elements: object) -> MethodDeployment:
         """Build an unresolved method deployment and its argument deployments."""
+        # Note: parameter "annotation" is preserved for future use.
         deployment = MethodDeployment(deployed_type=name)
         for element in elements:
             if isinstance(element, tuple) and element[0] == "parameter_set":
@@ -365,8 +366,9 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     @staticmethod
     @v_args(inline=True)
-    def fd_event_group(name: Identifier, *elements: object) -> EventGroup:
+    def fd_event_group(annotation: object, name: Identifier, *elements: object) -> EventGroup:
         """Build one named event-group deployment."""
+        # Note: parameter "annotation" is preserved for future use.
         parameters = next(
             (element[1] for element in elements if isinstance(element, tuple) and element[0] == "parameter_set"),
             [],
@@ -375,8 +377,9 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     @staticmethod
     @v_args(inline=True)
-    def fd_event_group_ref(*elements: object) -> EventGroupReference:
+    def fd_event_group_ref(annotation: object, *elements: object) -> EventGroupReference:
         """Build an event-group reference with unresolved group names."""
+        # Note: parameter "annotation" is preserved for future use.
         reference = EventGroupReference()
         for element in elements:
             if isinstance(element, Identifier):
@@ -387,8 +390,9 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     @staticmethod
     @v_args(inline=True)
-    def fd_attribute(name: Identifier, *elements: object) -> AttributeDeployment:
+    def fd_attribute(annotation: object, name: Identifier, *elements: object) -> AttributeDeployment:
         """Build an unresolved attribute deployment."""
+        # Note: parameter "annotation" is preserved for future use.
         deployment = AttributeDeployment(deployed_type=name)
         for element in elements:
             if isinstance(element, EventGroupReference):
@@ -399,8 +403,9 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     @staticmethod
     @v_args(inline=True)
-    def fd_broadcast(name: SelectableIdentifier, *elements: object) -> BroadcastDeployment:
+    def fd_broadcast(annotation: object, name: SelectableIdentifier, *elements: object) -> BroadcastDeployment:
         """Build an unresolved broadcast deployment."""
+        # Note: parameter "annotation" is preserved for future use.
         deployment = BroadcastDeployment(deployed_type=name)
         for element in elements:
             if isinstance(element, EventGroupReference):

@@ -127,12 +127,11 @@ class DatatypeUtilsTest(unittest.TestCase):
         self.assertEqual(repeated_headers, headers)
 
     def test_collector_preserves_order_without_filtering_entries(self):
-        """Invalid entries and supported datatypes are passed to lowering unchanged."""
-        element = RegisteredModelElement()
+        """Registered datatype entries are passed to lowering in registry order."""
         alias = TypedefDataType(name="Count", source_kind=DataTypeSource.FRANCA, data_type=PrimitiveDataType.UINT8)
         record = StructDataType(name="Record", source_kind=DataTypeSource.FRANCA, fields=[])
-        selected = DatatypeCollector.collect({"data_types": {element.id: element, alias.id: alias, record.id: record}})
-        self.assertEqual(selected, (element, alias, record))
+        selected = DatatypeCollector.collect()
+        self.assertEqual(selected, (alias, record))
 
     def test_unresolved_typedef_target_fails_before_emission(self):
         """Identifier references must be resolved before generation."""
@@ -170,24 +169,24 @@ class DatatypeUtilsTest(unittest.TestCase):
         """An empty datatype section produces no headers."""
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory) / "out"
-            DatatypeGenerator().generate({"data_types": {}}, output_dir)
+            DatatypeGenerator().generate(output_dir)
             self.assertFalse(output_dir.exists())
 
-    def test_generator_rejects_non_datatype_entries_before_writing(self):
-        """Non-datatype entries reach lowering and fail instead of being skipped."""
+    def test_unclassified_elements_are_not_collected_for_generation(self):
+        """Elements outside supported registry categories do not reach datatype lowering."""
         element = RegisteredModelElement()
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory) / "out"
-            with self.assertRaisesRegex(NotImplementedError, "Unsupported datatype: RegisteredModelElement"):
-                DatatypeGenerator().generate({"data_types": {element.id: element}}, output_dir)
+            DatatypeGenerator().generate(output_dir)
+            self.assertNotIn(element.id, ModelRegistry.get_all_datatypes())
             self.assertFalse(output_dir.exists())
 
-    def test_generator_missing_datatype_section_fails_before_writing(self):
-        """Direct section access raises KeyError without producing headers."""
+    def test_generator_handles_missing_registry_category_as_empty(self):
+        """An absent registry category is treated as an empty datatype set."""
         with tempfile.TemporaryDirectory() as temporary_directory:
             output_dir = Path(temporary_directory) / "out"
-            with self.assertRaisesRegex(KeyError, "data_types"):
-                DatatypeGenerator().generate({}, output_dir)
+            self.assertEqual(DatatypeCollector.collect(), ())
+            DatatypeGenerator().generate(output_dir)
             self.assertFalse(output_dir.exists())
 
     def test_struct_dependency_callback_failure_stops_before_parent_and_later_roots(self):

@@ -42,7 +42,7 @@ class TestBasePort(unittest.TestCase):
         self.assertEqual(port.name.as_str, "VehicleState")
         self.assertEqual(port.namespace.as_str, "adp")
         self.assertEqual(str(port.version), "1.0.0")
-        self.assertIs(ModelRegistry.elements[port.id], port)
+        self.assertNotIn(port.id, ModelRegistry.get_all_elements())
 
     def test_custom_namespace_and_version(self) -> None:
         port = ConcretePort(

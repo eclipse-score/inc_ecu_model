@@ -16,10 +16,15 @@
 import os
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from lark import Tree
 
 from score.ecu_model.data_types.common import DataTypeBase
 from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.model import ModelRegistry
+from score.parsers.franca_parser.model.parsed_file import ParsedFile
+from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 
 
 class FrancaParserIntegrationTest(unittest.TestCase):
@@ -31,7 +36,7 @@ class FrancaParserIntegrationTest(unittest.TestCase):
         ModelRegistry.deserialize(output_path.read_bytes())
         return {
             element.name.as_str: element
-            for element in ModelRegistry.elements.values()
+            for element in ModelRegistry.get_all_datatypes().values()
             if isinstance(element, DataTypeBase) and element.name is not None
         }
 
@@ -49,6 +54,22 @@ class FrancaParserIntegrationTest(unittest.TestCase):
 
         self.assertIn("FeatureValue", datatypes)
         self.assertNotIn("FallbackValue", datatypes)
+
+    def test_transform_files_given_transform_error_expect_source_path_in_exception_note(self) -> None:
+        file_path = Path("/workspace/interfaces/broken.fdepl")
+        parsed_file = ParsedFile(file_path=file_path, parse_tree=Tree("start", []))
+        transformer = FrancaFileGraphTransformer({file_path: parsed_file})
+
+        with (
+            patch(
+                "score.parsers.franca_parser.transformer.file_graph_transformer.FDEPLTransformer.transform_file",
+                side_effect=TypeError("unexpected transformer arguments"),
+            ),
+            self.assertRaisesRegex(TypeError, "unexpected transformer arguments") as context,
+        ):
+            transformer.transform_files()
+
+        self.assertIn(str(file_path), context.exception.__notes__[0])
 
 
 if __name__ == "__main__":

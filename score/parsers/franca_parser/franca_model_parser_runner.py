@@ -52,8 +52,11 @@ def main(arguments: Sequence[str] | None = None) -> None:
         json_output_path = Path(parsed_arguments.json_output)
         json_output_path.parent.mkdir(parents=True, exist_ok=True)
         registry_json = {
-            str(element_id): element.model_dump(mode="json", serialize_as_any=True)
-            for element_id, element in ModelRegistry.elements.items()
+            category: {
+                str(element_id): element.model_dump(mode="json", serialize_as_any=True)
+                for element_id, element in elements.items()
+            }
+            for category, elements in ModelRegistry.elements.items()
         }
         json_output_path.write_text(json.dumps(registry_json, indent=2, sort_keys=True), encoding="utf-8")
 
