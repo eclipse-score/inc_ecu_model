@@ -29,13 +29,29 @@ from score.parsers.franca_parser.transformer.file_graph_transformer import (
 
 def main(arguments: Sequence[str] | None = None) -> None:
     argument_parser = argparse.ArgumentParser()
-    argument_parser.add_argument("--src", action="append", required=True)
+    argument_parser.add_argument("--src", action="append", default=[])
     argument_parser.add_argument("--dep", action="append", default=[])
+    argument_parser.add_argument("--file-manifest", type=Path)
     argument_parser.add_argument("--output", required=True)
     argument_parser.add_argument("--json-output")
     argument_parser.add_argument("--defined", action="append", default=[])
     argument_parser.add_argument("--need-preprocessor", action="store_true")
     parsed_arguments = argument_parser.parse_args(arguments)
+
+    if parsed_arguments.file_manifest is not None:
+        try:
+            manifest = json.loads(parsed_arguments.file_manifest.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            argument_parser.error(f"cannot read file manifest {parsed_arguments.file_manifest}: {error}")
+        if not isinstance(manifest, dict):
+            argument_parser.error("file manifest must be a JSON object")
+        for key, destination in (("srcs", parsed_arguments.src), ("deps", parsed_arguments.dep)):
+            paths = manifest.get(key, [])
+            if not isinstance(paths, list) or not all(isinstance(path, str) and path for path in paths):
+                argument_parser.error(f"file manifest '{key}' must be a list of non-empty paths")
+            destination.extend(paths)
+    if not parsed_arguments.src:
+        argument_parser.error("at least one source is required via --src or --file-manifest")
 
     parser = FrancaParser(
         root_files=[Path(source) for source in parsed_arguments.src],

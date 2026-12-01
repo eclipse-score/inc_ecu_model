@@ -15,10 +15,17 @@
 
 def _franca_parse_impl(ctx):
     output = ctx.actions.declare_file(ctx.label.name + ".pkl")
+    manifest = ctx.actions.declare_file(ctx.label.name + "_franca_files.json")
+    ctx.actions.write(
+        output = manifest,
+        content = json.encode({
+            "deps": [file.path for file in ctx.files.deps],
+            "srcs": [file.path for file in ctx.files.srcs],
+        }),
+    )
 
     args = ctx.actions.args()
-    args.add_all(ctx.files.srcs, before_each = "--src")
-    args.add_all(ctx.files.deps, before_each = "--dep")
+    args.add("--file-manifest", manifest)
     args.add_all(ctx.attr.defined, before_each = "--defined")
     if ctx.attr.need_preprocessor:
         args.add("--need-preprocessor")
@@ -26,7 +33,7 @@ def _franca_parse_impl(ctx):
 
     ctx.actions.run(
         executable = ctx.executable._parser_runner,
-        inputs = ctx.files.srcs + ctx.files.deps,
+        inputs = ctx.files.srcs + ctx.files.deps + [manifest],
         outputs = [output],
         arguments = [args],
         mnemonic = "FrancaModelParser",
@@ -39,9 +46,9 @@ _franca_parse = rule(
     implementation = _franca_parse_impl,
     attrs = {
         "defined": attr.string_list(),
-        "deps": attr.label_list(allow_files = [".fidl", ".fdepl"]),
+        "deps": attr.label_list(allow_files = [".fidl", ".fdepl", ".cdepl"]),
         "need_preprocessor": attr.bool(default = False),
-        "srcs": attr.label_list(allow_files = [".fidl", ".fdepl"], mandatory = True),
+        "srcs": attr.label_list(allow_files = [".fidl", ".fdepl", ".cdepl"], mandatory = True),
         "_parser_runner": attr.label(
             default = Label("//score/parsers/franca_parser:franca_model_parser_runner"),
             cfg = "exec",
