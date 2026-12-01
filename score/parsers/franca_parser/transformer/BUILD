@@ -36,6 +36,7 @@ py_library(
         "//score/ecu_model/communication",
         "//score/ecu_model/data_types",
         "//score/parsers/franca_parser:deployment_property_applier",
+        "//score/parsers/franca_parser:ecu_model_builder",
         "//score/parsers/franca_parser/model",
         "@pypi//lark",
     ],

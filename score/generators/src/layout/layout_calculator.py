@@ -35,6 +35,7 @@ from score.generators.src.layout.element_layout import ByteOrder, ElementLayout,
 _LOG = logging.getLogger(__name__)
 type _Member = Attribute | Method | Broadcast
 type _Properties = Mapping[str, Any]
+type _FieldConfig = tuple[DataTypeField, _Properties]
 type _StringConfig = tuple[StringEncoding, ByteOrder | None, int]
 
 _ATTRIBUTE_ENDIAN_PROPERTY = "SomeIpAttributeEndianess"
@@ -63,14 +64,16 @@ def calculate_interface_layouts(service_interface: ServiceInterface) -> dict[UUI
         (design.broadcasts, service_interface.broadcast_deployment_properties, _BROADCAST_ENDIAN_PROPERTY),
     ):
         for member in members.values():
+            arguments: list[_FieldConfig] = []
             if isinstance(member, Method):
-                arguments = member.inputs + member.outputs
+                input_properties = service_interface.get_method_in_param_set(member.name)
+                output_properties = service_interface.get_method_out_param_set(member.name)
+                arguments = [
+                    (argument, input_properties.get(argument.name.as_str, {})) for argument in member.inputs
+                ] + [(argument, output_properties.get(argument.name.as_str, {})) for argument in member.outputs]
             elif isinstance(member, Broadcast):
-                arguments = member.outputs
-            elif isinstance(member, Attribute):
-                arguments = []
-            else:
-                raise TypeError(f"Unsupported layout member {type(member).__name__}")
+                output_properties = service_interface.get_broadcast_out_param_set(member.name)
+                arguments = [(argument, output_properties.get(argument.name.as_str, {})) for argument in member.outputs]
             layouts[member.id] = _calculate_member_layout(
                 member,
                 deployments[member.name],
@@ -85,7 +88,7 @@ def _calculate_member_layout(
     member: _Member,
     properties: _Properties,
     endian_property: str,
-    arguments: Sequence[DataTypeField],
+    arguments: Sequence[_FieldConfig],
     member_fqn: str,
 ) -> ElementLayout:
     """Return an interned layout without modifying the deployment or design model."""
@@ -96,8 +99,8 @@ def _calculate_member_layout(
     )
     traversal = _DataTypeLayoutTraversal()
     if isinstance(member, Attribute):
-        # Inline arrays use the attribute deployment as their declaration-owner configuration.
-        vector_bytes = traversal.array_width(member.data_type, properties)
+        # Legacy attributes recurse into their type without forwarding array deployment properties.
+        vector_bytes = traversal.array_width(member.data_type)
         string_config = traversal.pick_strings(
             [
                 traversal.local_string(properties),
@@ -164,9 +167,9 @@ class _DataTypeLayoutTraversal:
         finally:
             self._active.remove(identity)
 
-    def array_fields(self, fields: Sequence[DataTypeField]) -> int | None:
-        for field in fields:
-            value = self.array_width(field.data_type, field.deployment_properties)
+    def array_fields(self, fields: Sequence[_FieldConfig]) -> int | None:
+        for field, properties in fields:
+            value = self.array_width(field.data_type, properties)
             if value is not None:
                 return value
         return None
@@ -201,9 +204,11 @@ class _DataTypeLayoutTraversal:
                     width = self.array_width(data_type.extends)
                     if width is not None:
                         return width
-                return self.array_fields(data_type.fields)
+                return self.array_fields([(field, field.deployment_properties) for field in data_type.fields])
             if isinstance(data_type, UnionDataType):
-                return self.array_fields(self.composite_fields(data_type))
+                return self.array_fields(
+                    [(field, field.deployment_properties) for field in self.composite_fields(data_type)]
+                )
             if isinstance(data_type, MapDataType):
                 width = self.array_width(data_type.key_type)
                 return width if width is not None else self.array_width(data_type.value_type)
@@ -229,16 +234,16 @@ class _DataTypeLayoutTraversal:
             _LOG.warning("conflicting string encodings for %s: %s", fqn, candidates)
         return candidates[0]
 
-    def string_fields(self, fields: Sequence[DataTypeField], fqn: str) -> _StringConfig | None:
+    def string_fields(self, fields: Sequence[_FieldConfig], fqn: str) -> _StringConfig | None:
         candidates = []
-        for field in fields:
+        for field, properties in fields:
             field_fqn = f"{fqn}.{field.name.as_str}"
             data_type = field.data_type
             if isinstance(data_type, ArrayDataType) and data_type.is_inline:
                 nested = self.string_type(data_type.data_type, fqn=field_fqn)
             else:
                 nested = self.string_type(data_type, fqn=field_fqn)
-            candidates.append(self.pick_strings([self.local_string(field.deployment_properties), nested], field_fqn))
+            candidates.append(self.pick_strings([self.local_string(properties), nested], field_fqn))
         return self.pick_strings(candidates, fqn)
 
     def string_type(
@@ -267,7 +272,10 @@ class _DataTypeLayoutTraversal:
                     return self.local_string(data_type.deployment_properties)
                 return self.string_type(data_type.data_type, fqn=fqn)
             if isinstance(data_type, (StructDataType, UnionDataType)):
-                return self.string_fields(self.composite_fields(data_type), data_type.fully_qualified_name)
+                return self.string_fields(
+                    [(field, field.deployment_properties) for field in self.composite_fields(data_type)],
+                    data_type.fully_qualified_name,
+                )
             if isinstance(data_type, MapDataType):
                 return self.string_map(data_type, fqn)
             raise TypeError(f"Unsupported layout type {type(data_type).__name__}")

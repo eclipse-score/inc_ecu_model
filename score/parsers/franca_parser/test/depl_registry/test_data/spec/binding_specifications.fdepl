@@ -1,0 +1,15 @@
+package deployment
+
+specification architecture {
+    for interfaces { Marker: Integer (default: 10); }
+    for attributes { Marker: Integer (default: 10); }
+    for event_groups { Marker: Integer (default: 10); }
+    for structs { Marker: Integer (default: 10); }
+}
+
+specification someip extends architecture {
+    for interfaces { SomeIpServiceID: Integer; }
+}
+specification ipc extends architecture {
+    for interfaces { IpcServiceId: Integer; }
+}

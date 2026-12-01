@@ -15,6 +15,7 @@
 
 from collections.abc import Iterable
 from pathlib import Path
+from typing import ClassVar
 
 from lark import Lark
 from lark.exceptions import VisitError
@@ -28,6 +29,8 @@ from score.parsers.franca_parser.transformer.import_transformer import (
 
 class FrancaParser:
     """Parse declared FIDL and FDEPL files with their imports exactly once."""
+
+    _grammar_parser_cache: ClassVar[dict[str, Lark]] = {}
 
     def __init__(
         self,
@@ -63,7 +66,8 @@ class FrancaParser:
             ".fdepl": "franca_fdepl.lark",
             ".cdepl": "franca_fdepl.lark",
         }
-        self._parsers: dict[str, Lark] = {}
+        # Reuse grammar parser instances across parser objects in the same process.
+        self._parsers = self._grammar_parser_cache
         self._defined = defined or []
         self._need_preprocessor = need_preprocessor
 

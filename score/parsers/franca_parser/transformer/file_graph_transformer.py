@@ -14,6 +14,7 @@
 """Import-first transformation over a graph of parsed Franca source files."""
 
 from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
+from score.parsers.franca_parser.ecu_model_builder import EcuModelBuilder
 from score.parsers.franca_parser.model.franca_file import (
     FrancaFileModel,
 )
@@ -46,6 +47,7 @@ class FrancaFileGraphTransformer:
         self._pending_datatype_references: list[PendingDatatypeReference] = []
         self._pending_use_definitions: list[PendingUseDefinition] = []
         self._deployment_property_applier = DeploymentPropertyApplier()
+        self._ecu_model_builder = EcuModelBuilder(self._deployment_property_applier)
 
     @property
     def transformed_files(self) -> dict[object, FrancaFileModel]:
@@ -66,6 +68,10 @@ class FrancaFileGraphTransformer:
         if self._pending_use_definitions:
             resolver = FDEPLResolver(self._transformed_files)
             resolver.resolve_pending_use_definitions(self._pending_use_definitions)
+
+        # Complete binding projection before model materialization.
+        self._deployment_property_applier.apply_interface_deployments()
+        self._ecu_model_builder.create_service_interfaces()
 
     def _process_file(self, file_path: object) -> None:
         """Transform one Franca file from parsed tree to model.

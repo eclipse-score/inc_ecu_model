@@ -30,6 +30,7 @@ from score.ecu_model.data_types.identifier import Identifier, QualifiedName, Sel
 from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.model import ModelRegistry
 from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
+from score.parsers.franca_parser.ecu_model_builder import EcuModelBuilder
 from score.parsers.franca_parser.franca_model_parser_runner import main
 from score.parsers.franca_parser.model.fdepl.fdepl_file import FDEPLFileModel
 from score.parsers.franca_parser.model.fdepl.interface_deployment import (
@@ -91,18 +92,18 @@ class FDEPLInterfaceResolverTest(unittest.TestCase):
                 self.deployment.imported_files = [
                     ImportedNamespace(self.design.file_path, qualified_name(prefix) if prefix is not None else None)
                 ]
-                element = StructDeployment(deployed_type=Identifier("Payload"))
+                element = StructDeployment(target=Identifier("Payload"))
                 deployment = InterfaceDeployment(target=self.interface, deployment_elements=[element])
 
                 self.resolver.resolve_interface_deployment_elements(deployment, self.deployment)
 
-                self.assertIs(element.deployed_type, imported if use_imported else local)
+                self.assertIs(element.target, imported if use_imported else local)
 
     def test_interface_datatype_rejects_named_collection_without_local_target(self) -> None:
         imported = StructDataType(name="Payload", source_kind=DataTypeSource.FRANCA)
         self.design.type_collections = [TypeCollection(name=Identifier("Types"), datatypes=[imported])]
         self.deployment.imported_files = [ImportedNamespace(self.design.file_path, None)]
-        element = StructDeployment(deployed_type=Identifier("Payload"))
+        element = StructDeployment(target=Identifier("Payload"))
         deployment = InterfaceDeployment(target=self.interface, deployment_elements=[element])
 
         with self.assertRaisesRegex(ValueError, "Could not resolve FIDL datatype Payload in service.fdepl"):
@@ -123,12 +124,12 @@ class FDEPLInterfaceResolverTest(unittest.TestCase):
                     ImportedNamespace(self.design.file_path, qualified_name(prefix) if prefix is not None else None)
                     for prefix in prefixes
                 ]
-                element = StructDeployment(deployed_type=Identifier("Payload"))
+                element = StructDeployment(target=Identifier("Payload"))
                 deployment = InterfaceDeployment(target=self.interface, deployment_elements=[element])
 
                 self.resolver.resolve_interface_deployment_elements(deployment, self.deployment)
 
-                self.assertIs(element.deployed_type, expected)
+                self.assertIs(element.target, expected)
 
     def test_interface_datatype_uses_first_matching_collection_in_each_file(self) -> None:
         first = StructDataType(name="Payload", source_kind=DataTypeSource.FRANCA)
@@ -138,12 +139,12 @@ class FDEPLInterfaceResolverTest(unittest.TestCase):
             TypeCollection(name=None, datatypes=[second]),
         ]
         self.deployment.imported_files = [ImportedNamespace(self.design.file_path, None)]
-        element = StructDeployment(deployed_type=Identifier("Payload"))
+        element = StructDeployment(target=Identifier("Payload"))
         deployment = InterfaceDeployment(target=self.interface, deployment_elements=[element])
 
         self.resolver.resolve_interface_deployment_elements(deployment, self.deployment)
 
-        self.assertIs(element.deployed_type, first)
+        self.assertIs(element.target, first)
 
     def test_interface_datatype_rejects_ambiguous_imports_before_local_fallback(self) -> None:
         imported = StructDataType(name="Payload", source_kind=DataTypeSource.FRANCA)
@@ -160,7 +161,7 @@ class FDEPLInterfaceResolverTest(unittest.TestCase):
             ImportedNamespace(other_design.file_path, None),
         ]
         resolver = FDEPLResolver({self.design.file_path: self.design, other_design.file_path: other_design})
-        element = StructDeployment(deployed_type=Identifier("Payload"))
+        element = StructDeployment(target=Identifier("Payload"))
         deployment = InterfaceDeployment(target=self.interface, deployment_elements=[element])
 
         with self.assertRaisesRegex(ValueError, "Ambiguous FIDL datatype Payload in service.fdepl"):
@@ -168,7 +169,7 @@ class FDEPLInterfaceResolverTest(unittest.TestCase):
 
     def test_interface_datatype_rejects_missing_imported_and_local_targets(self) -> None:
         self.deployment.imported_files = [ImportedNamespace(self.design.file_path, None)]
-        element = StructDeployment(deployed_type=Identifier("Missing"))
+        element = StructDeployment(target=Identifier("Missing"))
         deployment = InterfaceDeployment(target=self.interface, deployment_elements=[element])
 
         with self.assertRaisesRegex(ValueError, "Could not resolve FIDL datatype Missing in service.fdepl"):
@@ -330,9 +331,9 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 method = next(element for element in elements if isinstance(element, MethodDeployment))
                 broadcast = next(element for element in elements if isinstance(element, BroadcastDeployment))
                 self.assertEqual(event_group.name.as_str, "Events")
-                self.assertEqual(attribute.deployed_type.name.as_str, "temperature")
-                self.assertEqual(method.deployed_type.name.as_str, "request")
-                self.assertEqual(broadcast.deployed_type.name.as_str, "changed")
+                self.assertEqual(attribute.target.name.as_str, "temperature")
+                self.assertEqual(method.target.name.as_str, "request")
+                self.assertEqual(broadcast.target.name.as_str, "changed")
                 self.assertEqual(set(method.inputs), {Identifier("input")})
                 self.assertEqual(set(method.outputs), {Identifier("output")})
                 self.assertEqual(set(broadcast.outputs), {Identifier("value")})
@@ -349,7 +350,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             design.write_text(
                 "package demo\ninterface API { version { major 1 minor 0 }\n"
                 "attribute UInt32 temperature\n"
-                "broadcast changed {}\nbroadcast previous {}\n}\n",
+                "broadcast changed {}\nbroadcast previous {}\nbroadcast standalone {}\n}\n",
                 encoding="utf-8",
             )
             deployment.write_text(
@@ -365,8 +366,9 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 "define ipc for interface demo.API {\n"
                 "IpcServiceId = 80\n"
                 "eventgroup Events { Extra = 30 }\n"
-                "attribute temperature { eventgroups { Events } }\n"
-                "broadcast changed { eventgroups { Events } }\n}\n",
+                "attribute temperature { eventgroups { Events Marker = 99 } }\n"
+                "broadcast changed { eventgroups { Events Marker = 99 } }\n"
+                "broadcast standalone { eventgroups { Marker = 99 } }\n}\n",
                 encoding="utf-8",
             )
             main(
@@ -397,6 +399,13 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             interface["broadcast_deployment_properties"]["previous"]["event_groups#ipc"]["Events"],
             {"Marker": 1, "DefaultId": 20},
         )
+        service = next(iter(ModelRegistry.get_all_service_interfaces().values()))
+        self.assertEqual(service.get_attribute_param_set(Identifier("temperature")), {})
+        self.assertEqual(service.get_attribute_event_group_refs(Identifier("temperature")), {"ipc": ["Events"]})
+        self.assertEqual(service.get_broadcast_param_set(SelectableIdentifier("changed")), {})
+        self.assertEqual(service.get_broadcast_event_group_refs(SelectableIdentifier("changed")), {"ipc": ["Events"]})
+        self.assertEqual(service.broadcast_deployment_properties[SelectableIdentifier("standalone")], {})
+        self.assertEqual(service.get_broadcast_event_group_refs(SelectableIdentifier("standalone")), {})
 
     def test_repeated_event_group_declarations_validate_required_properties_independently(self) -> None:
         with TemporaryDirectory() as directory:
@@ -509,9 +518,9 @@ class InterfaceModelRunnerTest(unittest.TestCase):
 
             with patch.object(
                 DeploymentPropertyApplier,
-                "_apply_deployment_element",
+                "_apply_deployment_properties",
                 autospec=True,
-                side_effect=DeploymentPropertyApplier._apply_deployment_element,
+                side_effect=DeploymentPropertyApplier._apply_deployment_properties,
             ) as apply_element:
                 main(
                     [
@@ -534,9 +543,9 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 call.args for call in apply_element.call_args_list if isinstance(call.args[1], InterfaceDeployment)
             ]
             self.assertEqual(len(member_calls), 6)
-            self.assertTrue(all(isinstance(call[3], ServiceInterface) for call in member_calls))
+            self.assertTrue(all(isinstance(call[3], InterfaceDefinition) for call in member_calls))
             self.assertEqual(len(interface_calls), 3)
-            self.assertTrue(all(isinstance(call[3], ServiceInterface) for call in interface_calls))
+            self.assertTrue(all(isinstance(call[3], InterfaceDefinition) for call in interface_calls))
             ModelRegistry.deserialize(output.read_bytes())
             json_registry = json.loads(json_output.read_text(encoding="utf-8"))
 
@@ -586,6 +595,10 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                     "outputs#arguments": {"value": arguments[2]},
                 },
             )
+            self.assertEqual(interface.get_method_param_set(SelectableIdentifier("call")), {"Marker": marker})
+            self.assertEqual(
+                interface.get_broadcast_param_set(SelectableIdentifier("changed")), {"Marker": broadcast_marker}
+            )
             json_interface = json_registry["service_interfaces"][str(interface.id)]
             self.assertEqual(json_interface["service_id"], service_id)
             self.assertEqual(
@@ -603,6 +616,45 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         self.assertEqual(method.inputs[0].deployment_properties, {})
         self.assertEqual(method.outputs[0].deployment_properties, {})
         self.assertEqual(broadcast.outputs[0].deployment_properties, {})
+
+    def test_interface_local_datatype_deployments_are_still_applied(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            design = path / "service.fidl"
+            deployment = path / "service.fdepl"
+            design.write_text(
+                "package demo\ninterface API { version { major 1 minor 0 }\n"
+                "struct Payload { UInt32 counter }\nattribute Payload status\n}\n",
+                encoding="utf-8",
+            )
+            deployment.write_text(
+                'package deployment\nimport "service.fidl"\n'
+                "specification ipc {\n"
+                "for interfaces { IpcServiceId: Integer; InterfaceMarker: Integer (optional); }\n"
+                "for attributes { AttributeMarker: Integer (optional); }\n"
+                "for structs { StructMarker: Integer (optional); }\n"
+                "for integers { FieldMarker: Integer (optional); }\n}\n"
+                "define ipc for interface demo.API {\n"
+                "IpcServiceId = 80\n"
+                "InterfaceMarker = 1\n"
+                "attribute status { AttributeMarker = 2 }\n"
+                "struct Payload { StructMarker = 3 counter { FieldMarker = 4 } }\n}\n",
+                encoding="utf-8",
+            )
+            parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+            transformer = FrancaFileGraphTransformer(parser.parse_files())
+            transformer.transform_files()
+            interface = transformer.transformed_files[design.resolve()].interfaces[0]
+
+            service_interface = next(iter(ModelRegistry.get_all_service_interfaces().values()))
+        payload = interface.datatypes[0]
+        self.assertIsInstance(payload, StructDataType)
+        self.assertEqual(service_interface.interface_deployment_properties, {"IpcServiceId": 80, "InterfaceMarker": 1})
+        self.assertEqual(
+            service_interface.attribute_deployment_properties[Identifier("status")], {"AttributeMarker": 2}
+        )
+        self.assertEqual(payload.deployment_properties, {"StructMarker": 3})
+        self.assertEqual(payload.fields[0].deployment_properties, {"FieldMarker": 4})
 
     def test_interface_deployments_share_applier_across_circular_imports(self) -> None:
         with TemporaryDirectory() as directory:
@@ -659,9 +711,12 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         parsed_first = parsed_files[first.resolve()]
         file_transformer = FDEPLTransformer(transformer.transformed_files, parsed_first, applier)
         file_transformer.transform_file()
+        applier.apply_interface_deployments()
+        builder = EcuModelBuilder(applier)
+        builder.create_service_interfaces()
         self.assertEqual(
-            applier.service_Interface_map[("demo.API", NetworkKind.SOMEIP)].interface_deployment_properties,
-            {"SomeIpServiceID": 40, "FirstMarker": 1},
+            builder.service_Interface_map[("demo.API", NetworkKind.SOMEIP)].interface_deployment_properties,
+            {"SomeIpServiceID": 40, "FirstMarker": 1, "SecondMarker": 2},
         )
 
     def test_runner_reads_manifest_sources_and_dependencies(self) -> None:
@@ -765,6 +820,147 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                         main(["--file-manifest", str(manifest), "--output", str(path / "model.pkl")])
                     self.assertIn(message, error_output.getvalue())
 
+    def test_base_spec_deployments_are_applied_to_each_inheriting_binding(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            sources = {
+                "service.fidl": (
+                    "package demo\ninterface API { version { major 1 minor 0 }\n"
+                    "attribute UInt32 status\nmethod call { in { UInt32 request } }\n}\n"
+                    "interface BaseOnly { version { major 1 minor 0 } }\n"
+                ),
+                "architecture.cdepl": (
+                    'package system\nimport "service.fidl"\n'
+                    "specification architecture {\n"
+                    "for interfaces { SharedMarker: Integer (optional); SharedDefault: Integer (default: 10); }\n"
+                    "for attributes { AttributeMarker: Integer (optional); }\n"
+                    "for integers { ArgumentMarker: Integer (optional); }\n"
+                    "for event_groups { GroupMarker: Integer (optional); }\n}\n"
+                    "define architecture for interface demo.API { SharedMarker = 1\n"
+                    "attribute status { eventgroups { Events } AttributeMarker = 5 }\n"
+                    "method call { in { request { ArgumentMarker = 6 } } }\n"
+                    "eventgroup Events { GroupMarker = 7 }\n}\n"
+                    "define architecture for interface demo.BaseOnly { SharedMarker = 9 }\n"
+                ),
+                "ethernet.cdepl": (
+                    'package network\nimport "architecture.cdepl"\nimport "service.fidl"\n'
+                    "specification ethernet extends system.architecture {\n"
+                    "for interfaces { EthernetMarker: Integer (optional); }\n}\n"
+                    "define ethernet for interface demo.API { EthernetMarker = 4 }\n"
+                ),
+                "someip.fdepl": (
+                    'package network\nimport "ethernet.cdepl"\nimport "service.fidl"\n'
+                    "specification someip extends network.ethernet {\n"
+                    "for interfaces { SomeIpServiceID: Integer; SomeIpMarker: Integer (optional); }\n}\n"
+                    "define someip for interface demo.API { SomeIpServiceID = 40 SharedMarker = 11 SomeIpMarker = 2 }\n"
+                ),
+                "ipc.fdepl": (
+                    'package network\nimport "architecture.cdepl"\nimport "service.fidl"\n'
+                    "specification ipc extends system.architecture {\n"
+                    "for interfaces { IpcServiceId: Integer; IpcMarker: Integer (optional); }\n}\n"
+                    "define ipc for interface demo.API { IpcServiceId = 80 IpcMarker = 3 }\n"
+                ),
+            }
+            for name, source in sources.items():
+                (path / name).write_text(source, encoding="utf-8")
+            for roots in (("someip.fdepl", "ipc.fdepl"), ("ipc.fdepl", "someip.fdepl")):
+                with self.subTest(roots=roots):
+                    ModelRegistry.elements.clear()
+                    parser = FrancaParser(
+                        root_files=[path / name for name in roots],
+                        dependency_files=[path / name for name in sources if name not in roots],
+                    )
+                    transformer = FrancaFileGraphTransformer(parser.parse_files())
+                    transformer.transform_files()
+                    interfaces = {
+                        (element.name.as_str, element.deployment_binding.network): element
+                        for element in ModelRegistry.get_all_service_interfaces().values()
+                    }
+                    self.assertEqual(len(interfaces), 2)
+                    for network, expected in (
+                        (
+                            NetworkKind.SOMEIP,
+                            {
+                                "SomeIpServiceID": 40,
+                                "SharedMarker": 11,
+                                "SharedDefault": 10,
+                                "EthernetMarker": 4,
+                                "SomeIpMarker": 2,
+                            },
+                        ),
+                        (NetworkKind.IPC, {"IpcServiceId": 80, "SharedMarker": 1, "SharedDefault": 10, "IpcMarker": 3}),
+                    ):
+                        interface = interfaces[("API", network)]
+                        self.assertEqual(interface.interface_deployment_properties, expected)
+                        self.assertEqual(
+                            interface.attribute_deployment_properties[Identifier("status")],
+                            {"AttributeMarker": 5, "event_groups#architecture": {"Events": {"GroupMarker": 7}}},
+                        )
+                        self.assertEqual(
+                            interface.get_attribute_param_set(Identifier("status")), {"AttributeMarker": 5}
+                        )
+                        self.assertEqual(
+                            interface.method_deployment_properties[SelectableIdentifier("call")],
+                            {"inputs#arguments": {"request": {"ArgumentMarker": 6}}},
+                        )
+                        self.assertEqual(interface.event_groups[Identifier("Events")], {"GroupMarker": 7})
+                        self.assertNotIn(("BaseOnly", network), interfaces)
+                    someip = interfaces[("API", NetworkKind.SOMEIP)]
+                    ipc = interfaces[("API", NetworkKind.IPC)]
+                    self.assertIs(someip.design_element, ipc.design_element)
+                    self.assertIsNot(
+                        someip.method_deployment_properties[SelectableIdentifier("call")]["inputs#arguments"],
+                        ipc.method_deployment_properties[SelectableIdentifier("call")]["inputs#arguments"],
+                    )
+
+    def test_shared_spec_deployments_preserve_order_within_explicit_interface_bindings(self) -> None:
+        deployments = (("ethernet", 1), ("someip", 2), ("ipc", 3))
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            design = path / "service.fidl"
+            deployment = path / "service.fdepl"
+            design.write_text(
+                "package demo\ninterface API { version { major 1 minor 0 } }\n",
+                encoding="utf-8",
+            )
+            for reverse in (False, True):
+                with self.subTest(reverse=reverse):
+                    ModelRegistry.elements.clear()
+                    ordered_deployments = tuple(reversed(deployments)) if reverse else deployments
+                    deployment.write_text(
+                        'package network\nimport "service.fidl"\n'
+                        "specification ethernet { for interfaces { Marker: Integer (optional); } }\n"
+                        "specification someip extends ethernet { for interfaces { SomeIpServiceID: Integer; } }\n"
+                        "specification ipc extends ethernet { for interfaces { IpcServiceId: Integer; } }\n"
+                        + "\n".join(
+                            f"define {spec} for interface demo.API {{ "
+                            + {"someip": "SomeIpServiceID = 40 ", "ipc": "IpcServiceId = 80 "}.get(spec, "")
+                            + f"Marker = {marker} }}"
+                            for spec, marker in ordered_deployments
+                        ),
+                        encoding="utf-8",
+                    )
+                    parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+                    transformer = FrancaFileGraphTransformer(parser.parse_files())
+                    transformer.transform_files()
+                    interfaces = {
+                        (element.name.as_str, element.deployment_binding.network): element
+                        for element in ModelRegistry.get_all_service_interfaces().values()
+                    }
+                    expected = {
+                        ("API", NetworkKind.SOMEIP): 1 if reverse else 2,
+                        ("API", NetworkKind.IPC): 1 if reverse else 3,
+                    }
+                    self.assertEqual(set(interfaces), set(expected))
+                    for key, marker in expected.items():
+                        service_property, service_id = (
+                            ("SomeIpServiceID", 40) if key[1] == NetworkKind.SOMEIP else ("IpcServiceId", 80)
+                        )
+                        self.assertEqual(
+                            interfaces[key].interface_deployment_properties,
+                            {service_property: service_id, "Marker": marker},
+                        )
+
     def test_runner_ignores_interface_deployments_without_supported_binding(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory)
@@ -779,17 +975,16 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             )
             deployment.write_text(
                 'package demo.deployment\nimport "service.fidl"\n'
-                "specification someip { for interfaces { Marker: Integer (optional); "
-                "SomeIpServiceID: Integer; } }\n"
-                "specification ipc { for interfaces { Marker: Integer (optional); "
-                "IpcServiceId: Integer; } }\n"
+                "specification architecture { for interfaces { Marker: Integer (optional); } }\n"
+                "specification ipc { for interfaces { Marker: Integer (optional); IpcServiceId: Integer; } }\n"
                 "specification diagnostic { for interfaces { Marker: Integer (optional); } }\n"
-                "specification architecture extends someip {}\n"
+                "specification someip extends architecture { for interfaces { SomeIpServiceID: Integer; } }\n"
                 "define diagnostic for interface demo.API { Marker = 101 }\n"
-                "define architecture for interface demo.API { SomeIpServiceID = 40 Marker = 1 }\n"
+                "define architecture for interface demo.API { Marker = 1 }\n"
+                "define someip for interface demo.API { SomeIpServiceID = 40 }\n"
                 "define ipc for interface demo.API { IpcServiceId = 80 Marker = 2 }\n"
                 "define diagnostic for interface demo.API { Marker = 303 }\n"
-                'define diagnostic for interface demo.DiagnosticsOnly { Marker = "invalid" }\n',
+                "define diagnostic for interface demo.DiagnosticsOnly { Marker = 404 }\n",
                 encoding="utf-8",
             )
 

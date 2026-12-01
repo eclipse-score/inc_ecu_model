@@ -65,7 +65,7 @@ from score.parsers.franca_parser.transformer.resolver.utils_resolver import (
 
 @dataclass
 class PendingUseDefinition:
-    """An unresolved use reference in one type-collection deployment."""
+    """An unresolved use reference in one deployment definition."""
 
     reference: QualifiedName
     deployment: DeploymentDefinition
@@ -194,21 +194,21 @@ class FDEPLResolver:
                 if element.name is None:
                     raise ValueError("Event group deployment requires a name")
             elif isinstance(element, AttributeDeployment):
-                element.deployed_type = self._resolve_interface_member(
-                    element.deployed_type,
+                element.target = self._resolve_interface_member(
+                    element.target,
                     target.attributes,
                     "attribute",
                     owning_file.file_path,
                 )
                 self._resolve_event_group_references(element.event_groups, event_groups, owning_file.file_path)
             elif isinstance(element, MethodDeployment):
-                element.deployed_type = self._resolve_interface_member(
-                    element.deployed_type,
+                element.target = self._resolve_interface_member(
+                    element.target,
                     target.methods,
                     "method",
                     owning_file.file_path,
                 )
-                method = element.deployed_type
+                method = element.target
                 element.inputs = self._resolve_argument_deployments(
                     element.inputs,
                     method.inputs,
@@ -220,15 +220,15 @@ class FDEPLResolver:
                     owning_file.file_path,
                 )
             elif isinstance(element, BroadcastDeployment):
-                element.deployed_type = self._resolve_interface_member(
-                    element.deployed_type,
+                element.target = self._resolve_interface_member(
+                    element.target,
                     target.broadcasts,
                     "broadcast",
                     owning_file.file_path,
                 )
                 element.outputs = self._resolve_argument_deployments(
                     element.outputs,
-                    element.deployed_type.outputs,
+                    element.target.outputs,
                     owning_file.file_path,
                 )
                 self._resolve_event_group_references(element.event_groups, event_groups, owning_file.file_path)
@@ -263,7 +263,7 @@ class FDEPLResolver:
                 imported_namespace=imported_namespace,
             )[:1]
 
-        reference = QualifiedName((deployment.deployed_type,))
+        reference = QualifiedName((deployment.target,))
         imports_by_path = {
             imported.file_path: imported
             for imported in owning_file.imported_files
@@ -289,13 +289,13 @@ class FDEPLResolver:
         """Resolve argument deployment names to the interface's DataTypeField models."""
         resolved: dict[object, object] = {}
         for deployment in deployments.values():
-            deployment.deployed_type = cls._resolve_interface_member(
-                deployment.deployed_type,
+            deployment.target = cls._resolve_interface_member(
+                deployment.target,
                 arguments,
                 "argument",
                 file_path,
             )
-            resolved[deployment.deployed_type.name] = deployment
+            resolved[deployment.target.name] = deployment
         return resolved
 
     @staticmethod
@@ -333,16 +333,35 @@ class FDEPLResolver:
         self,
         reference: QualifiedName,
         owning_file: FDEPLFileModel,
+        deployment: DeploymentDefinition,
     ) -> DeploymentDefinition | None:
-        """Resolve a local or transformed-import type-collection or interface use reference."""
-        local_groups = (owning_file.type_collection_deployments, owning_file.interface_deployments)
-        for declarations in local_groups:
-            matches = resolve_from_local(
+        """Resolve type-collection uses first, then interface uses for interface owners."""
+        declaration_groups = ["type_collection_deployments"]
+        if isinstance(deployment, InterfaceDeployment):
+            declaration_groups.append("interface_deployments")
+        for group in declaration_groups:
+            matches: list[DeploymentDefinition] = resolve_from_local(
                 reference,
-                (deployment for deployment in declarations if deployment.name is not None),
+                (candidate for candidate in getattr(owning_file, group) if candidate.name is not None),
                 owning_file.namespace,
-                lambda deployment: deployment.name,
+                lambda candidate: candidate.name,
                 matcher=matches_use_definition_reference,
+            )
+            matches.extend(
+                resolve_from_imported(
+                    reference,
+                    owning_file.imported_files,
+                    self._files,
+                    FDEPLFileModel,
+                    lambda imported_reference, imported_file, imported_namespace: resolve_from_local(
+                        imported_reference,
+                        (candidate for candidate in getattr(imported_file, group) if candidate.name is not None),
+                        imported_file.namespace,
+                        lambda candidate: candidate.name,
+                        imported_namespace=imported_namespace,
+                        matcher=matches_use_definition_reference,
+                    ),
+                )
             )
             resolved = select_single_match(
                 matches,
@@ -351,25 +370,6 @@ class FDEPLResolver:
             )
             if resolved is not None:
                 return resolved
-        for imported_namespace in owning_file.imported_files:
-            imported_file = self._files.get(imported_namespace.file_path)
-            if isinstance(imported_file, FDEPLFileModel):
-                for declarations in (imported_file.type_collection_deployments, imported_file.interface_deployments):
-                    matches = resolve_from_local(
-                        reference,
-                        (deployment for deployment in declarations if deployment.name is not None),
-                        imported_file.namespace,
-                        lambda deployment: deployment.name,
-                        imported_namespace=imported_namespace.namespace,
-                        matcher=matches_use_definition_reference,
-                    )
-                    resolved = select_single_match(
-                        matches,
-                        not_found_message=f"Could not resolve FDEPL use definition {reference.as_str} in {owning_file.file_path}",
-                        ambiguous_message=f"Ambiguous FDEPL use definition {reference.as_str} in {owning_file.file_path}",
-                    )
-                    if resolved is not None:
-                        return resolved
         return None
 
     def resolve_use_definitions(
@@ -379,11 +379,10 @@ class FDEPLResolver:
     ) -> list[PendingUseDefinition]:
         """Resolve visible use references and return only circular-import candidates."""
         pending_references: list[PendingUseDefinition] = []
-        resolver = FDEPLResolver({**self._files, owning_file.file_path: owning_file})
         for index, reference in enumerate(deployment.use_definitions):
             if not isinstance(reference, QualifiedName):
                 continue
-            resolved = resolver._resolve_use_definition(reference, owning_file)
+            resolved = self._resolve_use_definition(reference, owning_file, deployment)
             if resolved is None:
                 pending_references.append(PendingUseDefinition(reference, deployment, index, owning_file))
             else:
@@ -399,6 +398,7 @@ class FDEPLResolver:
             resolved = self._resolve_use_definition(
                 pending.reference,
                 pending.owning_file,
+                pending.deployment,
             )
             if resolved is None:
                 raise ValueError(
@@ -414,7 +414,7 @@ class FDEPLResolver:
         owning_file: FDEPLFileModel,
     ) -> None:
         """Resolve one datatype deployment and any deployed members."""
-        reference = deployment_element.deployed_type
+        reference = deployment_element.target
         for datatype in type_collection.datatypes:
             if getattr(datatype, "name", None) is not None and datatype.name.as_str == reference.as_str:
                 break
@@ -426,7 +426,7 @@ class FDEPLResolver:
                 f"FIDL datatype {reference.as_str} has kind {datatype.kind}, "
                 f"expected {expected_kind} in {owning_file.file_path}"
             )
-        deployment_element.deployed_type = datatype
+        deployment_element.target = datatype
         if isinstance(deployment_element, EnumerationDeployment):
             FDEPLResolver._resolve_deployment_targets(
                 deployment_element.enumerators,
@@ -454,8 +454,8 @@ class FDEPLResolver:
             target.name.as_str: target for target in targets if getattr(target, "name", None) is not None
         }
         for deployment in deployments:
-            target_name = deployment.deployed_type.as_str
+            target_name = deployment.target.as_str
             target = targets_by_name.get(target_name)
             if target is None:
                 raise ValueError(f"Could not resolve FIDL {target_kind} {target_name} in {owning_file.file_path}")
-            deployment.deployed_type = target
+            deployment.target = target

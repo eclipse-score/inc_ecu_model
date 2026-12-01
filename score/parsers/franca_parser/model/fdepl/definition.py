@@ -35,7 +35,7 @@ class DeploymentParameter:
 class DeploymentElement:
     """Base deployment of one design-model element."""
 
-    deployed_type: object | None = None
+    target: object | None = None
     parameter_set: list[DeploymentParameter] = field(default_factory=list)
 
 

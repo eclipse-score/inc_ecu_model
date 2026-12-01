@@ -1,0 +1,8 @@
+package deployment
+
+import "interfaces.fidl"
+import "../spec/binding_specifications.fdepl"
+import "circular_imported.fdepl"
+
+define someip for interface demo.API as First { use Imported SomeIpServiceID = 1 Marker = 1 }
+define someip for interface demo.API as Last { SomeIpServiceID = 3 Marker = 3 }

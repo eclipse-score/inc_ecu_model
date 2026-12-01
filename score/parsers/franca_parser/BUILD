@@ -25,15 +25,31 @@ filegroup(
 )
 
 py_library(
-    name = "deployment_property_applier",
+    name = "ecu_model_builder",
     srcs = [
-        "deployment_property_applier.py",
+        "ecu_model_builder.py",
     ],
     visibility = [
         "//score/parsers/franca_parser:__pkg__",
         "//score/parsers/franca_parser:__subpackages__",
     ],
     deps = [
+        ":deployment_property_applier",
+        "//score/ecu_model/communication",
+    ],
+)
+
+py_library(
+    name = "deployment_property_applier",
+    srcs = ["deployment_property_applier.py"],
+    visibility = [
+        "//score/parsers/franca_parser:__pkg__",
+        "//score/parsers/franca_parser:__subpackages__",
+    ],
+    deps = [
+        "//score/ecu_model",
+        "//score/ecu_model/communication",
+        "//score/ecu_model/data_types",
         "//score/parsers/franca_parser/model",
     ],
 )

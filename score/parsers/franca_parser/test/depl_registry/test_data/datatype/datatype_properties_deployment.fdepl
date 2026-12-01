@@ -1,7 +1,7 @@
 package example.deployment
 
 import "datatype_properties.fidl"
-import "score_network_SOMEIP_deployment_spec.fdepl"
+import "../../../spec_files/score_network_SOMEIP_deployment_spec.fdepl"
 
 define network.someip for typeCollection example.deployment.DeploymentTypes as DeploymentTypesSomeip {
     typedef MessageText {

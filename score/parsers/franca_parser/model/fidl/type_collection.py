@@ -15,7 +15,7 @@
 
 from dataclasses import dataclass, field
 
-from score.ecu_model.data_types.identifier import Identifier
+from score.ecu_model.data_types.identifier import Identifier, QualifiedName
 
 
 @dataclass
@@ -24,3 +24,4 @@ class TypeCollection:
 
     name: Identifier | None
     datatypes: list[object] = field(default_factory=list)
+    namespace: QualifiedName = field(default_factory=QualifiedName)

@@ -260,23 +260,117 @@ class LayoutCalculatorTest(unittest.TestCase):
                     layout = self._calculate(Attribute(name=Identifier("arrays"), data_type=data_type))
                 self._assert_layout(layout, vector=first_width)
 
+    def test_same_named_method_arguments_use_their_direction_deployments(self) -> None:
+        method = Method(
+            name=SelectableIdentifier("call"),
+            inputs=[self._field("values", self._array()), self._field("text", PrimitiveDataType.STRING)],
+            outputs=[self._field("values", self._array()), self._field("text", PrimitiveDataType.STRING)],
+        )
+        outputs = {"values": {"SomeIpArrayLengthWidth": 2}, "text": self._string_properties("utf8", 4)}
+        for inputs in (
+            {"values": {"SomeIpArrayLengthWidth": 0}, "text": self._string_properties("utf16be", 2)},
+            {},
+        ):
+            with self.subTest(inputs=inputs):
+                properties = {"inputs#arguments": inputs, "outputs#arguments": outputs}
+                if inputs:
+                    with self.assertLogs(_LOGGER, level="WARNING"):
+                        layout = self._calculate(method, properties)
+                    self._assert_layout(layout, vector=0, string=2, encoding=StringEncoding.UTF16)
+                else:
+                    with self.assertNoLogs(_LOGGER, level="WARNING"):
+                        layout = self._calculate(method, properties)
+                    self._assert_layout(layout, vector=2)
+
+    def test_shared_design_uses_each_service_argument_deployments_without_mutation(self) -> None:
+        arguments = [self._field("values", self._array()), self._field("text", PrimitiveDataType.STRING)]
+        method = Method(name=SelectableIdentifier("call"), inputs=arguments)
+        broadcast = Broadcast(name=SelectableIdentifier("event"), outputs=arguments)
+        big_arguments = {"values": {"SomeIpArrayLengthWidth": 2}, "text": self._string_properties("utf16be", 2)}
+        little_arguments = {"values": {"SomeIpArrayLengthWidth": 0}, "text": self._string_properties("utf8", 0)}
+        big = self._service(
+            method,
+            broadcast,
+            properties={
+                "call": {"inputs#arguments": big_arguments},
+                "event": {"outputs#arguments": big_arguments},
+            },
+        )
+        little = ServiceInterface(
+            name=Identifier("LittleDeployment"),
+            design_element=big.design_element,
+            method_deployment_properties={
+                method.name: {"SomeIpMethodEndianess": "le", "inputs#arguments": little_arguments}
+            },
+            broadcast_deployment_properties={
+                broadcast.name: {"SomeIpBroadcastEndianess": "le", "outputs#arguments": little_arguments}
+            },
+        )
+        before = ModelRegistry.serialize()
+
+        big_layouts = calculate_interface_layouts(big)
+        little_layouts = calculate_interface_layouts(little)
+
+        for member in (method, broadcast):
+            with self.subTest(member=type(member).__name__):
+                self._assert_layout(big_layouts[member.id], vector=2, string=2, encoding=StringEncoding.UTF16)
+                self._assert_layout(little_layouts[member.id], byte_order=ByteOrder.LITTLE_ENDIAN, vector=0, string=0)
+        self.assertEqual(ModelRegistry.serialize(), before)
+
+    def test_argument_configuration_keeps_composite_fields_independent(self) -> None:
+        for composite in (StructDataType, UnionDataType):
+            data_type = composite(
+                name=Identifier("Payload"),
+                source_kind=DataTypeSource.FRANCA,
+                fields=(
+                    self._field("values", self._array(), {"SomeIpArrayLengthWidth": 2}),
+                    self._field("text", PrimitiveDataType.STRING, self._string_properties("utf16be", 2)),
+                ),
+            )
+            method = Method(
+                name=SelectableIdentifier("call"),
+                inputs=[
+                    self._field("array", self._array(), {"SomeIpArrayLengthWidth": 0}),
+                    self._field("text", PrimitiveDataType.STRING, self._string_properties("utf16le", 0)),
+                    self._field("values", data_type),
+                ],
+            )
+            for inputs in ({}, {"array": {}, "text": {}, "values": {"SomeIpArrayLengthWidth": 0}}):
+                with self.subTest(composite=composite.__name__, inputs=inputs):
+                    properties = {"inputs#arguments": inputs}
+                    with self.assertNoLogs(_LOGGER, level="WARNING"):
+                        layout = self._calculate(method, properties)
+                    self._assert_layout(layout, vector=2, string=2, encoding=StringEncoding.UTF16)
+
     def test_method_inputs_precede_outputs_for_arrays_and_strings(self) -> None:
         method = Method(
             name=SelectableIdentifier("call"),
             inputs=[
                 self._field("number", PrimitiveDataType.UINT32),
-                self._field("request", self._array(), {"SomeIpArrayLengthWidth": 2}),
-                self._field("requestText", PrimitiveDataType.STRING, self._string_properties("utf16le", 0)),
+                self._field("request", self._array()),
+                self._field("requestText", PrimitiveDataType.STRING),
             ],
             outputs=[
-                self._field("response", self._array(), {"SomeIpArrayLengthWidth": 4}),
-                self._field("responseText", PrimitiveDataType.STRING, self._string_properties("utf8", 4)),
+                self._field("response", self._array()),
+                self._field("responseText", PrimitiveDataType.STRING),
             ],
         )
         with self.assertLogs(_LOGGER, level="WARNING") as logs:
             layout = self._calculate(
                 method,
-                {"SomeIpMethodEndianess": "le", "SomeIpArrayLengthWidth": 1, **self._string_properties("utf16be", 2)},
+                {
+                    "SomeIpMethodEndianess": "le",
+                    "SomeIpArrayLengthWidth": 1,
+                    **self._string_properties("utf16be", 2),
+                    "inputs#arguments": {
+                        "request": {"SomeIpArrayLengthWidth": 2},
+                        "requestText": self._string_properties("utf16le", 0),
+                    },
+                    "outputs#arguments": {
+                        "response": {"SomeIpArrayLengthWidth": 4},
+                        "responseText": self._string_properties("utf8", 4),
+                    },
+                },
             )
         self._assert_layout(
             layout, byte_order=ByteOrder.LITTLE_ENDIAN, vector=2, string=0, encoding=StringEncoding.UTF16
@@ -288,25 +382,50 @@ class LayoutCalculatorTest(unittest.TestCase):
             name=SelectableIdentifier("call"),
             inputs=[self._field("input", self._array())],
             outputs=[
-                self._field("output", self._array(), {"SomeIpArrayLengthWidth": 0}),
-                self._field("text", PrimitiveDataType.STRING, self._string_properties("utf16be", 2)),
+                self._field("output", self._array()),
+                self._field("text", PrimitiveDataType.STRING),
             ],
         )
-        self._assert_layout(self._calculate(method), vector=0, string=2, encoding=StringEncoding.UTF16)
+        self._assert_layout(
+            self._calculate(
+                method,
+                {
+                    "outputs#arguments": {
+                        "output": {"SomeIpArrayLengthWidth": 0},
+                        "text": self._string_properties("utf16be", 2),
+                    }
+                },
+            ),
+            vector=0,
+            string=2,
+            encoding=StringEncoding.UTF16,
+        )
 
     def test_broadcast_outputs_follow_declaration_order(self) -> None:
         broadcast = Broadcast(
             name=SelectableIdentifier("event"),
             outputs=[
                 self._field("number", PrimitiveDataType.UINT32),
-                self._field("firstArray", self._array(), {"SomeIpArrayLengthWidth": 0}),
-                self._field("laterArray", self._array(), {"SomeIpArrayLengthWidth": 2}),
-                self._field("firstText", PrimitiveDataType.STRING, self._string_properties("utf8", 2)),
-                self._field("laterText", PrimitiveDataType.STRING, self._string_properties("utf16be", 4)),
+                self._field("firstArray", self._array()),
+                self._field("laterArray", self._array()),
+                self._field("firstText", PrimitiveDataType.STRING),
+                self._field("laterText", PrimitiveDataType.STRING),
             ],
         )
         with self.assertLogs(_LOGGER, level="WARNING") as logs:
-            layout = self._calculate(broadcast, {"SomeIpArrayLengthWidth": 4, **self._string_properties("utf16le", 0)})
+            layout = self._calculate(
+                broadcast,
+                {
+                    "SomeIpArrayLengthWidth": 4,
+                    **self._string_properties("utf16le", 0),
+                    "outputs#arguments": {
+                        "firstArray": {"SomeIpArrayLengthWidth": 0},
+                        "laterArray": {"SomeIpArrayLengthWidth": 2},
+                        "firstText": self._string_properties("utf8", 2),
+                        "laterText": self._string_properties("utf16be", 4),
+                    },
+                },
+            )
         self._assert_layout(layout, vector=0, string=2)
         self.assertTrue(any("conflicting string encodings" in message for message in logs.output))
 
@@ -331,14 +450,20 @@ class LayoutCalculatorTest(unittest.TestCase):
             deployment_properties={"SomeIpStructLengthWidth": 2},
             fields=(self._field("nested", nested, {"SomeIpStructLengthWidth": 3}),),
         )
-        parameter = self._field("payload", data_type, {"SomeIpStructLengthWidth": 1})
+        parameter = self._field("payload", data_type)
         members = (
             Method(name=SelectableIdentifier("call"), inputs=[parameter], outputs=[parameter]),
             Broadcast(name=SelectableIdentifier("event"), outputs=[parameter]),
         )
         for member in members:
             with self.subTest(member=type(member).__name__):
-                self._assert_layout(self._calculate(member, {"SomeIpStructLengthWidth": 4}))
+                properties: _Properties = {
+                    "SomeIpStructLengthWidth": 4,
+                    "outputs#arguments": {"payload": {"SomeIpStructLengthWidth": 1}},
+                }
+                if isinstance(member, Method):
+                    properties["inputs#arguments"] = {"payload": {"SomeIpStructLengthWidth": 1}}
+                self._assert_layout(self._calculate(member, properties))
 
     def test_string_local_candidates_precede_type_and_warn(self) -> None:
         attribute = Attribute(name=Identifier("text"), data_type=self._string_type("Text", "utf16le", 4))
@@ -375,29 +500,25 @@ class LayoutCalculatorTest(unittest.TestCase):
             with self.subTest(difference=label):
                 method = Method(
                     name=SelectableIdentifier("call"),
-                    inputs=[
-                        self._field(
-                            "first", PrimitiveDataType.STRING, self._string_properties(first_encoding, first_width)
-                        )
-                    ],
-                    outputs=[
-                        self._field(
-                            "later", PrimitiveDataType.STRING, self._string_properties(later_encoding, later_width)
-                        )
-                    ],
+                    inputs=[self._field("first", PrimitiveDataType.STRING)],
+                    outputs=[self._field("later", PrimitiveDataType.STRING)],
                 )
+                properties = {
+                    "inputs#arguments": {"first": self._string_properties(first_encoding, first_width)},
+                    "outputs#arguments": {"later": self._string_properties(later_encoding, later_width)},
+                }
                 if warns:
                     with self.assertLogs(_LOGGER, level="WARNING") as logs:
-                        layout = self._calculate(method)
+                        layout = self._calculate(method, properties)
                     self.assertTrue(any("conflicting string encodings" in message for message in logs.output))
                 else:
                     with self.assertNoLogs(_LOGGER, level="WARNING"):
-                        layout = self._calculate(method)
+                        layout = self._calculate(method, properties)
                 self._assert_layout(layout, string=first_width, encoding=expected_encoding)
 
     def test_selected_string_with_wrong_endian_raises_without_interning(self) -> None:
         for encoding, endian in (("utf16le", "be"), ("utf16be", "le")):
-            parameter = self._field("text", PrimitiveDataType.STRING, self._string_properties(encoding, 2))
+            parameter = self._field("text", PrimitiveDataType.STRING)
             scenarios = (
                 (Attribute(name=Identifier("text"), data_type=PrimitiveDataType.STRING), "SomeIpAttributeEndianess"),
                 (Method(name=SelectableIdentifier("call"), inputs=[parameter]), "SomeIpMethodEndianess"),
@@ -405,9 +526,13 @@ class LayoutCalculatorTest(unittest.TestCase):
             )
             for member, endian_property in scenarios:
                 with self.subTest(member=type(member).__name__, encoding=encoding, endian=endian):
-                    properties = {endian_property: endian}
+                    properties: _Properties = {endian_property: endian}
                     if isinstance(member, Attribute):
                         properties.update(self._string_properties(encoding, 2))
+                    elif isinstance(member, Method):
+                        properties["inputs#arguments"] = {"text": self._string_properties(encoding, 2)}
+                    else:
+                        properties["outputs#arguments"] = {"text": self._string_properties(encoding, 2)}
                     with self.assertRaisesRegex(RuntimeError, "conflicting endianess"):
                         self._calculate(member, properties)
                     self.assertEqual(ElementLayout._instances, {})
@@ -458,16 +583,24 @@ class LayoutCalculatorTest(unittest.TestCase):
         for member in (first, second, third):
             self.assertIs(member.data_type, data_type)
 
-    def test_inline_primitive_array_attribute_uses_member_width(self) -> None:
-        attribute = Attribute(name=Identifier("values"), data_type=self._array(width=4))
-        self._assert_layout(self._calculate(attribute, {"SomeIpArrayLengthWidth": 2}), vector=2)
+    def test_inline_primitive_array_attribute_uses_type_width(self) -> None:
+        for width, expected in ((None, 4), (0, 0), (4, 4)):
+            with self.subTest(width=width):
+                attribute = Attribute(name=Identifier("values"), data_type=self._array(width=width))
+                self._assert_layout(self._calculate(attribute, {"SomeIpArrayLengthWidth": 2}), vector=expected)
 
     def test_inline_primitive_array_field_uses_field_width(self) -> None:
         method = Method(
             name=SelectableIdentifier("call"),
-            inputs=[self._field("values", self._array(width=4), {"SomeIpArrayLengthWidth": 0})],
+            inputs=[self._field("values", self._array(width=4))],
         )
-        self._assert_layout(self._calculate(method, {"SomeIpArrayLengthWidth": 2}), vector=0)
+        self._assert_layout(
+            self._calculate(
+                method,
+                {"SomeIpArrayLengthWidth": 2, "inputs#arguments": {"values": {"SomeIpArrayLengthWidth": 0}}},
+            ),
+            vector=0,
+        )
 
     def test_inline_composite_array_recurses_to_element_configuration(self) -> None:
         element = StructDataType(
@@ -483,12 +616,13 @@ class LayoutCalculatorTest(unittest.TestCase):
     def test_named_array_uses_type_width_not_attribute_or_field_width(self) -> None:
         named = self._array(name="Values", width=2)
         attribute = Attribute(name=Identifier("values"), data_type=named)
-        method = Method(
-            name=SelectableIdentifier("call"), inputs=[self._field("values", named, {"SomeIpArrayLengthWidth": 0})]
-        )
+        method = Method(name=SelectableIdentifier("call"), inputs=[self._field("values", named)])
         for member in (attribute, method):
             with self.subTest(member=type(member).__name__):
-                self._assert_layout(self._calculate(member, {"SomeIpArrayLengthWidth": 4}), vector=2)
+                properties: _Properties = {"SomeIpArrayLengthWidth": 4}
+                if isinstance(member, Method):
+                    properties["inputs#arguments"] = {"values": {"SomeIpArrayLengthWidth": 0}}
+                self._assert_layout(self._calculate(member, properties), vector=2)
 
     def test_named_array_bounds_control_fallback_and_preserve_explicit_zero(self) -> None:
         nested = self._array(name="Nested", width=2)
@@ -767,12 +901,15 @@ class LayoutCalculatorTest(unittest.TestCase):
         inline = self._array(PrimitiveDataType.STRING, width=4, properties=self._string_properties("utf16le", 4))
         properties = {"SomeIpArrayLengthWidth": 2, **self._string_properties("utf8", 0)}
         attribute = Attribute(name=Identifier("texts"), data_type=inline)
-        method = Method(name=SelectableIdentifier("call"), inputs=[self._field("texts", inline, properties)])
-        for member, member_properties in ((attribute, properties), (method, {})):
+        method = Method(name=SelectableIdentifier("call"), inputs=[self._field("texts", inline)])
+        for member, member_properties, vector in (
+            (attribute, properties, 4),
+            (method, {"inputs#arguments": {"texts": properties}}, 2),
+        ):
             with self.subTest(member=type(member).__name__):
                 with self.assertNoLogs(_LOGGER, level="WARNING"):
                     layout = self._calculate(member, member_properties)
-                self._assert_layout(layout, vector=2, string=0)
+                self._assert_layout(layout, vector=vector, string=0)
 
     def test_unresolved_attribute_and_parameter_types_are_rejected(self) -> None:
         references = (Identifier("Missing"), QualifiedName((Identifier("Demo"), Identifier("Missing"))))

@@ -1,0 +1,8 @@
+package deployment
+
+import "interfaces.fidl"
+import "../spec/binding_specifications.fdepl"
+import "imported_type_collection.fdepl"
+
+define someip for interface demo.API as Owner { use Reusable SomeIpServiceID = 40 }
+define someip for interface demo.API as Reusable { SomeIpServiceID = 40 }

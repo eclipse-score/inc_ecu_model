@@ -13,9 +13,27 @@
 
 load("@rules_python//python:defs.bzl", "py_test")
 
+filegroup(
+    name = "test_data",
+    srcs = glob([
+        "test_data/**/*.fdepl",
+        "test_data/**/*.fidl",
+    ]),
+)
+
 py_test(
-    name = "deployment_property_applier_test",
-    srcs = ["deployment_property_applier_test.py"],
-    data = glob(["test_data/**/*"]),
+    name = "datatype_deployment_property_applier_test",
+    srcs = ["datatype_deployment_property_applier_test.py"],
+    data = [
+        ":test_data",
+        "//score/parsers/franca_parser/test/spec_files:someip",
+    ],
+    deps = ["//score/parsers/franca_parser"],
+)
+
+py_test(
+    name = "interface_deployment_property_applier_test",
+    srcs = ["interface_deployment_property_applier_test.py"],
+    data = [":test_data"],
     deps = ["//score/parsers/franca_parser"],
 )

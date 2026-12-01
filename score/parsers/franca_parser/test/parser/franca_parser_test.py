@@ -270,13 +270,13 @@ class FrancaParserTest(unittest.TestCase):
                     self.assertEqual(collection.target.name.as_str, "Types")
                     self.assertEqual(collection.name.as_str, "TypesDeployment")
                     self.assertEqual(collection.parameter_set[0].value, 42)
-                    self.assertEqual(collection.deployment_elements[0].deployed_type.name.as_str, "Payload")
+                    self.assertEqual(collection.deployment_elements[0].target.name.as_str, "Payload")
                     self.assertEqual(interface.specification.name.as_str, "example")
                     self.assertEqual(interface.target.name.as_str, "API")
                     self.assertEqual(interface.name.as_str, "ApiDeployment")
                     self.assertEqual(interface.version.major, 1)
                     self.assertEqual(interface.parameter_set[0].value, 7)
-                    self.assertEqual(interface.deployment_elements[0].deployed_type.name.as_str, "ping")
+                    self.assertEqual(interface.deployment_elements[0].target.name.as_str, "ping")
 
     def test_preprocess_files_when_preprocessor_not_needed_reads_original_content(self) -> None:
         content = "#if defined(FEATURE)\nkept\n#else\nexcluded\n#endif\n"
