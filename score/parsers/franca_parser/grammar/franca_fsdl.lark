@@ -1,0 +1,356 @@
+// *******************************************************************************
+// Copyright (c) 2026 Contributors to the Eclipse Foundation
+//
+// See the NOTICE file(s) distributed with this work for additional
+// information regarding copyright ownership.
+//
+// This program and the accompanying materials are made available under the
+// terms of the Apache License Version 2.0 which is available at
+// https://www.apache.org/licenses/LICENSE-2.0
+//
+// SPDX-License-Identifier: Apache-2.0
+// *******************************************************************************
+
+start: fs_model
+
+// ************************************************************************************************
+//  MODEL ROOT
+fs_model:           "package" fs_fqn f_imports* (fs_tag_declaration+ | fs_model_elements*)
+
+fs_model_elements: \
+    fs_unit
+    | fs_signal
+    | fs_pdu
+    | fs_frame
+    | fs_bus
+    | fs_coding
+
+fs_tag_declaration: "tag" ESCAPED_STRING ANNOTATION_TAG_ID "mandatory"?
+
+// ************************************************************************************************
+//  LANGUAGE KEYWORDS AND VALID IDENTIFIERS
+f_imports:               _import{f_imported_fqn}
+f_imported_fqn:         _imported_fqn{fs_fqn}
+fs_fqn:                 _fully_qualified_name{fs_valid_id}
+fs_id_with_selector:    _id_with_selector{fs_valid_id}
+fs_valid_id:            _valid_id{fs_keyword}
+
+?fs_keyword: \
+      "coding" | "contains"
+    | "e" | "E" | "ERROR"
+    | "frame" | "from"
+    | "import"
+    | "model"
+    | "offset"
+    | "package" | "pdu"
+    | "qualifier"
+    | "signal"
+    | "tag"
+    | "UNAVAILABLE" | "UNFILLED" | "unit"
+    | "version"
+
+// ************************************************************************************************
+//  COMMON ELEMENTS
+fs_annotation_block:    "<**" fs_annotation* "**>"
+fs_annotation:          (fs_builtin_annotation_type | fs_tag_ref) ANNOTATION_VALUE?
+fs_builtin_annotation_type:  FS_BUILTIN_ANNOTATION_TYPE
+fs_tag_ref:             ANNOTATION_TAG_ID
+
+FS_BUILTIN_ANNOTATION_TYPE.2:  "@author"
+                              |"@deprecated"|"@description"|"@details"
+                              |"@experimental"|"@external_id"
+                              |"@generated"
+                              |"@noerror"|"@origin"|"@oslc"
+                              |"@see"|"@synchronize"
+
+fs_condition_set: "(" CONSTRAINT_ID* ")"
+
+CONSTRAINT_ID: "#" UCASE_LETTER (UCASE_LETTER | DIGIT)*
+
+aliases:            (alias_id | alias_string)*
+alias_id:           "alias" SIMPLE_NAME
+alias_string:       "alias" ESCAPED_STRING
+
+// ************************************************************************************************
+// MAIN MODEL ELEMENTS
+
+//  UNITS
+// ------------------------------------------------------------------------------------------------
+fs_unit: \
+    fs_annotation_block? \
+    "unit" fs_valid_id aliases
+
+//  SIGNALS
+// ------------------------------------------------------------------------------------------------
+fs_signal: \
+    [fs_annotation_block] \
+    MODIFIER fs_valid_id \
+    aliases "is" fs_fqn
+
+MODIFIER.2: \
+      "signal"
+    | "alive_signal"
+    | "crc_signal"
+    | "qualifier_signal"
+
+//  PDUs
+// ------------------------------------------------------------------------------------------------
+fs_pdu: \
+    fs_annotation_block? \
+    "pdu" fs_valid_id fs_pdu_id_and_aliases \
+    ( \
+        (timesync? fs_protected_method_ref)
+        | ((fs_pdu_method_ref? secured?) | (secured? fs_pdu_method_ref?)) \
+    ) bigendian? \
+    "{" \
+        ("version" f_version)? \
+        ( \
+            ( fs_contains_signal_ref | fs_qualifier_signal_ref )+
+            | ( \
+                ( fs_pdu_static? fs_pdu_dynamic? )
+                |( fs_pdu_dynamic? fs_pdu_static? ) \
+            ) \
+        ) \
+    "}"
+
+fs_pdu_id_and_aliases: \
+    (("identifier" E_BIGINTEGER)? aliases)
+    |(aliases ("identifier" E_BIGINTEGER)?)
+
+?timesync:          "timesync"
+
+fs_pdu_method_ref: \
+    (fs_protected_method_ref fs_extension_method_ref? fs_alive_signal_ref) \
+    | fs_alive_signal_ref
+
+fs_protected_method_ref: \
+    "protected" CRC_METHOD "with" fs_fqn "offset" E_INTEGER
+
+fs_extension_method_ref: \
+    "extension" CRC_METHOD fs_fqn "offset" E_INTEGER
+
+CRC_METHOD: \
+      "none"
+    | "crc8"
+    | "crc8h2f"
+    | "crc16"
+    | "crc32"
+    | "data-id-nibble"
+
+fs_alive_signal_ref: \
+    "alive" fs_fqn "offset" E_INTEGER
+
+?secured:           "secured"
+?bigendian:         "bigEndian"
+
+fs_contains_signal_ref: \
+    [fs_annotation_block] \
+    "contains" fs_fqn \
+    "offset" E_INTEGER
+
+fs_qualifier_signal_ref: \
+    [fs_annotation_block] \
+    "qualifier"? fs_fqn \
+    "offset" E_INTEGER
+
+fs_pdu_static:      "static" "{" fs_pdu_ref* "}"
+fs_pdu_ref:  "contains" fs_fqn "offset" E_INTEGER
+
+fs_pdu_dynamic:     "dynamic" "offset" E_INTEGER "{" fs_pdu_dynamic_ref* "}"
+fs_pdu_dynamic_ref: "contains" fs_fqn "index" E_INTEGER
+
+//  FRAMES
+// ------------------------------------------------------------------------------------------------
+fs_frame: \
+    fs_annotation_block? \
+    "frame" fs_valid_id aliases \
+    ((dynamic_sender? bigendian?) | (bigendian? dynamic_sender?)) \
+    "{" \
+        ("version" f_version)? \
+        fs_pdu_ref* \
+        fs_frame_timing_nested* \
+    "}"
+
+?dynamic_sender:          "dynamic_sender"
+
+// The following rule (fs_frame_timing_nested) and the depended rules below were copied from the "fd_pdu_timing_nested"
+// rule in franca_cdepl_pdu.lark, but were modified to adapt to the FSDL context.
+fs_frame_timing_nested: \
+    fs_frame_timing_cyclic_nested
+    | fs_frame_timing_event_nested
+    | fs_frame_timing_request_nested
+
+fs_frame_timing_cyclic_nested: \
+    [fs_annotation_block] \
+    "timing_cyclic" conditional? fs_valid_id \
+    "{" \
+        [fs_parameter_set] \
+    "}"
+?conditional:          "conditional"
+
+fs_frame_timing_event_nested: \
+    [fs_annotation_block] \
+    "timing_event" fs_valid_id \
+    "{" \
+        [fs_parameter_set] \
+        [fs_signalrefs] \
+        [fs_triggers] \
+    "}"
+
+fs_frame_timing_request_nested: \
+    [fs_annotation_block] \
+    "timing_request" fs_valid_id \
+    "{" \
+        [fs_parameter_set] \
+    "}"
+
+fs_triggers: \
+    "triggers" \
+    "{" \
+        fs_fqn* \
+    "}"
+
+fs_signalrefs: \
+    "signalrefs" \
+    "{" \
+        fs_fqn* \
+    "}"
+
+fs_parameter_set:   fs_parameter (","? fs_parameter)*
+fs_parameter:       fs_valid_id "=" fs_complex_value
+
+?fs_complex_value:   fs_value | fs_value_array
+fs_value_array:     "{" fs_value ("," fs_value)* "}"
+
+fs_value: \
+      fs_valid_id
+    | fs_primitive_value
+
+fs_primitive_value: E_BIGINTEGER -> integer
+
+//  BUSES
+// ------------------------------------------------------------------------------------------------
+fs_bus: \
+    fs_annotation_block? fs_condition_set? \
+    "bus" fs_valid_id aliases \
+    "{" \
+        fs_frame_ref* \
+    "}"
+
+fs_frame_ref: \
+    [fs_annotation_block] \
+    "contains" fs_fqn \
+    ("{" \
+        ("exclude_pdu" "{" fs_fqn* "}")? \
+    "}")?
+
+//  CODINGS
+// ------------------------------------------------------------------------------------------------
+fs_coding: \
+    [fs_annotation_block] \
+    ("coding" | "signal_class") fs_valid_id aliases "is" \
+    ( \
+        fs_coding_integer
+        |fs_coding_string
+        |fs_coding_byte
+        |fs_coding_float \
+    )
+
+fs_coding_integer: \
+    SIGN "Integer" "bitsize" E_INTEGER \
+    fs_coding_permutation_block_signal \
+    "{" fs_coding_permutation_block_body "}"
+
+SIGN: \
+      "unsigned"
+    | "signed"
+
+fs_coding_permutation_block_signal: \
+    (initial? invalid? measurement?)
+    |(initial? measurement? invalid?)
+    |(invalid? initial? measurement?)
+    |(invalid? measurement? initial?)
+    |(measurement? initial? invalid?)
+    |(measurement? invalid? initial?)
+
+measurement:        (("measured" "as") | "measured_as") fs_fqn
+initial:            "initial" E_BIGINTEGER
+invalid:            "invalid" E_BIGINTEGER
+
+fs_coding_permutation_block_body: \
+    (fs_coding_numeric? fs_coding_bitfield? fs_coding_enumeration?)
+    |(fs_coding_numeric? fs_coding_enumeration? fs_coding_bitfield?)
+    |(fs_coding_bitfield? fs_coding_numeric? fs_coding_enumeration?)
+    |(fs_coding_bitfield? fs_coding_enumeration? fs_coding_numeric?)
+    |(fs_coding_enumeration? fs_coding_numeric? fs_coding_bitfield?)
+    |(fs_coding_enumeration? fs_coding_bitfield? fs_coding_numeric?)
+
+fs_coding_numeric: \
+    [fs_annotation_block] \
+    "numerical" "[" E_SIGNED_DECIMAL ".." E_SIGNED_DECIMAL "]" \
+    ["offset" E_SIGNED_DECIMAL] ["factor" E_SIGNED_DECIMAL]
+
+fs_coding_bitfield: \
+    [fs_annotation_block] \
+    "bitfield" "{" fs_bitfield_literal+ "}"
+
+fs_bitfield_literal: \
+    [fs_annotation_block] \
+    fs_valid_id ["<" SIGNAL_TAG ">"] \
+    [alias_string] "=" E_BIGINTEGER "mask" E_BIGINTEGER
+
+SIGNAL_TAG: \
+    "NOT_SET"
+    | "UNAVAILABLE"
+    | "UNFILLED"
+    | "ERROR"
+
+fs_coding_enumeration: \
+    [fs_annotation_block] \
+    ("enumeration" | "constant") "{" \
+        fs_enumerator* \
+    "}"
+
+fs_enumerator:  \
+    [fs_annotation_block] \
+    fs_valid_id [("<" SIGNAL_TAG ">")] [alias_string] "=" E_BIGINTEGER
+
+fs_coding_string: \
+    "String" "[" [E_BIGINTEGER] ".." [E_BIGINTEGER] "]"  \
+    fs_coding_string_content
+
+fs_coding_string_content: \
+    (sig_termination? sig_encoding)
+    |(sig_encoding sig_termination?)
+
+sig_termination: "termination" TERMINATION
+TERMINATION: \
+      "zero"
+    | "none"
+    | "ff"
+    | "length"
+    | "pdu"
+
+sig_encoding: "encoding" ENCODING
+ENCODING: \
+      "ascii"
+    | "utf8"
+    | "ucs2"
+    | "iso8859-1"
+    | "iso8859-2"
+    | "windows"
+
+fs_coding_byte: \
+    "Byte" "[" E_BIGINTEGER "]"
+
+fs_coding_float: \
+    "Float" "bitsize" E_INTEGER
+
+%import franca_com( \
+    f_version, _valid_id, _id_with_selector, _fully_qualified_name, _imported_fqn, _import, f_import_uri, \
+    WS, WS_INLINE, C_COMMENT, CPP_COMMENT, SIMPLE_NAME, ESCAPED_STRING, E_INTEGER, E_BIGINTEGER, E_BOOLEAN, E_SIGNED_DECIMAL, ANNOTATION_TAG_ID, ANNOTATION_VALUE, UCASE_LETTER, DIGIT \
+)
+%ignore(WS)
+%ignore(WS_INLINE)
+%ignore(C_COMMENT)
+%ignore(CPP_COMMENT)

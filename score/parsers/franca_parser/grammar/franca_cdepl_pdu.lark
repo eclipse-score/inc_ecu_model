@@ -1,0 +1,239 @@
+// *******************************************************************************
+// Copyright (c) 2026 Contributors to the Eclipse Foundation
+//
+// See the NOTICE file(s) distributed with this work for additional
+// information regarding copyright ownership.
+//
+// This program and the accompanying materials are made available under the
+// terms of the Apache License Version 2.0 which is available at
+// https://www.apache.org/licenses/LICENSE-2.0
+//
+// SPDX-License-Identifier: Apache-2.0
+// *******************************************************************************
+
+start:  pdu_fd_model
+
+// ************************************************************************************************
+//  MODEL ROOT
+pdu_fd_model: \
+    ["package" fd_fqn] \
+    [f_imports+] \
+    [fd_specification+] \
+    [fd_pdu_definition+]
+
+fd_pdu_definition: \
+      fd_pdu_related_root_element
+    | fd_variant
+    | fd_partial_network_set
+
+fd_pdu_related_root_element: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "define" fd_fqn \
+        "for" ( \
+                fd_overwritable_root_element \
+                | fd_signal
+                | fd_pdu
+                | fd_pdu_multiplex
+                | fd_pdu_secured
+                | fd_frame
+                | fd_bus
+                | fd_pdu_triggering
+                // | fd_pdu_timing
+        )
+
+//  FRAME DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_frame: \
+    "frame" fs_fqn "as" fd_valid_id \
+    ("{" \
+        [fd_parameter_set] \
+        fd_activations \
+        fd_pdu_nested* \
+    "}")
+
+fd_frame_nested: \
+    [f_annotation_block] \
+    "frame" fd_fqn ["as" fd_valid_id] \
+    ("{" \
+        fd_parameter_set? \
+        fd_pdu_nested* \
+    "}")?
+
+//  BUS DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_bus: \
+    "bus" fs_fqn "as" fd_valid_id \
+    ("{" \
+        fd_parameter_set? \
+        ("schedule_table" SIMPLE_NAME)? \
+        fd_frame_nested* \
+    "}")
+
+//  SIGNAL DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_signal: \
+    "signal" fs_fqn ["as" fd_valid_id] \
+    ("{" \
+        [fd_overwrite_statement] \
+        [fd_parameter_set] \
+        fd_activations \
+    "}")
+
+fd_signal_nested: \
+    [f_annotation_block] \
+    "signal" fd_fqn ["as" fd_valid_id] \
+    ("{" \
+        [fd_parameter_set] \
+    "}")?
+
+//  PDU DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_abstract_pdu: fd_pdu | fd_pdu_multiplex | fd_pdu_secured | fd_pdu_nested
+
+fd_pdu: \
+    "pdu" fs_fqn "as" fd_valid_id \
+    ("{" \
+        [fd_parameter_set] \
+        fd_signal_nested* \
+    "}")
+
+fd_pdu_multiplex: \
+    "pdu_multiplex" fs_fqn "as" fd_valid_id \
+    ("{" \
+        [fd_parameter_set] \
+        ("reference" fd_fqn)* \
+    "}")
+
+fd_pdu_secured: \
+    ("secured_pdu" | "pdu_secured") fs_fqn "as" fd_valid_id \
+    ("{" \
+        ["secoc_payload" fd_fqn] \
+        [fd_parameter_set] \
+        fd_signal_nested* \
+    "}")
+
+fd_pdu_nested: \
+    [f_annotation_block] \
+    "pdu" fd_fqn ["as" fd_valid_id] \
+    ("{" \
+        [fd_parameter_set] \
+        (fd_pdu_nested | fd_pdu_triggering_nested | triggering_ref)* \
+        fd_signal_nested* \
+    "}")?
+
+triggering_ref: "triggeringref" fd_fqn
+
+fd_pdu_timing_nested: \
+    fd_pdu_timing_cyclic_nested
+    |fd_pdu_timing_event_nested
+    |fd_pdu_timing_request_nested
+
+fd_pdu_timing_cyclic_nested: \
+    [f_annotation_block] \
+    "timing_cyclic" conditional? fd_valid_id \
+    "{" \
+        [fd_parameter_set] \
+    "}"
+?conditional:          "conditional"
+
+fd_pdu_timing_event_nested: \
+    [f_annotation_block] \
+    "timing_event" fd_valid_id \
+    "{" \
+        [fd_parameter_set] \
+        [fd_signalrefs] \
+        [fd_triggers] \
+    "}"
+
+fd_triggers: \
+    "triggers" \
+    "{" \
+        fs_fqn* \
+    "}"
+
+fd_signalrefs: \
+    "signalrefs" \
+    "{" \
+        fd_fqn* \
+    "}"
+
+fd_pdu_timing_request_nested: \
+    [f_annotation_block] \
+    "timing_request" fd_valid_id \
+    "{" \
+        [fd_parameter_set] \
+    "}"
+
+fd_pdu_triggering: \
+    "triggering" "pdu" fd_fqn "as" fd_valid_id \
+    ("{" \
+        [fd_parameter_set] \
+        fd_pdu_timing_ref* \
+    "}")?
+
+fd_pdu_triggering_nested: \
+    [f_annotation_block] \
+    "triggering" fd_valid_id \
+    ("{" \
+        [fd_parameter_set] \
+        fd_pdu_timing_ref* \
+    "}")?
+
+fd_pdu_timing_ref: \
+    fd_pdu_timing_nested
+    | ("timingref" fd_fqn)
+
+//  PDU DEPLOYMENTS RESERVED
+// ------------------------------------------------------------------------------------------------
+// fd_pdu_timing: \
+//     fd_pdu_timing_cyclic
+//     |fd_pdu_timing_event
+//     |fd_pdu_timing_request
+
+// fd_pdu_timing_cyclic: \
+//     [f_annotation_block] \
+//     "define" fd_fqn \
+//     "for" "timing_cyclic" ["conditional"] fd_valid_id \
+//     "{" \
+//         [fd_parameter_set] \
+//     "}"
+
+// fd_pdu_timing_event: \
+//     [f_annotation_block] \
+//     "define" fd_fqn \
+//     "for" "timing_event" fd_valid_id  ["pdu" fd_fqn] \
+//     "{" \
+//         [fd_parameter_set] \
+//         [fd_signalrefs] \
+//     "}"
+
+// fd_pdu_timing_request: \
+//     [f_annotation_block] \
+//     "define" fd_fqn \
+//     "for" "timing_request" fd_valid_id \
+//     "{" \
+//         [fd_parameter_set] \
+//     "}"
+
+%import franca_fdepl(fd_device, fd_overwritable_root_element, fd_variant, fd_partial_network_set, \
+    fd_channel, fd_cluster, fd_aep_group, fd_specification, fd_host_decl, fd_parameter_decl, fd_type_ref, \
+    fd_parameter_liability, fd_primitive_value, fd_predefined_type, fd_type, fd_enum_type, \
+    fd_extension_type, fd_parameter_set, fd_keyword, f_annotation_block, f_annotation, fd_condition_set, fd_fqn, fd_valid_id, \
+    fd_overwrite_statement, fd_definition, fd_value_array, fd_parameter, fd_value, \
+    fd_enumerator, fd_interface_ref, fi_fqn, fd_complex_value, fd_idl_initializer, \
+    fd_partial_network_set, fd_activations, fd_active_partial_network_set, fd_partial_network_ref, \
+    fd_abstract_partial_network, fd_abstract_partial_network, fd_partial_network_basic, \
+    fd_partial_network_functional, partial_network_value, fd_device_extensions, fd_com_adapter, \
+    fd_com_elements, fd_bind_port, fd_bind_port_event_group, fd_response_error, fd_channel_membership, \
+    fd_channel_member, fd_network_endpoint, fd_application_endpoint, fc_fqn, fc_valid_id, fc_keyword, \
+    f_imports, f_imported_fqn, f_import_uri, _valid_id, _id_with_selector, _fully_qualified_name, _imported_fqn, _import, \
+    WS, WS_INLINE, NEWLINE, C_COMMENT, CPP_COMMENT, SIMPLE_NAME, ESCAPED_STRING, E_BOOLEAN, E_FLOAT, E_INTEGER, E_BIGINTEGER, HEX, \
+    UCASE_LETTER, DIGIT, integer, string, boolean, fd_bind_port_triggerings, fd_channel_list, fd_mac_multicast_groups, fd_mac_multicast_group, \
+    fd_service, fd_signal_send_port, fd_signal_receive_port, fd_signal_mapping, fd_pdu_mapping, fd_adapter_or_endpoint, fd_endpoint, fd_adapter)
+%import franca_fsdl(fs_fqn, fs_valid_id)
+%ignore(WS)
+%ignore(WS_INLINE)
+%ignore(NEWLINE)
+%ignore(C_COMMENT)
+%ignore(CPP_COMMENT)
