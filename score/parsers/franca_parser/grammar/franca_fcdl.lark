@@ -1,0 +1,559 @@
+// *******************************************************************************
+// Copyright (c) 2026 Contributors to the Eclipse Foundation
+//
+// See the NOTICE file(s) distributed with this work for additional
+// information regarding copyright ownership.
+//
+// This program and the accompanying materials are made available under the
+// terms of the Apache License Version 2.0 which is available at
+// https://www.apache.org/licenses/LICENSE-2.0
+//
+// SPDX-License-Identifier: Apache-2.0
+// *******************************************************************************
+
+start: fc_model
+
+// ************************************************************************************************
+//  MODEL ROOT
+fc_model:               "package" fc_fqn f_imports* (fc_tags_declaration | fc_model_elements*)
+
+fc_tags_declaration:    fc_tag_decl+
+fc_tag_decl:            "tag" fc_predefined_type ANNOTATION_TAG_ID "mandatory"?
+!fc_predefined_type:  "String"
+
+fc_model_elements: \
+      fc_component
+    | fc_gateway
+    | fc_realization
+    | fc_ecu
+    | fc_topology
+    | fc_topic
+    | fc_activity
+
+//  STRUCTURED COMMENTS
+// ------------------------------------------------------------------------------------------------
+fc_annotation_block:    "<**" (fc_annotation|ANNO_CONTINUED)* "**>"
+fc_annotation:          (fc_builtin_annotation_type | fc_tag_ref) ANNOTATION_VALUE?
+fc_builtin_annotation_type:  FC_BUILTIN_ANNOTATION_TYPE
+fc_tag_ref:             ANNOTATION_TAG_ID
+
+FC_BUILTIN_ANNOTATION_TYPE.2:  "@author"
+                              |"@deprecated"|"@description"|"@details"
+                              |"@experimental"|"@external_id"
+                              |"@generated"
+                              |"@origin"|"@oslc"
+                              |"@see"|"@synchronize"
+
+// ************************************************************************************************
+//  LANGUAGE KEYWORDS AND VALID IDENTIFIERS
+fc_version_spec:        "major" E_INTEGER
+
+f_imports:              _import{f_imported_fqn}
+f_imported_fqn:        _imported_fqn{fc_fqn}
+fc_fqn:                 _fully_qualified_name{fc_valid_id}
+
+fc_id_with_selector:    _id_with_selector{fc_valid_id}
+fc_valid_id:            _valid_id{fc_keyword}
+
+fc_keyword: "attribute"
+            |"broadcast"
+            |"component"|"connect"
+            |"daisychain"|"delegate"|"device"
+            |"enum"|"exclude"|"extends"
+            |"frame"|"forward"|"fully"
+            |"get"
+            |"interface"
+            |"major"|"map"|"method"|"minor"
+            |"notify"
+            |"optional"
+            |"partially"|"pdu"
+            |"root"
+            |"service"|"set"|"signal"|"singleton"|"subselect"|"support"|"switch"
+            |"to"|"topology"
+            |"version"
+            |"wire"|"with"
+            |"xor"
+
+// ************************************************************************************************
+//  MAIN MODEL ELEMENTS
+
+//  COMPONENTS
+// ------------------------------------------------------------------------------------------------
+//  *   Components implement the core concept of architecture specification and are abstract,
+//      reusable blueprints.
+//  *   The semantics of what exactly a component is in reality is quite flexible in Franca++ and
+//      depends on a specific definition for the intended use case.
+//  *   For example components might be applications, functional entities, service oriented
+//      architecture (SOA) services or even virtual machine containers.
+
+//  Component types:
+//  *   root:                       -   Specifies a closed system, e.g. a vehicle or a vehicle
+//                                      together with some backend services.
+//                                  -   MUST be the topmost component in the hierarchy
+//                                  -   MUST NOT be used to define nested prototype instances
+//                                  -   MUST NOT have any ports, but should contain nested
+//                                      prototype instances.
+//  *   device:                     -   Implements the most coarse level of software architecture
+//                                      and represent e.g. a software (sub-)system like a container,
+//                                      virtual machine or operating system instance with all of its
+//                                      application software.
+//                                  -   Device components may specify all kinds of ports and nested
+//                                      prototype instances.
+//                                  -   Any device component is deployable and may be partitioned to
+//                                      devices as part of device deployment
+//  *   service:                    -   Implements software architecture in a more fine grained
+//                                      fashion than device components
+//  *   abstract (experimental):    -   A component which cannot be deployed
+//  *   singleton (experimantal):   -   Can be instanciated only once within a root component
+fc_component: \
+    fc_annotation_block? fc_condition_set? \
+    (root? | device? | service? | abstract? | singleton?) \
+    "component"  fc_valid_id ("extends" fc_fqn)? \
+    ("{" \
+        f_version? \
+        fc_component_element* \
+    "}")
+
+?root:             "root"
+?device:           "device"
+?service:          "service"
+?abstract:         "abstract"
+?singleton:        "singleton"
+
+fc_component_element: \
+      fc_required_port
+    | fc_provided_port
+    | fc_signal_port
+    | fc_prototype
+    | fc_prototype_injection
+    | fc_assembly_connector
+    | fc_delegate_connector
+    | fc_activity_reference
+    | fc_activity_broadcast_delegation
+    | fc_activity_attribute_delegeation
+
+//  GATEWAY COMPONENTS
+// ------------------------------------------------------------------------------------------------
+//  *   Describe translation of communication from one scheme to another, i.e. from frame based
+//      communication to interface based communication.
+//  *   Day specify any kind of ports, but MUST NOT specify any nested prototype instances.
+//  *   To maintain transparency of how incoming information is mapped to outgoing information a
+//      gateway may specify translation mappings to ensure tracability.
+fc_gateway: \
+    fc_annotation_block? fc_condition_set? \
+    "gateway" fc_valid_id ("extends" fc_fqn)? \
+    ("{" \
+        f_version? \
+        fc_gateway_element* \
+    "}")
+
+fc_gateway_element: \
+      fc_required_port
+    | fc_provided_port
+    | fc_signal_port
+    | fc_forward_frame
+    | fc_map_frame
+    | fc_map_interface
+
+//  REALIZATION COMPONENTS
+// ------------------------------------------------------------------------------------------------
+//  *   Describe the inner structure of a given component instance while maintaining its exterior
+//      communication ports.
+//  *   may specify nested prototype instances, but MUST NOT specify owned ports as Franca++
+//      enforces to maintain the component instance´s outer ports.
+//  *   Outer ports may be delegated to nested prototype ports. Nested prototype ports may be
+//      connected to other nested prototype ports.
+!fc_realization: \
+    [fc_annotation_block] [fc_condition_set] \
+    "realization"  fc_valid_id ["realizes" fc_fqn] \
+    ("{" \
+        [f_version] \
+        fc_realization_element* \
+    "}")
+
+!fc_realization_element: \
+      fc_prototype
+    | fc_assembly_connector
+    | fc_delegate_connector
+
+//  DEVICE
+// ------------------------------------------------------------------------------------------------
+//  *   A device describes the hardware box available for software partitioning and for performing
+//      communication and MUST have a unique name.
+//  *   Franca++ supports nesting of devices, but nesting is considered an experimental feature and
+//      should not be used in production environments.
+fc_ecu: \
+    fc_annotation_block? fc_condition_set? \
+    "device"  fc_valid_id "{" \
+        fc_ecu_element* \
+    "}"
+
+fc_ecu_element: \
+      fc_com_adapter
+    | fc_ecu
+    | fc_switch
+    | fc_daisy_chain
+
+//  TOPOLOGY
+// ------------------------------------------------------------------------------------------------
+//  *   tbd...
+fc_topology: \
+    fc_annotation_block? \
+    "topology"  fc_valid_id "{" \
+        fc_wire* \
+    "}"
+
+//  TOPIC
+// ------------------------------------------------------------------------------------------------
+//  *   tbd...
+fc_topic: "topic"  fc_valid_id "of" fc_topic_target
+
+//  ACTIVITY
+// ------------------------------------------------------------------------------------------------
+//  *   tbd...
+fc_activity: \
+    "activity"  fc_valid_id "{" \
+        fc_activity_element* \
+    "}"
+
+fc_activity_element: \
+      fc_topic_subscription
+    | fc_topic_provision
+// ************************************************************************************************
+//  COMPONENT SUB-ELEMENTS
+
+//  PORTS
+// ------------------------------------------------------------------------------------------------
+//  *   The concept of ports consists of a classifier and a role, which depend on the type of port.
+//  *   Ports also have a name - if there is non specified, Franca++ will derive an implict name
+//      from the classifier.
+
+//  Interface Ports:
+//  *   An interface port MUST be classified by an interface.
+//  *   If a port has no specified name, a default name will be derived from the classifying
+//      interface name.
+//  *   As interface based communication is assuming the client-server paradigm, an interface port
+//      may be specifyed as a provided or a required port.
+//  *   IF several major versions of the classifying interface exist, a major interface version
+//      should be specified.
+fc_provided_port: \
+    fc_annotation_block? fc_condition_set? \
+    "provides" internal? interface_id \
+    fc_version_spec? ("as"  fc_valid_id)? \
+    (fully? | ("subselect"? "{" fc_subselect* "}"))?
+
+fc_required_port: \
+    fc_annotation_block? fc_condition_set? \
+    cardinality? "requires" internal? interface_id \
+    fc_version_spec? ("as"  fc_valid_id)? \
+    (fully? | ("subselect"? "{" fc_subselect* "}"))?
+
+interface_id:   SIMPLE_NAME ("." SIMPLE_NAME)*
+
+?cardinality:       "optional"
+?internal:          "internal"
+?fully:             "fully"
+
+//  *   In most cases interfaces are implemented completely, but sometimes software does not
+//      implement all parts of an interface.
+//  *   Both cases can be modeled in Franca++ by adding a respecitive keyword
+//  *   Unsupported interface elements of a provided port MUST also be unsupported by any
+//      of its clients.
+//      Clients may choose to not support additional interface elements.
+
+fc_subselect:      ( \
+                      unsupported_subselect
+                    | exclude_subselect
+                    | include_subselect \
+                    )*
+unsupported_subselect: "unsupported" subselect_element
+exclude_subselect: "exclude" subselect_element
+include_subselect: "include" subselect_element
+
+subselect_element: \
+      subselect_attribute
+    | subselect_method
+    | subselect_broadcast
+
+subselect_attribute:   "attribute"  referenced_id
+subselect_method:      "method"     referenced_id
+subselect_broadcast:   "broadcast"  referenced_id
+
+referenced_id:   SIMPLE_NAME ("." SIMPLE_NAME)*
+//  Frame Ports:
+//  *   tbd...
+?tx_signal_port:     SIMPLE_NAME
+?rx_signal_port:     SIMPLE_NAME
+fc_signal_port: \
+    fc_annotation_block? fc_condition_set? \
+    SIGNAL_PORT_TYPE internal? \
+    FRAME? fs_fqn ("as"  fc_valid_id)? \
+    ("fully"? | ("subselect"? "{" fc_signal_subselect* "}"))?
+
+SIGNAL_PORT_TYPE:  "sends" | "receives"
+
+FRAME: "frame"
+
+fc_signal_subselect: \
+    "pdu" fs_fqn \
+    ("fully"? | ("{" signal_fqn_list "}"))
+
+signal_fqn_list: ("signal" fs_fqn)*
+
+fc_condition_set: \
+    "(" CONSTRAINT_ID* ")"
+
+CONSTRAINT_ID: "#" UCASE_LETTER (UCASE_LETTER | DIGIT)*
+
+//  PROTOTYPE
+// ------------------------------------------------------------------------------------------------
+fc_prototype: \
+    fc_annotation_block? fc_condition_set? \
+    "contains" fc_fqn ("as"  fc_valid_id)?
+
+fc_prototype_injection: \
+    fc_annotation_block? \
+    "implement" fc_fqn ("as"  fc_valid_id)? \
+    "by" fc_fqn injection_modifier?
+
+?injection_modifier: "finally"
+
+//  CONNECTORS
+// ------------------------------------------------------------------------------------------------
+//  Delegate Connector:
+//  *   A delegate connector allows to connect one component outer port to one nested component
+//      instance inner port both with same classifier.
+//  *   The semantics of delegating an inner port to an outer port is that the inner port is
+//      actually specified by the outer port´s specification.
+//  *   This is also influencing the deployment of ports of the component deployment (CDEPL).
+fc_delegate_connector: \
+    fc_annotation_block? fc_condition_set? \
+        "delegate" (( "interface"? port_kind fc_outer "to" fc_inner )
+    | ( "frame" port_direction fc_signal_outer "to" fc_signal_inner ))
+
+port_kind: \
+      port_provided
+    | port_required
+
+port_provided: "provided"
+port_required: "required"
+
+?port_direction: \
+      "send"
+    | "receive"
+
+fc_outer: fc_valid_id
+?fc_inner: SIMPLE_NAME "." SIMPLE_NAME
+
+?fc_signal_outer: SIMPLE_NAME
+?fc_signal_inner: SIMPLE_NAME "." SIMPLE_NAME
+
+//  Assembly Connector:
+fc_assembly_connector: \
+    fc_annotation_block? fc_condition_set? \
+    "connect" (fc_connecting_interface_port | fc_connecting_frame_port)
+
+//  *   According to the client-server paradigm, an assembly connector for interface ports may
+//      connect one or more required ports to exactly one provided port at the same time.
+//  *   Franca++ supports modeling runtime alternatives at this point, so several provided ports
+//      may be specified as exclusive alternatives for a set of required ports.
+fc_connecting_interface_port: \
+    "interface"? \
+    (fc_source_comp | ("{" fc_source_comp (fc_source_comp)+ "}")) \
+    "to" (fc_target_comp | ("{" fc_target_comp ("xor" fc_target_comp)+ "}"))
+
+?fc_source_comp:    SIMPLE_NAME "." SIMPLE_NAME
+?fc_target_comp:    SIMPLE_NAME "." SIMPLE_NAME
+
+//  *   According to the sender-receiver paradigma an assembly connector for frame ports may
+//      connect at least one receive ports to at least one send port.
+//  *   This means there might be many senders and/or many receivers of a frame.
+//  *   Depending on the number of sending or receiving ports different syntactical variants may
+//      be used for modeling.
+fc_connecting_frame_port: \
+    "frame" \
+    (fc_signal_from | ("{" fc_signal_from (fc_signal_from)+ "}")) \
+    "to" (fc_signal_to | ("{" fc_signal_to (fc_signal_to)+ "}"))
+
+?fc_signal_from:    SIMPLE_NAME "."  SIMPLE_NAME
+?fc_signal_to:      SIMPLE_NAME "."  SIMPLE_NAME
+
+//  ACTIVITIES
+// ------------------------------------------------------------------------------------------------
+//  tbd...
+fc_activity_reference: "activity" fc_fqn "as" SIMPLE_NAME
+
+fc_activity_broadcast_delegation: \
+    "activity_broadcast_delegate" SIMPLE_NAME "." \
+    fc_broadcast_target "to" \
+    fc_delegation_target "via" \
+    codec ("maxSampleCount" "=" sample_size)?
+
+fc_activity_attribute_delegeation: \
+    "activity_attribute_delegate" SIMPLE_NAME "." \
+    fc_attribute_target "to" \
+    fc_delegation_target "via" \
+    codec ("maxSampleCount" "=" sample_size)?
+
+?codec:                 ESCAPED_STRING
+?sample_size:           E_INTEGER
+?fc_broadcast_target:   fi_fqn
+?fc_attribute_target:   fi_fqn
+?fc_delegation_target:  SIMPLE_NAME
+
+
+// ************************************************************************************************
+//  GATEWAY SUB-ELEMENTS
+
+//  FRAMES
+// ------------------------------------------------------------------------------------------------
+fc_forward_frame: \
+    fc_annotation_block? \
+    "forward"  rx_signal_port fc_map_pdu_part? \
+    "to"  tx_signal_port ("as"  fc_valid_id)?
+
+fc_map_frame: \
+    fc_annotation_block? \
+    "map" "frame"  rx_signal_port ("as"  fc_valid_id)? \
+    "{"(fc_signal_to_signal_mapping | fc_pdu_to_pdu_mapping)*"}"
+
+fc_signal_to_signal_mapping: \
+    fc_annotation_block? \
+    fc_map_signal_part "~" fc_map_signal_part
+
+fc_pdu_to_pdu_mapping: \
+    fc_annotation_block? \
+    fc_map_pdu_part "~" fc_map_pdu_part
+
+fc_map_interface: \
+    fc_annotation_block? \
+    "partially"? "map" "interface" SIMPLE_NAME "use_global_signals"? \
+    ("as" fc_valid_id)? \
+    "{" \
+        (fc_interface_to_signal_mapping)* \
+    "}"
+
+fc_interface_to_signal_mapping: \
+    fc_annotation_block? \
+    fc_map_interface_element "~" \
+    ( \
+          fc_map_signal_part
+        | fc_map_pdu_part
+        | fc_map_frame_part \
+    ) debounce_type?
+
+?fc_map_pdu_part:       "pdu"       fs_fqn
+?fc_map_signal_part:    "signal"    fs_fqn
+?fc_map_frame_part:     "frame"     fs_fqn
+
+?debounce_type: \
+      "cyclic"
+    | "onChange"
+
+fc_map_interface_element: \
+    ( ("attribute"  fi_fqn ("member"    fi_fqn)? fc_attribute_operation)
+    | ("broadcast"  fi_fqn  "argument"  fi_fqn)
+    | ("method"     fi_fqn  "argument"  fi_fqn) )
+
+?fc_attribute_operation: \
+      "get"
+    | "set"
+    | "notify"
+
+// ************************************************************************************************
+//  DEVICE SUB-ELEMENTS
+fc_switch: \
+    fc_annotation_block? \
+    "switch"  fc_valid_id "{" \
+        fc_switch_port* \
+    "}"
+
+fc_daisy_chain: \
+    fc_annotation_block? \
+    "daisy_chain"  fc_valid_id "{" \
+        fc_switch_port* \
+    "}"
+
+fc_switch_port: \
+    fc_annotation_block? fc_condition_set? \
+    "adapter" fc_valid_id (fc_wired_to)?
+
+!fc_com_adapter: \
+    fc_annotation_block? fc_condition_set? \
+    "private"? "adapter" fc_valid_id \
+    fc_parent? |  fc_wired_to?
+
+fc_parent: "parent" fc_fqn
+fc_wired_to: "wired_to" fc_fqn
+
+// ************************************************************************************************
+//  TOPOLOGY & TOPIC SUB-ELEMENTS
+fc_wire: \
+fc_annotation_block? fc_condition_set? \
+"wire" "{" \
+    fc_fqn* \
+    ("with" "{" \
+            fc_wire_xor \
+        "}")* \
+    "}"
+
+fc_wire_xor:        fc_fqn ("xor" fc_fqn)+
+
+// ************************************************************************************************
+// ACTIVITY SUB-ELEMENTS
+fc_topic_target: \
+      fi_fqn
+    | ESCAPED_STRING
+
+fc_topic_subscription: \
+    fc_fqn ("queueSize" "=" queue_size)? ("as" fc_fqn)
+
+fc_topic_provision: \
+    "publishes" fc_fqn queue_size? ("as" fc_fqn)
+
+?queue_size: E_INTEGER
+
+fc_port:        fi_fqn fc_interface_subselect fc_version_spec
+
+fc_abstract_port: \
+    fc_annotation_block? \
+    SIMPLE_NAME "fully" "internal"
+
+fc_interface_subselect: \
+    ("support" | "exclude") \
+    attribute_id method_id broadcast_id
+
+attribute_id:   SIMPLE_NAME
+field_id:       SIMPLE_NAME
+broadcast_id:   SIMPLE_NAME
+method_id:      SIMPLE_NAME
+signal_id:      SIMPLE_NAME
+pdu_id:         SIMPLE_NAME
+frame_id:       SIMPLE_NAME
+
+fc_mapping_part: \
+    attribute_id \
+    fc_attribute_operation \
+    field_id \
+    broadcast_id \
+    method_id \
+    field_id \
+    signal_id \
+    pdu_id \
+    frame_id
+
+fc_mapping:  \
+    fc_annotation_block? \
+    "map" fc_mapping_part "~" "signal" fc_mapping_part
+
+%import franca_com( \
+    f_version, _valid_id, _id_with_selector, _fully_qualified_name, \
+    _imported_fqn, _import, f_import_uri, WS, WS_INLINE, C_COMMENT, CPP_COMMENT, SIMPLE_NAME, ESCAPED_STRING, \
+    E_INTEGER, ANNOTATION_TAG_ID, ANNOTATION_VALUE, ANNO_CONTINUED, UCASE_LETTER, DIGIT \
+)
+%ignore(WS)
+%ignore(WS_INLINE)
+%ignore(C_COMMENT)
+%ignore(CPP_COMMENT)
+%import franca_fidl(fi_fqn)
+%import franca_fsdl(fs_fqn, fs_valid_id)

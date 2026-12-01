@@ -27,11 +27,11 @@ fi_model_elements:      fi_type_collection | fi_interface
 f_imports:              _import{f_imported_fqn}
 
 fi_id_with_selector:    _id_with_selector{f_valid_id}
-f_valid_id:             _valid_id{fi_keywords}
+f_valid_id:             _valid_id{fi_keyword}
 f_imported_fqn:         _imported_fqn{fi_fqn}
 fi_fqn:                 _fully_qualified_name{f_valid_id}
 
-fi_keywords: \
+fi_keyword: \
       "array" |  "attribute"
     | "broadcast" | "Bytebuffer"
     | "call"

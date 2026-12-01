@@ -302,7 +302,7 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     @staticmethod
     @v_args(inline=True)
-    def fd_id_with_selector(
+    def fi_id_with_selector(
         name: Identifier,
         selector: Identifier | None = None,
     ) -> SelectableIdentifier:

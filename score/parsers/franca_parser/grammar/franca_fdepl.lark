@@ -11,81 +11,825 @@
 // SPDX-License-Identifier: Apache-2.0
 // *******************************************************************************
 
-start: fd_model
+start:                  fd_model
 
-fd_model: "package" fd_fqn f_imports* (fd_specification | fd_general)+
+fd_model: \
+    ["package" fd_fqn] \
+    [f_imports+] \
+    [fd_specification+] \
+    [fd_definition+]
 
-f_imports: _import{fd_imported_fqn}
-fd_imported_fqn: _imported_fqn{fd_fqn}
-fd_fqn: _fully_qualified_name{fd_valid_id}
-fd_valid_id: _valid_id{fd_keywords}
+f_imports:              _import{fd_imported_fqn}
+fd_imported_fqn:        _imported_fqn{fd_fqn}
+fd_fqn:                 _fully_qualified_name{fd_valid_id}
+fd_valid_id:            _valid_id{fd_keyword}
 
-fd_keywords: \
-      "Boolean" | "Integer" | "Interface" | "String"
-                    | "array" | "as" | "attribute" | "broadcast" | "default" | "define"
-                    | "enumeration" | "eventgroup" | "eventgroups" | "extends" | "for" | "import"
-                    | "in" | "major" | "method" | "model" | "namespace" | "optional" | "out"
-                    | "package" | "specification" | "struct" | "typeCollection" | "version"
+fd_keyword: \
+      "address" | "adapter" | "aep_group" | "array" | "argument" | "attribute"
+    | "broadcast" | "bus" | "Bytebuffer"
+    | "channel" | "channel_list" | "channel_membership" | "component" | "conditional" | "cluster"
+    | "daisy_chain" | "default" | "device"
+    | "endpoint" | "enumeration" | "error" | "eventgroup"
+    | "frame" | "from"
+    | "gateway"
+    | "id" | "import" | "in" | "interface" | "invalid"
+    | "key"
+    | "major" | "map" | "member" | "method" | "model" | "multicast"
+    | "namespace" | "network_endpoint" | "notify"
+    | "on" | "optional" | "out"
+    | "package" | "pdu" | "pdu_multiplex" | "priority" | "provide" | "providing"
+    | "realization" | "receive" | "receiving" | "reference" | "require" | "requiring" | "response_error"
+    | "send" | "sending" | "service" | "set" | "signal" | "signalrefs" | "struct" | "switch"
+    | "timingref" | "topology" | "triggering" | "type" | "typedef"
+    | "undefined" | "unicast" | "union"
+    | "value" | "version"
+    | "with"
 
-fd_specification: "specification" fd_fqn ("extends" fd_fqn+)? "{" fd_host_decl* "}"
-fd_host_decl: "for" SIMPLE_NAME "{" fd_parameter_decl* "}"
-fd_parameter_decl: fd_valid_id ":" fd_type_ref ("(" fd_parameter_liability ("," fd_parameter_liability)* ")")? ";"
-fd_parameter_liability: "optional" | ("default" ":" fd_complex_value)
+//  DEPLOYMENT SPECIFICATION
+// ------------------------------------------------------------------------------------------------
+//  General:
+//  *   Deployment specifications specify all allowed parameters that shall be respected to deploy
+//      model elements to a distinct communication technology.
+//  *   Any communication technology requires its own deployment specification.
+//  *   Deployment specifications are identified using a name and contain one or more deployment
+//      hosts to declare parameters.
+//  *   Any deployment host represents a set of parameters for a specific context like a distinct
+//      metamodel element type, e.g. interfaces or provided ports.
+fd_specification: \
+    "specification" fd_fqn \
+    ("extends" fd_fqn+)? \
+    "{" \
+        fd_host_decl* \
+    "}"
 
-fd_type_ref: (fd_predefined_type | fd_enum_type | fd_extension_type) FD_ARRAY_MARKER?
-fd_predefined_type: FD_PREDEFINED_TYPE
-fd_enum_type: "{" fd_valid_id ("," fd_valid_id)* "}"
-fd_extension_type: fd_valid_id
+fd_host_decl: \
+    "for" SIMPLE_NAME "{" \
+        fd_parameter_decl* \
+    "}"
 
-FD_ARRAY_MARKER: "[]"
-FD_PREDEFINED_TYPE.1: "Integer" | "String" | "Boolean" | "Interface"
+//  Parameters:
+//  *   Any deployment parameters specified within a deployment specification must have a name
+//      starting with a capital letter
+//  *   Its name MUST be globally unique accross all referenced deployment specifications in the
+//      specification´s inheritance hierarchy -> Any duplication is considered a validation error.
+//  *   Additionally the parameter´s type is required to define valid kinds of values.
+//  *   Liability requirements specify what happens if a parameter is not explicitly defined for
+//      an associated model element.
+//      Available liability requirements are:
+//      -   optional
+//      -   optional with default
+//      -   mandatory (no flag)
+fd_parameter_decl: \
+    fd_valid_id ":" fd_type_ref \
+    ("(" fd_parameter_liability ("," fd_parameter_liability)* ")")? ";"
 
-?fd_complex_value: fd_value | fd_value_array
-fd_value_array: "{" fd_value ("," fd_value)* "}"
-fd_value: E_BIGINTEGER -> integer
-        | ESCAPED_STRING -> string
-        | E_BOOLEAN -> boolean
-        | fd_valid_id
+fd_parameter_liability: \
+      "optional"
+    | ("default" ":" fd_complex_value)
 
-fd_general: f_annotation_block? "define" fd_fqn "for" (fd_types | fd_interface)
-fd_types: "typeCollection" fd_fqn ("major" E_INTEGER)? ("as" fd_fqn)? "{" fd_use_definition* fd_parameter_set? fd_type_definition* "}"
-fd_use_definition: "use" fd_fqn
-fd_type_definition: fd_struct | fd_union | fd_type_def | fd_array | fd_enumeration | fd_map
-fd_struct: "struct" fd_valid_id "{" fd_parameter_value* fd_field* "}"
-fd_union: "union" fd_valid_id "{" fd_parameter_value* fd_field* "}"
-fd_type_def: "typedef" fd_valid_id "{" fd_parameter_set? "}"
-fd_field: fd_valid_id "{" fd_parameter_set? fd_type_overwrites? "}"
-fd_array: "array" fd_valid_id "{" fd_parameter_set? fd_type_overwrites? "}"
-fd_enumeration: "enumeration" fd_valid_id "{" fd_parameter_value* fd_enum_value* "}"
-fd_parameter_value: fd_parameter ","?
-fd_enum_value: fd_valid_id "{" fd_parameter_set? "}"
-fd_map: "map" fd_valid_id "{" fd_parameter_set? fd_map_key? fd_map_value? "}"
-fd_map_key: "key" "{" fd_parameter_set? "}"
-fd_map_value: "value" "{" fd_parameter_set? "}"
-fd_type_overwrites: "#" fd_plain_type_overwrites | "#struct" fd_struct_overwrites | "#union" fd_union_overwrites | "#enumeration" fd_enumeration_overwrites
-fd_plain_type_overwrites: "{" fd_parameter_set? "}"
-fd_struct_overwrites: "{" fd_parameter_value* fd_field* "}"
-fd_union_overwrites: "{" fd_parameter_value* fd_field* "}"
-fd_enumeration_overwrites: "{" fd_parameter_value* fd_enum_value* "}"
-fd_parameter: fd_valid_id "=" fd_complex_value
+fd_type_ref: \
+    (fd_predefined_type | fd_enum_type | fd_extension_type) FD_ARRAY_MARKER?
 
-fd_version_spec: "major" E_INTEGER
-fd_id_with_selector: _id_with_selector{fd_valid_id}
-fd_parameter_set: fd_parameter (","? fd_parameter)*
+fd_predefined_type:     FD_PREDEFINED_TYPE
+fd_enum_type:           "{" fd_valid_id ("," fd_valid_id)* "}"
+fd_extension_type:      fd_valid_id
 
-fd_interface: "interface" fd_fqn fd_version_spec? ("as" fd_fqn)? "{" fd_use_definition* fd_parameter_set? fd_interface_element* "}"
-fd_interface_element: fd_attribute | fd_method | fd_broadcast | fd_event_group | fd_type_definition
-fd_attribute: "attribute" fd_valid_id "{" fd_event_group_ref? fd_parameter_set? fd_type_overwrites? "}"
-fd_event_group: "eventgroup" fd_valid_id "{" fd_parameter_set? "}"
-fd_event_group_ref: "eventgroups" "{" fd_valid_id* fd_parameter_set? "}"
-fd_method: "method" fd_id_with_selector "{" fd_parameter_set? fd_input_arguments? fd_output_arguments? "}"
-fd_input_arguments: "in" fd_argument_list
-fd_output_arguments: "out" fd_argument_list
-fd_argument_list: "{" fd_argument* "}"
-fd_argument: fd_valid_id "{" fd_parameter_set? fd_type_overwrites? "}"
-fd_broadcast: "broadcast" fd_id_with_selector "{" fd_event_group_ref? fd_parameter_set? fd_output_arguments? "}"
+FD_ARRAY_MARKER:        "[]"
+FD_PREDEFINED_TYPE.1:   "Integer" | "String" | "Boolean" | "Interface"
 
-%import .franca_com (_import, _imported_fqn, _fully_qualified_name, _id_with_selector, _valid_id, f_annotation_block, f_import_uri, E_INTEGER, E_BIGINTEGER, E_BOOLEAN, ESCAPED_STRING, SIMPLE_NAME, WS, CPP_COMMENT, C_COMMENT)
-%ignore WS
-%ignore CPP_COMMENT
-%ignore C_COMMENT
+?fd_complex_value:      fd_value | fd_value_array
+fd_value_array:         "{" fd_value ("," fd_value)* "}"
+fd_value: \
+      E_BIGINTEGER -> integer
+    | ESCAPED_STRING -> string
+    | E_BOOLEAN -> boolean
+    | fd_valid_id
+    | fd_interface_ref
+
+fd_interface_ref:   "&" fi_fqn
+
+//  DEPLOYMENT DEFINITION
+// ------------------------------------------------------------------------------------------------
+//  General:
+//  *   Each deployment definition refers to at most one deployment specification.
+//  *   By choosing a deployment specification, the communication technology is defined for a
+//      deployment definition and all its child elements
+//  *   Franca will use the referenced deployment specification to seek all applicable
+//      deployment hosts.
+//  *   In some cases several deployment hosts may be applicable, e.g. for an integer data type,
+//      the deployment hosts numbers and integers may be valid. Franca will accept all parameters
+//      of all applicable deployment hosts.
+//  *   That way the contents of deployment specifications may be structurized aspect oriented.
+//  *   In case deployment definitions deploy model elements with children, chrildren may also
+//      receive deployment parameters based on matching deployment hosts.
+?fd_definition: \
+      fd_general
+    | fd_variant
+    | fd_partial_network_set
+
+fd_general: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "define" fd_fqn \
+        "for" ( \
+                  fd_types
+                | fd_interface
+                | fd_overwritable_root_element \
+        )
+
+fd_types: \
+    "typeCollection" fi_fqn ("major" E_INTEGER)? \
+    ("as" fd_fqn)? \
+    "{" \
+        fd_use_definition* \
+        fd_parameter_set? \
+        fd_type_definition* \
+    "}"
+
+fd_use_definition:      "use" fd_fqn
+
+fd_type_definition: \
+      fd_struct
+    | fd_union
+    | fd_type_def
+    | fd_array
+    | fd_enumeration
+    | fd_map
+
+// The "fd_parameter_set?" here is changed to "fd_parameter_value*" to escape the lark parser failure
+// where the parser will always default to detecting a parameter-set and failed at the following
+// fd_field*
+fd_struct: \
+    f_annotation_block? \
+    "struct" f_valid_id "{" \
+        fd_parameter_value* \
+        fd_field* \
+    "}"
+
+// This terminal contains a workaround due to an ambuguity occuring when the parser has to
+// differ between field and parameter definitions as part of a Union deployment. While a parameter
+// definitions starts off with a valid ID, the field definition starts of with an FQN. However, the
+// FQN itself consists of several valid IDs separated by a dot.
+
+// Because the LALR(1) parser works with a look-ahead of one token, the parser will in this case of
+// deciding between parameter set or field definition always default to the valid ID of the
+// parameter def if the FQN of the field element is not at least consisting of two separated names.
+// As a result, the parser will always return an error when trying to parse a field definition. For
+// this reason, a work-around was introduced in the fd_field parsing rule.
+fd_union: \
+    f_annotation_block? \
+    "union" f_valid_id "{" \
+        fd_parameter_value* \
+        fd_field* \
+    "}"
+
+fd_type_def: \
+    f_annotation_block? \
+    "typedef" f_valid_id "{" \
+        fd_parameter_set? \
+    "}"
+
+// The name of a field element can consist of either an fd_valid_id or an fd_fqn. This workaround
+// solves an issue when parsing the Union element, where the parser will always default to
+// detecting a parameter-set, even though a field is defined in the Franca-deployment. In order to
+// solve this issue, the name of the field-element can now either follow a fd_valid_id or a fd_fqn
+// rule. This means, names defined in a FIDL-file now need to escape all keywords which can be
+// contained in a deployment-file as well if they are used as a name!
+fd_field: \
+    f_annotation_block? \
+    fd_valid_id "{" \
+        fd_parameter_set? \
+        fd_type_overwrites? \
+    "}"
+
+fd_array: \
+    f_annotation_block? \
+    "array" f_valid_id "{" \
+        fd_parameter_set? \
+        fd_type_overwrites? \
+    "}"
+
+fd_enumeration: \
+    f_annotation_block? \
+    "enumeration" f_valid_id "{" \
+        fd_parameter_value* \
+        fd_enum_value* \
+    "}"
+
+fd_parameter_value:     fd_parameter ","?
+
+fd_enum_value: \
+    fd_valid_id "{" \
+        fd_parameter_set? \
+    "}"
+
+fd_map: \
+    "map" f_valid_id "{" \
+        fd_parameter_set? \
+        fd_map_key? \
+        fd_map_value? \
+    "}"
+
+fd_map_key: \
+    "key" "{" \
+        fd_parameter_set? \
+    "}"
+
+fd_map_value: \
+    "value" "{" \
+        fd_parameter_set? \
+    "}"
+
+fd_type_overwrites: \
+      "#" fd_plain_type_overwrites
+    | "#struct" fd_struct_overwrites
+    | "#union" fd_union_overwrites
+    | "#enumeration" fd_enumeration_overwrites
+
+fd_plain_type_overwrites: \
+    "{" \
+        fd_parameter_set? \
+    "}"
+
+fd_struct_overwrites: \
+    "{" \
+        fd_parameter_value* \
+        fd_field* \
+    "}"
+
+fd_union_overwrites: \
+    "{" \
+        fd_parameter_value* \
+        fd_field* \
+    "}"
+
+fd_enumeration_overwrites: \
+    "{" \
+        fd_parameter_value* \
+        fd_enum_value* \
+    "}"
+
+fd_parameter:           fd_valid_id "=" fd_complex_value
+
+fd_version_spec:        "major" E_INTEGER
+fd_id_with_selector:    _id_with_selector{fd_valid_id}
+fd_parameter_set:       fd_parameter (","? fd_parameter)*
+
+//  INTERFACE DEPLOYMENT
+// ------------------------------------------------------------------------------------------------
+//  *   provides parameter values for the interface type itself, as well as for each interface
+//      element, argument or data type usage.
+//  *   An optional deployment name may be specified after the keyword "as".
+//  *   Vompatible deployments of all required data type definitions must be linked to each
+//      interface deployment.
+//  *   Data type deployment is considered compatible if its deployment specification is identical
+//      or a supertype of the type collection´s deployment specification.
+//  *   Event groups to specify groups of subscribable events may be defined for each interface
+//      and linked to interface elements as needed.
+fd_interface: \
+    "interface" fi_fqn fd_version_spec? \
+    ("as" fd_fqn)? \
+    "{" \
+        fd_use_definition* \
+        fd_parameter_set? \
+        fd_interface_element* \
+    "}"
+
+fd_interface_element: \
+      fd_attribute
+    | fd_method
+    | fd_broadcast
+    | fd_type_definition
+    | fd_event_group
+
+fd_attribute: \
+    f_annotation_block? \
+    "attribute" f_valid_id "{" \
+        fd_event_group_ref? \
+        fd_parameter_set? \
+        fd_type_overwrites? \
+    "}"
+
+fd_event_group: \
+    f_annotation_block? \
+    "eventgroup" fd_valid_id "{" \
+        fd_parameter_set? \
+    "}"
+
+fd_event_group_ref: \
+    f_annotation_block? \
+    "eventgroups" "{" \
+        fd_valid_id* \
+        fd_parameter_set? \
+    "}"
+
+fd_method: \
+    f_annotation_block? \
+    "method" fi_id_with_selector "{" \
+        fd_parameter_set? \
+        fd_input_arguments? \
+        fd_output_arguments? \
+    "}"
+
+fd_input_arguments:     "in" fd_argument_list
+fd_output_arguments:    "out" fd_argument_list
+
+fd_argument_list: \
+    "{" \
+        fd_argument* \
+    "}"
+
+fd_argument: \
+    fd_valid_id "{" \
+        fd_parameter_set? \
+        fd_type_overwrites? \
+    "}"
+
+fd_broadcast: \
+    f_annotation_block? \
+    "broadcast" fi_id_with_selector "{" \
+        fd_event_group_ref? \
+        fd_parameter_set? \
+        fd_output_arguments? \
+    "}"
+
+fd_overwrite_statement:         "overwrite" "{" fd_parameter_set? "}"
+fd_map_to_attribute_operation:  "get" | "set" | "notify"
+
+// ************************************************************************************************
+//  FRANCA++ COMPONENT DEPLOYMENT DEFINITIONS
+fd_overwritable_root_element: \
+      fd_component
+    | fd_service
+    | fd_device
+    | fd_switch
+    | fd_daisy_chain
+    | fd_realization
+    | fd_gateway_component
+    | fd_gateway_service
+    | fd_schedule_table
+    | fd_cluster
+    | fd_channel
+    | fd_aep_group
+
+//  COMPONENT DEPLOYMENT
+// ------------------------------------------------------------------------------------------------
+fd_component: \
+    "component" [fc_fqn] ["as" fd_valid_id] \
+    ("{" \
+        fd_overwrite_statement? \
+        fd_parameter_set? \
+        ( \
+              fd_provided_port
+            | fd_required_port
+            | fd_signal_send_port
+            | fd_signal_receive_port \
+        )* \
+    "}")?
+
+fd_gateway_component: \
+    "gateway_component" fc_fqn "as" fd_fqn \
+    ("{" \
+          fd_parameter_set? \
+        ( fd_provided_port | fd_required_port )* \
+    "}")?
+
+//  SERVICE DEPLOYMENT
+// ------------------------------------------------------------------------------------------------
+fd_service: \
+    "service" fc_fqn ["as" fd_valid_id] \
+    ("{" \
+        ("use" fd_fqn | "service" fd_fqn)* \
+        fd_overwrite_statement? \
+        fd_parameter_set? \
+        ( \
+              fd_provided_port
+            | fd_required_port
+            | fd_signal_send_port
+            | fd_signal_receive_port
+            | fd_activity \
+        )* \
+    "}")?
+
+fd_gateway_service: \
+    "gateway" fc_fqn "as" fd_valid_id \
+    ("{" \
+        "use" fd_fqn* \
+        fd_parameter_set? \
+        ( \
+              fd_provided_port
+            | fd_required_port
+            | fd_signal_send_port
+            | fd_signal_receive_port \
+        )* \
+    "}")?
+
+
+//  REALIZATION DEPLOYMENT
+// ------------------------------------------------------------------------------------------------
+fd_realization: \
+    "realization" fc_fqn "as" fd_valid_id \
+    "with" "whitebox_component" fc_fqn "blackbox_service" fd_fqn \
+    ["{" \
+        ("service" fd_fqn)* \
+    "}"]
+
+//  DEVICE DEPLOYMENT
+// ------------------------------------------------------------------------------------------------
+fd_device: \
+    "device" fc_fqn "as" fd_valid_id ["extending" fd_fqn] \
+    ("{" \
+        [fd_device_extensions] \
+        [fd_parameter_set] \
+        fd_com_adapter* \
+    "}")?
+
+fd_device_extensions: \
+    (("use" | "partition") fd_fqn)+
+
+//  ACTIVE PARTIAL NETWORK DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+
+fd_activations: fd_active_partial_network_set*
+
+fd_active_partial_network_set: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    ["activation_by" fd_fqn] \
+    ("{" \
+       fd_partial_network_ref* \
+    "}")
+
+fd_partial_network_set: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "partial_networks" fd_valid_id \
+    ("{" \
+        fd_abstract_partial_network* \
+    "}")?
+
+fd_partial_network_ref: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "partial_network" fd_fqn
+
+fd_abstract_partial_network: \
+    fd_partial_network_basic
+    | fd_partial_network_functional
+
+fd_partial_network_basic: \
+    [f_annotation_block] \
+    "partial_network_basic" fd_valid_id ["=" E_INTEGER]
+
+fd_partial_network_functional: \
+    [f_annotation_block] \
+    "partial_network_functional" fd_valid_id ["=" E_INTEGER]
+
+fd_condition_set: \
+    "(" CONSTRAINT_ID* ")"
+
+CONSTRAINT_ID: "#" UCASE_LETTER (UCASE_LETTER | DIGIT)*
+
+//  COMPONENT SUB-ELEMENT DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+
+//  PORTS
+fd_provided_port: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "provide" fc_fqn "on" fd_fqn ["as" fd_valid_id] \
+    ("{" \
+        ["use" fd_fqn] \
+        fd_port_event_group_ref* \
+        fd_overwrite_statement? \
+        fd_parameter_set? \
+        ( \
+            fd_interface_mapping_attribute
+            |fd_interface_mapping_broadcast
+            |fd_interface_mapping_method \
+        )* \
+    "}")
+
+fd_required_port: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "require" fc_fqn "on" fd_fqn ["as" fd_valid_id] \
+    ("{" \
+        ["use" fd_fqn] \
+        fd_port_event_group_ref* \
+        fd_overwrite_statement? \
+        fd_parameter_set? \
+        ( \
+            fd_interface_mapping_attribute
+            |fd_interface_mapping_broadcast \
+        )* \
+    "}")?
+
+fd_port_event_group_ref: \
+    "eventgroup" fd_valid_id \
+    ("{" \
+        fd_parameter_set? \
+    "}")?
+
+fd_interface_mapping_attribute: \
+    "attribute" SIMPLE_NAME ("member" SIMPLE_NAME)? \
+    fd_map_to_attribute_operation \
+    ("{" \
+        fd_parameter_set? \
+    "}")?
+
+fd_interface_mapping_broadcast: \
+    "broadcast" SIMPLE_NAME "argument" SIMPLE_NAME \
+    ("{" \
+        fd_parameter_set? \
+    "}")?
+
+fd_interface_mapping_method: \
+    "method" SIMPLE_NAME "argument" SIMPLE_NAME \
+    ("{" \
+        fd_parameter_set? \
+    "}")?
+
+
+fd_signal_send_port: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "send" fc_fqn "on" fd_fqn ["as" fd_valid_id] \
+    "{" \
+        [fd_overwrite_statement] \
+        [fd_parameter_set] \
+        ( \
+            fd_signal_mapping
+            |fd_pdu_mapping \
+        )* \
+    "}"
+
+fd_signal_receive_port: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "receive" fc_fqn "on" fd_fqn ["as" fd_valid_id] \
+    "{" \
+        [fd_overwrite_statement] \
+        [fd_parameter_set] \
+        ( \
+            fd_signal_mapping
+            |fd_pdu_mapping \
+        )* \
+    "}"
+
+fd_signal_mapping: \
+    "signal" SIMPLE_NAME \
+    "{" \
+        fd_parameter_set? \
+    "}"
+
+fd_pdu_mapping: \
+    "pdu" SIMPLE_NAME \
+    "{" \
+        fd_parameter_set? \
+    "}"
+
+//  ACTIVITIES
+fd_activity: \
+    "activity" fc_fqn ("on" fd_fqn)? "as" fd_valid_id \
+    ("{" \
+        fd_activity_dependency* \
+        fd_parameter_set? \
+    "}")?
+
+fd_activity_dependency: "triggered" "by" fd_fqn
+
+//  GATEWAY SUB-ELEMENT DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_switch: \
+    "switch" fc_fqn "and" "cluster" fd_fqn "as" fd_valid_id \
+    ("{" \
+        fd_parameter_set? \
+        fd_com_adapter* \
+    "}")?
+
+fd_daisy_chain: \
+    fd_condition_set? \
+    "dasy_chain" fc_fqn "and" "cluster" fd_fqn "as" fd_valid_id \
+    ("{" \
+        fd_parameter_set? \
+        fd_com_adapter* \
+    "}")?
+
+fd_com_adapter: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "adapter" fc_fqn "on" fd_fqn ["as" fd_valid_id] \
+    "{" \
+        [fd_overwrite_statement] \
+        [fd_parameter_set] \
+        fd_com_elements \
+        fd_network_endpoint* \
+    "}"
+
+fd_com_elements: \
+      (fd_bind_port* fd_response_error? fd_channel_membership?)
+    | (fd_bind_port* fd_channel_membership? fd_response_error?)
+    | (fd_response_error? fd_bind_port* fd_channel_membership?)
+    | (fd_response_error? fd_channel_membership? fd_bind_port*)
+    | (fd_channel_membership? fd_bind_port* fd_response_error?)
+    | (fd_channel_membership? fd_response_error? fd_bind_port*)
+
+fd_bind_port_triggerings: "{" fd_fqn+ "}"
+fd_bind_port_event_group: "eventgroup" fd_fqn
+
+fd_bind_port: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    "bind" fd_fqn ( \
+        ["with" (fd_bind_port_triggerings | fd_bind_port_event_group)] \
+        ["{" \
+            [fd_parameter_set] \
+        "}"] \
+    )
+
+fd_response_error: "response_error" "{" fd_fqn* "}"
+
+fd_channel_membership: \
+    "channel_membership" "for" "cluster" fd_fqn  \
+    ["with"? "default" fd_fqn] \
+    "{" \
+        [fd_parameter_set] \
+        fd_channel_member* \
+    "}"
+
+fd_channel_member: \
+    [fd_condition_set] \
+    "channel" fd_fqn "priority" E_INTEGER \
+    ["{" \
+        [fd_parameter_set] \
+    "}"]
+
+UNICAST: "unicast"
+MULTICAST: "multicast"
+
+fd_network_endpoint: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    [UNICAST | MULTICAST] "network_endpoint" fd_valid_id \
+    "{" \
+        [fd_overwrite_statement] \
+        [fd_parameter_set] \
+        fd_application_endpoint* \
+    "}"
+
+SENDING: "sending"
+RECEIVING: "receiving"
+PROVIDING: "providing"
+REQUIRING: "requiring"
+
+fd_application_endpoint: \
+    [f_annotation_block] \
+    [fd_condition_set] \
+    [SENDING | RECEIVING | PROVIDING | REQUIRING] \
+    "application_endpoint" fd_valid_id ["on" fd_fqn] \
+    "{" \
+        [fd_overwrite_statement] \
+        [fd_parameter_set] \
+        ["aep_group" fd_fqn] \
+        fd_bind_port* \
+    "}"
+
+//  VARIANT
+fd_variant: \
+    [f_annotation_block] \
+    "define" "variant" fd_valid_id "for" "root" fd_fqn \
+    ["{" \
+        fd_var_elements* \
+    "}"]
+
+fd_var_elements: \
+      ("use" fd_fqn)        -> use
+    | ("channel" fd_fqn)    -> channel
+    | fd_bus_topology       -> topology
+
+fd_bus_topology:    "topology" fd_fqn "{" fd_bus_member* "}"
+fd_bus_member:      "device" fd_fqn "with" fd_fqn ["endpoint" fd_fqn]
+
+//  SCHEDULE DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_schedule_table: \
+    "schedule_table" fd_valid_id \
+    ("{" \
+        fd_schedule* \
+    "}")
+
+fd_schedule: \
+    f_annotation_block? \
+    "define" fd_fqn \
+    "schedule" fd_valid_id \
+    ("{" \
+        fd_schedule_entry* \
+    "}")
+
+fd_schedule_entry: "slot" E_INTEGER fd_schedule_command "delay" E_INTEGER
+
+fd_schedule_command: \
+    fd_schedule_entry_frame_ref
+    |fd_schedule_entry_master_req
+    |fd_schedule_entry_slave_resp
+    |fd_schedule_entry_assign_nad
+    |fd_schedule_entry_conditional_change_nad
+    |fd_schedule_entry_data_dump
+    |fd_schedule_entry_save_configuration
+    |fd_schedule_entry_assign_frame_id_range
+    |fd_schedule_entry_free_format
+    |fd_schedule_entry_assign_frame_id
+    |fd_schedule_entry_unassign_frame_id
+    |fd_schedule_entry_invalid_dummy
+
+fd_schedule_entry_frame_ref:                "frame" fd_fqn
+fd_schedule_entry_master_req:               "master_request"
+fd_schedule_entry_slave_resp:               "slave_response"
+fd_schedule_entry_assign_nad:               "assign_nad" "(" "slave" fd_fqn ")"
+fd_schedule_entry_conditional_change_nad: \
+    "conditional_change_nad" "(" \
+        "slave" fd_fqn "id" E_INTEGER "byte" E_INTEGER "mask" E_INTEGER "inv" E_INTEGER "new_nad" HEX \
+    ")"
+
+fd_schedule_entry_data_dump: \
+    "data_dump" "(" \
+        "slave" fd_fqn \
+        E_INTEGER E_INTEGER E_INTEGER E_INTEGER E_INTEGER \
+    ")"
+
+fd_schedule_entry_save_configuration: "slave_configuration" "(" "slave" fd_fqn ")"
+
+fd_schedule_entry_assign_frame_id_range: \
+    "assign_frame_id_range" "(" "slave" fd_fqn \
+    ("pids" "("  \
+        E_INTEGER E_INTEGER E_INTEGER E_INTEGER ")")? \
+    ")"
+
+fd_schedule_entry_free_format: \
+    "free_format" "("  \
+        E_INTEGER E_INTEGER E_INTEGER E_INTEGER \
+        E_INTEGER E_INTEGER E_INTEGER E_INTEGER \
+    ")"
+fd_schedule_entry_assign_frame_id: \
+    "assign_frame_id" "(" \
+        "slave" fd_fqn "frame" fd_fqn \
+    ")"
+
+fd_schedule_entry_unassign_frame_id: \
+    "unassign_frame_id" "(" "slave" fd_fqn "frame" fd_fqn ")"
+
+fd_schedule_entry_invalid_dummy: "invalid"
+
+//  CLUSTER DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_cluster: \
+    "cluster" fd_valid_id \
+    "{" \
+        [fd_parameter_set] \
+        ((fd_channel_list? fd_mac_multicast_groups?) | (fd_mac_multicast_groups? fd_channel_list?)) \
+    "}"
+
+fd_channel_list: "channel_list" "{" fd_fqn* "}"
+fd_mac_multicast_groups: "mac_multicast_groups" "{" fd_mac_multicast_group* "}"
+fd_mac_multicast_group: [fd_condition_set] fd_valid_id "address" ESCAPED_STRING
+
+//  CHANNEL DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_channel: \
+    "channel" fd_valid_id ["bus" fd_fqn] \
+    "{" \
+        [fd_adapter_or_endpoint] \
+        [fd_parameter_set]\
+    "}"
+
+fd_adapter_or_endpoint: (fd_adapter | fd_endpoint)*
+
+fd_adapter: "adapter" fd_fqn
+
+fd_endpoint: "endpoint" fd_fqn
+
+//  AEP DEPLOYMENTS
+// ------------------------------------------------------------------------------------------------
+fd_aep_group: \
+    "aep_group" fd_valid_id \
+    "{" \
+        [fd_parameter_set] \
+    "}"
+
+%import franca_fidl(fi_fqn, f_valid_id, fi_id_with_selector)
+%import franca_fcdl(fc_fqn, fc_valid_id, fc_keyword)
+%import franca_com( \
+    f_annotation_block, f_annotation, \
+    _valid_id, _id_with_selector, _fully_qualified_name, _imported_fqn, _import, f_import_uri, \
+    WS, WS_INLINE, NEWLINE, \
+    C_COMMENT, CPP_COMMENT, \
+    SIMPLE_NAME, ESCAPED_STRING, \
+    E_BOOLEAN, E_FLOAT, E_INTEGER, E_BIGINTEGER, HEX, \
+    UCASE_LETTER, DIGIT \
+)
+%ignore(WS)
+%ignore(WS_INLINE)
+%ignore(NEWLINE)
+%ignore(C_COMMENT)
+%ignore(CPP_COMMENT)
