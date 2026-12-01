@@ -16,16 +16,22 @@
 def _franca_parse_impl(ctx):
     output = ctx.actions.declare_file(ctx.label.name + ".pkl")
     manifest = ctx.actions.declare_file(ctx.label.name + "_franca_files.json")
+    import_roots = {}
+    for file in ctx.files.srcs + ctx.files.deps:
+        root = "/".join([part for part in [file.root.path, file.owner.workspace_root] if part])
+        import_roots[root or "."] = True
     ctx.actions.write(
         output = manifest,
         content = json.encode({
             "deps": [file.path for file in ctx.files.deps],
+            "import_roots": import_roots.keys(),
             "srcs": [file.path for file in ctx.files.srcs],
         }),
     )
 
     args = ctx.actions.args()
     args.add("--file-manifest", manifest)
+    args.add_all(ctx.attr.import_uri_prefixes, before_each = "--import-uri-prefix")
     args.add_all(ctx.attr.defined, before_each = "--defined")
     if ctx.attr.need_preprocessor:
         args.add("--need-preprocessor")
@@ -47,6 +53,7 @@ _franca_parse = rule(
     attrs = {
         "defined": attr.string_list(),
         "deps": attr.label_list(allow_files = [".fidl", ".fdepl", ".cdepl"]),
+        "import_uri_prefixes": attr.string_list(),
         "need_preprocessor": attr.bool(default = False),
         "srcs": attr.label_list(allow_files = [".fidl", ".fdepl", ".cdepl"], mandatory = True),
         "_parser_runner": attr.label(
@@ -57,7 +64,7 @@ _franca_parse = rule(
     },
 )
 
-def franca_parse(name, srcs, deps = [], defined = [], need_preprocessor = False, **kwargs):
+def franca_parse(name, srcs, deps = [], defined = [], need_preprocessor = False, import_uri_prefixes = [], **kwargs):
     """Create a Franca parsing action whose default output is a registry pickle."""
     _franca_parse(
         name = name,
@@ -65,5 +72,6 @@ def franca_parse(name, srcs, deps = [], defined = [], need_preprocessor = False,
         deps = deps,
         defined = defined,
         need_preprocessor = need_preprocessor,
+        import_uri_prefixes = import_uri_prefixes,
         **kwargs
     )

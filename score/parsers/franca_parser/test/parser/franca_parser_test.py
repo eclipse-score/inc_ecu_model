@@ -57,6 +57,63 @@ class FrancaParserTest(unittest.TestCase):
         with self.assertRaisesRegex(FileNotFoundError, "missing_types.fidl.*missing_import.fidl"):
             parser.parse_files()
 
+    def test_import_roots_resolve_configured_uri_prefixes(self) -> None:
+        with TemporaryDirectory() as temp_directory:
+            root = Path(temp_directory)
+            source = root / "bar" / "deployment.cdepl"
+            source.parent.mkdir()
+            dependency = root / "foo" / "service.fidl"
+            dependency.parent.mkdir()
+            dependency.write_text("package demo\ninterface API { version { major 1 minor 0 } }\n", encoding="utf-8")
+            uri_prefix = "foo:/path_root/ExampleProject/"
+            alt_prefix = "alt_path_root/example_dependency/"
+            for prefix in ("", alt_prefix):
+                with self.subTest(prefix=prefix):
+                    source.write_text(
+                        f'package deployment\nimport "{uri_prefix}{prefix}foo/service.fidl"\n',
+                        encoding="utf-8",
+                    )
+                    parser = FrancaParser(
+                        [source],
+                        [dependency],
+                        import_roots=[root],
+                        import_uri_prefixes=[uri_prefix, alt_prefix],
+                    )
+                    parsed_files = parser.parse_files()
+                    self.assertEqual(parsed_files[source.resolve()].imports[0].file_path, dependency.resolve())
+
+            with self.assertRaisesRegex(FileNotFoundError, "Could not resolve declared Franca import"):
+                FrancaParser([source], [dependency], import_roots=[root]).parse_files()
+            with self.assertRaisesRegex(FileNotFoundError, "Could not resolve declared Franca import"):
+                FrancaParser(
+                    [source], [], import_roots=[root], import_uri_prefixes=[uri_prefix, alt_prefix]
+                ).parse_files()
+
+    def test_import_roots_preserve_relative_priority_and_declared_inputs(self) -> None:
+        with TemporaryDirectory() as temp_directory:
+            root = Path(temp_directory)
+            source = root / "nested" / "source.fidl"
+            source.parent.mkdir()
+            local = source.parent / "service.fidl"
+            rooted = root / "service.fidl"
+            source.write_text('package demo\nimport "service.fidl"\n', encoding="utf-8")
+            for dependency in (local, rooted):
+                dependency.write_text("package demo\n", encoding="utf-8")
+
+            parser = FrancaParser([source], [local, rooted], import_roots=[root])
+            self.assertEqual(parser.parse_files()[source.resolve()].imports[0].file_path, local.resolve())
+            parser = FrancaParser([source], [rooted], import_roots=[root])
+            self.assertEqual(parser.parse_files()[source.resolve()].imports[0].file_path, rooted.resolve())
+            generated_root = root / "generated"
+            generated_root.mkdir()
+            generated = generated_root / "service.fidl"
+            generated.write_text("package generated\n", encoding="utf-8")
+            parser = FrancaParser([source], [rooted, generated], import_roots=[generated_root, root])
+            self.assertEqual(parser.parse_files()[source.resolve()].imports[0].file_path, generated.resolve())
+            parser = FrancaParser([source], [], import_roots=[root])
+            with self.assertRaisesRegex(FileNotFoundError, "service.fidl"):
+                parser.parse_files()
+
     def test_general_deployments_preserve_type_collection_and_interface(self) -> None:
         with TemporaryDirectory() as temp_directory:
             directory = Path(temp_directory)

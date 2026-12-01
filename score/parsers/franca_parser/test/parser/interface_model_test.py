@@ -668,19 +668,32 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory)
             design = path / "service.fidl"
-            deployment = path / "service.cdepl"
+            deployment = path / "nested" / "service.cdepl"
+            deployment.parent.mkdir()
             manifest = path / "inputs.json"
             output = path / "model.pkl"
             design.write_text("package demo\ninterface API { version { major 1 minor 0 } }\n", encoding="utf-8")
             deployment.write_text(
-                'package demo.deployment\nimport "service.fidl"\n'
+                'package demo.deployment\nimport "foo:/path_root/ExampleProject/service.fidl"\n'
                 "specification someip { for interfaces { SomeIpServiceID: Integer; } }\n"
                 "define someip for interface demo.API { SomeIpServiceID = 40 }\n",
                 encoding="utf-8",
             )
-            manifest.write_text(json.dumps({"srcs": [str(deployment)], "deps": [str(design)]}), encoding="utf-8")
+            manifest.write_text(
+                json.dumps({"srcs": [str(deployment)], "deps": [str(design)], "import_roots": [str(path)]}),
+                encoding="utf-8",
+            )
 
-            main(["--file-manifest", str(manifest), "--output", str(output)])
+            main(
+                [
+                    "--file-manifest",
+                    str(manifest),
+                    "--import-uri-prefix",
+                    "foo:/path_root/ExampleProject/",
+                    "--output",
+                    str(output),
+                ]
+            )
             ModelRegistry.deserialize(output.read_bytes())
 
         interfaces = list(ModelRegistry.get_all_service_interfaces().values())
@@ -695,7 +708,10 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             manifest = path / "inputs.json"
             sources = [f"generated/{index:05d}/" + "long_directory/" * 8 + "service.fidl" for index in range(20000)]
             dependencies = ["dependency with spaces.fidl"]
-            manifest.write_text(json.dumps({"srcs": sources, "deps": dependencies}), encoding="utf-8")
+            manifest.write_text(
+                json.dumps({"srcs": sources, "deps": dependencies, "import_roots": ["manifest-root"]}),
+                encoding="utf-8",
+            )
             self.assertGreater(manifest.stat().st_size, 2 * 1024 * 1024)
 
             with (
@@ -708,6 +724,12 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                         "direct.fidl",
                         "--dep",
                         "direct-dependency.fidl",
+                        "--import-root",
+                        "direct-root",
+                        "--import-uri-prefix",
+                        "workspace:/",
+                        "--import-uri-prefix",
+                        "alt_path_root/example_dependency/",
                         "--file-manifest",
                         str(manifest),
                         "--output",
@@ -723,6 +745,8 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 dependency_files=[Path("direct-dependency.fidl"), Path(dependencies[0])],
                 defined=["FEATURE"],
                 need_preprocessor=True,
+                import_roots=[Path("direct-root"), Path("manifest-root")],
+                import_uri_prefixes=["workspace:/", "alt_path_root/example_dependency/"],
             )
 
     def test_runner_rejects_invalid_manifests_and_missing_sources(self) -> None:
