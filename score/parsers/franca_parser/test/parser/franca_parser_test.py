@@ -18,8 +18,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from lark.exceptions import VisitError
+
 import score.parsers.franca_parser as franca_parser
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
+from score.parsers.franca_parser.model.parsed_file import ParsedFile
 from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.transformer.fdepl_transformer import FDEPLTransformer
+from score.parsers.franca_parser.transformer.fidl_transformer import FIDLTransformer
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 
 TEST_DATA_DIRECTORY = Path(__file__).parent / "test_data"
@@ -32,6 +38,80 @@ class FrancaParserTest(unittest.TestCase):
         self.assertIs(franca_parser.FrancaParser, FrancaParser)
         self.assertIs(franca_parser.FrancaFileGraphTransformer, FrancaFileGraphTransformer)
         self.assertEqual(franca_parser.__all__, ["FrancaFileGraphTransformer", "FrancaParser"])
+
+    def test_separated_escaped_keywords_report_keyword_and_file(self) -> None:
+        cases = [
+            (".fidl", "package example interface ^{separator}interface {{}}", "fi_keyword", "interface"),
+            (".fdepl", "package ^{separator}package", "fd_keyword", "package"),
+            (".cdepl", "package ^{separator}package", "fd_keyword", "package"),
+            (
+                ".fdepl",
+                "package example define x for typeCollection Example {{ struct ^{separator}method {{}} }}",
+                "franca_fidl__fi_keyword",
+                "method",
+            ),
+            (
+                ".cdepl",
+                "package example define x for typeCollection Example {{ struct ^{separator}method {{}} }}",
+                "franca_fidl__fi_keyword",
+                "method",
+            ),
+        ]
+        with TemporaryDirectory() as directory:
+            parsers = {
+                suffix: FrancaParser([Path(directory) / f"invalid{suffix}"], [])
+                for suffix in (".fidl", ".fdepl", ".cdepl")
+            }
+            for suffix, template, rule, keyword in cases:
+                for separator in (" ", "\n", "/* comment */"):
+                    with self.subTest(suffix=suffix, rule=rule, separator=separator):
+                        path = Path(directory) / f"invalid{suffix}"
+                        path.write_text(template.format(separator=separator), encoding="utf-8")
+                        with self.assertRaises(VisitError) as raised:
+                            parsers[suffix].parse_files()
+                        error = raised.exception
+                        self.assertEqual(error.rule, rule)
+                        self.assertIsInstance(error.orig_exc, ValueError)
+                        self.assertIn(f"'{keyword}'", str(error.orig_exc))
+                        self.assertIn("immediately follow '^'", str(error.orig_exc))
+                        self.assertIn(str(path.resolve()), " ".join(getattr(error, "__notes__", [])))
+
+                        tree = parsers[suffix]._parser_for(path).parse(path.read_text(encoding="utf-8"))
+                        parsed_file = ParsedFile(path, tree)
+                        if suffix == ".fidl":
+                            transformer = FIDLTransformer({}, parsed_file)
+                        else:
+                            transformer = FDEPLTransformer({}, parsed_file, DeploymentPropertyApplier())
+                        with self.assertRaises(VisitError) as direct_error:
+                            transformer.transform_file()
+                        self.assertEqual(direct_error.exception.rule, rule)
+                        self.assertIn(f"'{keyword}'", str(direct_error.exception.orig_exc))
+
+    def test_separated_keyword_in_dependency_reports_dependency_file(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory) / "root.fidl"
+            dependency = Path(directory) / "dependency.fidl"
+            root.write_text('package example import model "dependency.fidl"', encoding="utf-8")
+            dependency.write_text("package example interface ^ interface {}", encoding="utf-8")
+            with self.assertRaises(VisitError) as raised:
+                FrancaParser([root], [dependency]).parse_files()
+            self.assertIn(str(dependency.resolve()), " ".join(getattr(raised.exception, "__notes__", [])))
+
+    def test_adjacent_escaped_keywords_remain_valid(self) -> None:
+        with TemporaryDirectory() as directory:
+            for suffix in (".fdepl", ".cdepl"):
+                with self.subTest(suffix=suffix):
+                    path = Path(directory) / f"valid{suffix}"
+                    path.write_text(
+                        "package ^package specification ^interface { for interfaces { ^method: String (optional); } }",
+                        encoding="utf-8",
+                    )
+                    graph = FrancaFileGraphTransformer(FrancaParser([path], []).parse_files())
+                    graph.transform_files()
+                    model = graph.transformed_files[path.resolve()]
+                    self.assertEqual(model.namespace.as_str, "package")
+                    self.assertEqual(model.specifications[0].name.as_str, "interface")
+                    self.assertEqual(model.specifications[0].hosts["interfaces"]["method"].name.as_str, "method")
 
     def test_parse_files_given_transitive_imports_expect_each_file_parsed_once(self) -> None:
         parser = FrancaParser(

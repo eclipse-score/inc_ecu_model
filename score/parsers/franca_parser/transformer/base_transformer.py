@@ -44,6 +44,9 @@ class FrancaFileTransformer(Transformer):
 
     @staticmethod
     @v_args(inline=True)
-    def fi_keywords(keyword: object) -> Identifier:
-        """Build an escaped Franca keyword identifier."""
-        return franca_identifier(keyword)
+    def fi_keyword(keyword: object) -> None:
+        """Reject escaped keywords separated from their escape marker."""
+        raise ValueError(f"Escaped keyword '{keyword}' must immediately follow '^' without whitespace or comments")
+
+    fd_keyword = fi_keyword
+    franca_fidl__fi_keyword = fi_keyword

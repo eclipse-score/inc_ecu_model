@@ -73,5 +73,11 @@ py_test(
     name = "franca_parser_test",
     srcs = ["franca_parser_test.py"],
     data = ["//score/parsers/franca_parser/test/parser/test_data:fidl_files"],
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser:deployment_property_applier",
+        "//score/parsers/franca_parser/model",
+        "//score/parsers/franca_parser/transformer",
+        "@pypi//lark",
+    ],
 )

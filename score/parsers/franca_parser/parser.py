@@ -94,6 +94,7 @@ class FrancaParser:
             except VisitError as error:
                 if isinstance(error.orig_exc, FileNotFoundError):
                     raise error.orig_exc from error
+                error.add_note(f"while collecting imports from Franca file: {file_path}")
                 raise
             parsed_file.imports = collector.imported_namespaces
             self._parsed_files[file_path] = parsed_file
