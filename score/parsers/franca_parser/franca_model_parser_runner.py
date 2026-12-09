@@ -32,7 +32,9 @@ def main(arguments: Sequence[str] | None = None) -> None:
     argument_parser.add_argument("--src", action="append", default=[])
     argument_parser.add_argument("--dep", action="append", default=[])
     argument_parser.add_argument("--import-root", action="append", default=[])
-    argument_parser.add_argument("--import-uri-prefix", action="append", default=[])
+    argument_parser.add_argument(
+        "--import-uri-prefix", action="append", default=[], help="URI prefix to strip; must end with '/'."
+    )
     argument_parser.add_argument("--file-manifest", type=Path)
     argument_parser.add_argument("--output", required=True)
     argument_parser.add_argument("--json-output")

@@ -53,7 +53,7 @@ _franca_parse = rule(
     attrs = {
         "defined": attr.string_list(),
         "deps": attr.label_list(allow_files = [".fidl", ".fdepl", ".cdepl"]),
-        "import_uri_prefixes": attr.string_list(),
+        "import_uri_prefixes": attr.string_list(doc = "URI prefixes to strip in order; each must end with '/'."),
         "need_preprocessor": attr.bool(default = False),
         "srcs": attr.label_list(allow_files = [".fidl", ".fdepl", ".cdepl"], mandatory = True),
         "_parser_runner": attr.label(

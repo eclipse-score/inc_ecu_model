@@ -169,6 +169,24 @@ class FrancaParserTest(unittest.TestCase):
                     [source], [], import_roots=[root], import_uri_prefixes=[uri_prefix, alt_prefix]
                 ).parse_files()
 
+    def test_import_uri_prefixes_require_trailing_slash(self) -> None:
+        for prefix in ("", "test", "foo:/path_root/ExampleProject"):
+            with self.subTest(prefix=prefix), self.assertRaisesRegex(ValueError, "Import URI prefix must end with '/'"):
+                FrancaParser([], [], import_uri_prefixes=[prefix])
+
+    def test_import_uri_prefix_does_not_match_partial_path_component(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.fidl"
+            dependency = root / "testable" / "service.fidl"
+            dependency.parent.mkdir()
+            source.write_text('package demo\nimport "testable/service.fidl"\n', encoding="utf-8")
+            dependency.write_text("package demo\n", encoding="utf-8")
+
+            parser = FrancaParser([source], [dependency], import_uri_prefixes=["test/"])
+            parsed_files = parser.parse_files()
+            self.assertEqual(parsed_files[source.resolve()].imports[0].file_path, dependency.resolve())
+
     def test_import_roots_preserve_relative_priority_and_declared_inputs(self) -> None:
         with TemporaryDirectory() as temp_directory:
             root = Path(temp_directory)

@@ -47,12 +47,15 @@ class FrancaParser:
             compilation like `#if defined foo ... #endif` will be activated.
         :param need_preprocessor: Flag indicating whether preprocessing is needed.
         :param import_roots: Additional directories to search for declared imports, in priority order.
-        :param import_uri_prefixes: URI prefixes to strip when present, applied in the supplied order.
+        :param import_uri_prefixes: URI prefixes ending in '/' to strip, applied in the supplied order.
         """
         self._root_files = root_files
         self._allowed_files = {path.resolve() for path in root_files + dependency_files}
         self._import_roots = [root.resolve() for root in import_roots or []]
         self._import_uri_prefixes = list(import_uri_prefixes or [])
+        for prefix in self._import_uri_prefixes:
+            if not prefix.endswith("/"):
+                raise ValueError(f"Import URI prefix must end with '/': {prefix!r}")
         self._parsed_files: dict[Path, ParsedFile] = {}
         self._grammar_directory = Path(__file__).parent / "grammar"
         self._grammar_names = {
