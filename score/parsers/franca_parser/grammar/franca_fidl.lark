@@ -31,7 +31,7 @@ f_valid_id:             _valid_id{fi_keyword}
 f_imported_fqn:         _imported_fqn{fi_fqn}
 fi_fqn:                 _fully_qualified_name{f_valid_id}
 
-fi_keyword: \
+!fi_keyword: \
       "array" |  "attribute"
     | "broadcast" | "Bytebuffer"
     | "call"

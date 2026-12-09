@@ -15,6 +15,7 @@
 
 import json
 import unittest
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -662,6 +663,107 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             applier.service_Interface_map[("demo.API", NetworkKind.SOMEIP)].interface_deployment_properties,
             {"SomeIpServiceID": 40, "FirstMarker": 1},
         )
+
+    def test_runner_reads_manifest_sources_and_dependencies(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            design = path / "service.fidl"
+            deployment = path / "nested" / "service.cdepl"
+            deployment.parent.mkdir()
+            manifest = path / "inputs.json"
+            output = path / "model.pkl"
+            design.write_text("package demo\ninterface API { version { major 1 minor 0 } }\n", encoding="utf-8")
+            deployment.write_text(
+                'package demo.deployment\nimport "foo:/path_root/ExampleProject/service.fidl"\n'
+                "specification someip { for interfaces { SomeIpServiceID: Integer; } }\n"
+                "define someip for interface demo.API { SomeIpServiceID = 40 }\n",
+                encoding="utf-8",
+            )
+            manifest.write_text(
+                json.dumps({"srcs": [str(deployment)], "deps": [str(design)], "import_roots": [str(path)]}),
+                encoding="utf-8",
+            )
+
+            main(
+                [
+                    "--file-manifest",
+                    str(manifest),
+                    "--import-uri-prefix",
+                    "foo:/path_root/ExampleProject/",
+                    "--output",
+                    str(output),
+                ]
+            )
+            ModelRegistry.deserialize(output.read_bytes())
+
+        interfaces = list(ModelRegistry.get_all_service_interfaces().values())
+        self.assertEqual(len(interfaces), 1)
+        self.assertEqual(interfaces[0].design_element.fully_qualified_name, "demo.API")
+        self.assertEqual(interfaces[0].deployment_binding.network, NetworkKind.SOMEIP)
+        self.assertEqual(interfaces[0].service_id, 40)
+
+    def test_runner_combines_large_manifest_with_command_line_inputs(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            manifest = path / "inputs.json"
+            sources = [f"generated/{index:05d}/" + "long_directory/" * 8 + "service.fidl" for index in range(20000)]
+            dependencies = ["dependency with spaces.fidl"]
+            manifest.write_text(
+                json.dumps({"srcs": sources, "deps": dependencies, "import_roots": ["manifest-root"]}),
+                encoding="utf-8",
+            )
+            self.assertGreater(manifest.stat().st_size, 2 * 1024 * 1024)
+
+            with (
+                patch("score.parsers.franca_parser.franca_model_parser_runner.FrancaParser") as parser_class,
+                patch("score.parsers.franca_parser.franca_model_parser_runner.FrancaFileGraphTransformer"),
+            ):
+                main(
+                    [
+                        "--src",
+                        "direct.fidl",
+                        "--dep",
+                        "direct-dependency.fidl",
+                        "--import-root",
+                        "direct-root",
+                        "--import-uri-prefix",
+                        "workspace:/",
+                        "--import-uri-prefix",
+                        "alt_path_root/example_dependency/",
+                        "--file-manifest",
+                        str(manifest),
+                        "--output",
+                        str(path / "model.pkl"),
+                        "--defined",
+                        "FEATURE",
+                        "--need-preprocessor",
+                    ]
+                )
+
+            parser_class.assert_called_once_with(
+                root_files=[Path("direct.fidl")] + [Path(source) for source in sources],
+                dependency_files=[Path("direct-dependency.fidl"), Path(dependencies[0])],
+                defined=["FEATURE"],
+                need_preprocessor=True,
+                import_roots=[Path("direct-root"), Path("manifest-root")],
+                import_uri_prefixes=["workspace:/", "alt_path_root/example_dependency/"],
+            )
+
+    def test_runner_rejects_invalid_manifests_and_missing_sources(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            manifest = path / "inputs.json"
+            for content, message in (
+                ("not json", "cannot read file manifest"),
+                ("[]", "must be a JSON object"),
+                ('{"srcs": [1]}', "must be a list of non-empty paths"),
+                ('{"srcs": []}', "at least one source is required"),
+            ):
+                with self.subTest(content=content), patch("sys.stderr", new_callable=StringIO) as error_output:
+                    manifest.write_text(content, encoding="utf-8")
+                    with self.assertRaises(SystemExit):
+                        main(["--file-manifest", str(manifest), "--output", str(path / "model.pkl")])
+                    self.assertIn(message, error_output.getvalue())
 
     def test_runner_ignores_interface_deployments_without_supported_binding(self) -> None:
         with TemporaryDirectory() as directory:

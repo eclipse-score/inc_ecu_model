@@ -24,7 +24,7 @@ fd_imported_fqn:        _imported_fqn{fd_fqn}
 fd_fqn:                 _fully_qualified_name{fd_valid_id}
 fd_valid_id:            _valid_id{fd_keyword}
 
-fd_keyword: \
+!fd_keyword: \
       "address" | "adapter" | "aep_group" | "array" | "argument" | "attribute"
     | "broadcast" | "bus" | "Bytebuffer"
     | "channel" | "channel_list" | "channel_membership" | "component" | "conditional" | "cluster"

@@ -654,9 +654,3 @@ class FDEPLTransformer(FrancaFileTransformer):
     def fd_fqn(names: list[Identifier]) -> QualifiedName:
         """Build an FDEPL fully qualified name."""
         return QualifiedName(tuple(names))
-
-    @staticmethod
-    @v_args(inline=True)
-    def fd_keywords(keyword: object) -> Identifier:
-        """Build an escaped FDEPL keyword identifier."""
-        return franca_identifier(keyword)

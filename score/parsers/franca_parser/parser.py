@@ -35,6 +35,8 @@ class FrancaParser:
         dependency_files: list[Path],
         defined: list[str] | None = None,
         need_preprocessor: bool = False,
+        import_roots: list[Path] | None = None,
+        import_uri_prefixes: list[str] | None = None,
     ) -> None:
         """
         Initialize the FrancaParser with root files, dependency files, and optional preprocessor settings.
@@ -44,9 +46,16 @@ class FrancaParser:
         :param defined: List of preprocessor definitions. For example, if "foo" is in this list, any conditional
             compilation like `#if defined foo ... #endif` will be activated.
         :param need_preprocessor: Flag indicating whether preprocessing is needed.
+        :param import_roots: Additional directories to search for declared imports, in priority order.
+        :param import_uri_prefixes: URI prefixes ending in '/' to strip; the first matching prefix is used.
         """
         self._root_files = root_files
         self._allowed_files = {path.resolve() for path in root_files + dependency_files}
+        self._import_roots = [root.resolve() for root in import_roots or []]
+        self._import_uri_prefixes = list(import_uri_prefixes or [])
+        for prefix in self._import_uri_prefixes:
+            if not prefix.endswith("/"):
+                raise ValueError(f"Import URI prefix must end with '/': {prefix!r}")
         self._parsed_files: dict[Path, ParsedFile] = {}
         self._grammar_directory = Path(__file__).parent / "grammar"
         self._grammar_names = {
@@ -88,6 +97,7 @@ class FrancaParser:
             except VisitError as error:
                 if isinstance(error.orig_exc, FileNotFoundError):
                     raise error.orig_exc from error
+                error.add_note(f"while collecting imports from Franca file: {file_path}")
                 raise
             parsed_file.imports = collector.imported_namespaces
             self._parsed_files[file_path] = parsed_file
@@ -110,9 +120,15 @@ class FrancaParser:
 
     def _resolve_import_path(self, importing_file: Path, import_uri: str) -> Path:
         """Resolve an imported Franca file if it was declared as a source or dependency."""
-        candidate = (importing_file.parent / import_uri).resolve()
-        if candidate in self._allowed_files:
-            return candidate
+        normalized_uri = import_uri
+        for prefix in self._import_uri_prefixes:
+            if normalized_uri.startswith(prefix):
+                normalized_uri = normalized_uri[len(prefix) :]
+                break
+        for root in [importing_file.parent, *self._import_roots]:
+            candidate = (root / normalized_uri).resolve()
+            if candidate in self._allowed_files:
+                return candidate
         raise FileNotFoundError(f"Could not resolve declared Franca import '{import_uri}' in '{importing_file}'")
 
     @staticmethod
