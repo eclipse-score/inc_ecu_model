@@ -147,6 +147,7 @@ class FrancaParserTest(unittest.TestCase):
             dependency.write_text("package demo\ninterface API { version { major 1 minor 0 } }\n", encoding="utf-8")
             uri_prefix = "foo:/path_root/ExampleProject/"
             alt_prefix = "alt_path_root/example_dependency/"
+            prefixes = [uri_prefix + alt_prefix, uri_prefix]
             for prefix in ("", alt_prefix):
                 with self.subTest(prefix=prefix):
                     source.write_text(
@@ -157,7 +158,7 @@ class FrancaParserTest(unittest.TestCase):
                         [source],
                         [dependency],
                         import_roots=[root],
-                        import_uri_prefixes=[uri_prefix, alt_prefix],
+                        import_uri_prefixes=prefixes,
                     )
                     parsed_files = parser.parse_files()
                     self.assertEqual(parsed_files[source.resolve()].imports[0].file_path, dependency.resolve())
@@ -165,9 +166,28 @@ class FrancaParserTest(unittest.TestCase):
             with self.assertRaisesRegex(FileNotFoundError, "Could not resolve declared Franca import"):
                 FrancaParser([source], [dependency], import_roots=[root]).parse_files()
             with self.assertRaisesRegex(FileNotFoundError, "Could not resolve declared Franca import"):
-                FrancaParser(
-                    [source], [], import_roots=[root], import_uri_prefixes=[uri_prefix, alt_prefix]
-                ).parse_files()
+                FrancaParser([source], [], import_roots=[root], import_uri_prefixes=prefixes).parse_files()
+
+    def test_import_uri_prefixes_stop_at_first_match(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.fidl"
+            dependency = root / "common" / "service.fidl"
+            incorrect_dependency = root / "service.fidl"
+            dependency.parent.mkdir()
+            source.write_text('package demo\nimport "pkg/common/service.fidl"\n', encoding="utf-8")
+            for path in (dependency, incorrect_dependency):
+                path.write_text("package demo\n", encoding="utf-8")
+
+            for prefixes, expected in (
+                (["pkg/", "common/"], dependency),
+                (["pkg/", "pkg/common/"], dependency),
+                (["pkg/common/", "pkg/"], incorrect_dependency),
+            ):
+                with self.subTest(prefixes=prefixes):
+                    parser = FrancaParser([source], [dependency, incorrect_dependency], import_uri_prefixes=prefixes)
+                    parsed_files = parser.parse_files()
+                    self.assertEqual(parsed_files[source.resolve()].imports[0].file_path, expected.resolve())
 
     def test_import_uri_prefixes_require_trailing_slash(self) -> None:
         for prefix in ("", "test", "foo:/path_root/ExampleProject"):
