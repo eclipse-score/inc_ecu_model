@@ -92,32 +92,32 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
         target_name = Identifier("WrongTarget")
         cases = [
             (
-                TypedefDeployment(deployed_type=target_name),
+                TypedefDeployment(target=target_name),
                 EnumDataType(name=target_name, source_kind=DataTypeSource.FRANCA),
                 DataTypeKind.TYPEDEF,
             ),
             (
-                ArrayDeployment(deployed_type=target_name),
+                ArrayDeployment(target=target_name),
                 EnumDataType(name=target_name, source_kind=DataTypeSource.FRANCA),
                 DataTypeKind.ARRAY,
             ),
             (
-                EnumerationDeployment(deployed_type=target_name),
+                EnumerationDeployment(target=target_name),
                 StructDataType(name=target_name, source_kind=DataTypeSource.FRANCA),
                 DataTypeKind.ENUM,
             ),
             (
-                StructDeployment(deployed_type=target_name),
+                StructDeployment(target=target_name),
                 EnumDataType(name=target_name, source_kind=DataTypeSource.FRANCA),
                 DataTypeKind.STRUCT,
             ),
             (
-                UnionDeployment(deployed_type=target_name),
+                UnionDeployment(target=target_name),
                 EnumDataType(name=target_name, source_kind=DataTypeSource.FRANCA),
                 DataTypeKind.UNION,
             ),
             (
-                MapDeployment(deployed_type=target_name),
+                MapDeployment(target=target_name),
                 EnumDataType(name=target_name, source_kind=DataTypeSource.FRANCA),
                 DataTypeKind.MAP,
             ),
@@ -177,43 +177,43 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
 
         struct_deployment = deployment.deployment_elements[0]
         self.assertIsInstance(struct_deployment, StructDeployment)
-        self.assertIsInstance(struct_deployment.deployed_type, StructDataType)
-        self.assertEqual(struct_deployment.deployed_type.name.as_str, "OCRText")
+        self.assertIsInstance(struct_deployment.target, StructDataType)
+        self.assertEqual(struct_deployment.target.name.as_str, "OCRText")
         self.assertEqual(
             [(parameter.name.as_str, parameter.value) for parameter in struct_deployment.parameter_set],
             [("SomeIpStructLength", 42)],
         )
-        self.assertEqual(struct_deployment.fields[0].deployed_type.name.as_str, "Character")
+        self.assertEqual(struct_deployment.fields[0].target.name.as_str, "Character")
         self.assertEqual(struct_deployment.fields[0].parameter_set[0].name.as_str, "ScoreProperty481")
         self.assertEqual(struct_deployment.fields[0].parameter_set[0].value, 42)
         self.assertNotIn(
             "SomeIpStructLength",
-            struct_deployment.deployed_type.deployment_properties,
+            struct_deployment.target.deployment_properties,
         )
 
         union_deployment = deployment.deployment_elements[1]
         self.assertIsInstance(union_deployment, UnionDeployment)
-        self.assertIsInstance(union_deployment.deployed_type, UnionDataType)
-        self.assertEqual(union_deployment.deployed_type.name.as_str, "Payload")
+        self.assertIsInstance(union_deployment.target, UnionDataType)
+        self.assertEqual(union_deployment.target.name.as_str, "Payload")
         self.assertEqual(
             [(parameter.name.as_str, parameter.value) for parameter in union_deployment.parameter_set],
             [("SomeIpUnionLength", 42)],
         )
-        self.assertEqual(union_deployment.fields[0].deployed_type.name.as_str, "text")
+        self.assertEqual(union_deployment.fields[0].target.name.as_str, "text")
         self.assertEqual(union_deployment.fields[0].parameter_set[0].name.as_str, "ScoreProperty481")
         self.assertEqual(union_deployment.fields[0].parameter_set[0].value, 42)
 
         typedef_deployment = deployment.deployment_elements[2]
         self.assertIsInstance(typedef_deployment, TypedefDeployment)
-        self.assertIsInstance(typedef_deployment.deployed_type, TypedefDataType)
-        self.assertEqual(typedef_deployment.deployed_type.name.as_str, "DisplayText")
+        self.assertIsInstance(typedef_deployment.target, TypedefDataType)
+        self.assertEqual(typedef_deployment.target.name.as_str, "DisplayText")
         self.assertEqual(typedef_deployment.parameter_set[0].name.as_str, "ScoreProperty481")
         self.assertEqual(typedef_deployment.parameter_set[0].value, 42)
 
         array_deployment = deployment.deployment_elements[3]
         self.assertIsInstance(array_deployment, ArrayDeployment)
-        self.assertIsInstance(array_deployment.deployed_type, ArrayDataType)
-        self.assertEqual(array_deployment.deployed_type.name.as_str, "byteArray")
+        self.assertIsInstance(array_deployment.target, ArrayDataType)
+        self.assertEqual(array_deployment.target.name.as_str, "byteArray")
         self.assertEqual(
             [(parameter.name.as_str, parameter.value) for parameter in array_deployment.parameter_set],
             [("ScoreProperty247", 42), ("ScoreProperty246", 42)],
@@ -221,23 +221,23 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
 
         enumeration_deployment = deployment.deployment_elements[4]
         self.assertIsInstance(enumeration_deployment, EnumerationDeployment)
-        self.assertIsInstance(enumeration_deployment.deployed_type, EnumDataType)
-        self.assertEqual(enumeration_deployment.deployed_type.name.as_str, "SeverityEnum")
+        self.assertIsInstance(enumeration_deployment.target, EnumDataType)
+        self.assertEqual(enumeration_deployment.target.name.as_str, "SeverityEnum")
         self.assertEqual(enumeration_deployment.parameter_set[0].name.as_str, "ScoreProperty069")
         self.assertEqual(enumeration_deployment.parameter_set[0].value.as_str, "ScoreValue238")
         enum_value_deployment = enumeration_deployment.enumerators[0]
         self.assertIsInstance(enum_value_deployment, EnumValueDeployment)
-        self.assertIsInstance(enum_value_deployment.deployed_type, EnumValue)
-        self.assertEqual(enum_value_deployment.deployed_type.name.as_str, "Info")
+        self.assertIsInstance(enum_value_deployment.target, EnumValue)
+        self.assertEqual(enum_value_deployment.target.name.as_str, "Info")
         self.assertEqual(enum_value_deployment.parameter_set[0].name.as_str, "ScoreProperty074")
         self.assertEqual(enum_value_deployment.parameter_set[0].value.as_str, "ScoreValue102")
 
         map_deployment = deployment.deployment_elements[5]
         self.assertIsInstance(map_deployment, MapDeployment)
-        self.assertIsInstance(map_deployment.deployed_type, MapDataType)
-        self.assertEqual(map_deployment.deployed_type.name.as_str, "MetaInfoType")
-        self.assertIsInstance(map_deployment.deployed_type.key_type, TypedefDataType)
-        self.assertEqual(map_deployment.deployed_type.key_type.name.as_str, "DisplayText")
+        self.assertIsInstance(map_deployment.target, MapDataType)
+        self.assertEqual(map_deployment.target.name.as_str, "MetaInfoType")
+        self.assertIsInstance(map_deployment.target.key_type, TypedefDataType)
+        self.assertEqual(map_deployment.target.key_type.name.as_str, "DisplayText")
         self.assertEqual(
             [(parameter.name.as_str, parameter.value.as_str) for parameter in map_deployment.key],
             [("MapKeyParam", "MapKeyValue")],

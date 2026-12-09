@@ -125,6 +125,12 @@ class ServiceInterface(RegisteredModelElement):
     attribute_deployment_properties: dict[Identifier, dict[str, object]] = Field(default_factory=dict)
     method_deployment_properties: dict[SelectableIdentifier, dict[str, object]] = Field(default_factory=dict)
 
+    _ARGUMENT_PARAM_SET_KEYS: ClassVar[dict[str, str]] = {
+        "inputs": "inputs#arguments",
+        "outputs": "outputs#arguments",
+    }
+    _EVENT_GROUP_REF_PREFIX: ClassVar[str] = "event_groups#"
+
     @model_validator(mode="before")
     @classmethod
     def _coerce_namespace(cls, data: object) -> object:
@@ -172,3 +178,72 @@ class ServiceInterface(RegisteredModelElement):
             if any(name not in keys for name in names):
                 raise ValueError(f"interface {kind} members must be covered by deployment properties")
         return self
+
+    @staticmethod
+    def _own_param_set(member_properties: dict[str, object]) -> dict[str, object]:
+        """Return member-level properties without argument or event-group data."""
+        return {
+            name: value
+            for name, value in member_properties.items()
+            if name not in ServiceInterface._ARGUMENT_PARAM_SET_KEYS.values()
+            and not name.startswith(ServiceInterface._EVENT_GROUP_REF_PREFIX)
+        }
+
+    @staticmethod
+    def _argument_param_sets(member_properties: dict[str, object], key: str) -> dict[str, dict[str, object]]:
+        """Return parameter properties for one method/broadcast direction."""
+        value = member_properties.get(key, {})
+        if not isinstance(value, dict):
+            return {}
+        return {
+            name: properties.copy()
+            for name, properties in value.items()
+            if isinstance(name, str) and isinstance(properties, dict)
+        }
+
+    @classmethod
+    def _event_group_refs(cls, member_properties: dict[str, object]) -> dict[str, list[str]]:
+        """Return event-group names grouped by specification."""
+        return {
+            key.removeprefix(cls._EVENT_GROUP_REF_PREFIX): list(value)
+            for key, value in member_properties.items()
+            if key.startswith(cls._EVENT_GROUP_REF_PREFIX) and isinstance(value, dict)
+        }
+
+    def get_method_param_set(self, name: SelectableIdentifier) -> dict[str, object]:
+        """Return deployment properties declared on a method, excluding its arguments."""
+        return self._own_param_set(self.method_deployment_properties[name])
+
+    def get_method_in_param_set(self, name: SelectableIdentifier) -> dict[str, dict[str, object]]:
+        """Return input-argument deployment properties keyed by argument name."""
+        return self._argument_param_sets(
+            self.method_deployment_properties[name], self._ARGUMENT_PARAM_SET_KEYS["inputs"]
+        )
+
+    def get_method_out_param_set(self, name: SelectableIdentifier) -> dict[str, dict[str, object]]:
+        """Return output-argument deployment properties keyed by argument name."""
+        return self._argument_param_sets(
+            self.method_deployment_properties[name], self._ARGUMENT_PARAM_SET_KEYS["outputs"]
+        )
+
+    def get_broadcast_param_set(self, name: SelectableIdentifier) -> dict[str, object]:
+        """Return deployment properties declared on a broadcast, excluding its outputs."""
+        return self._own_param_set(self.broadcast_deployment_properties[name])
+
+    def get_broadcast_out_param_set(self, name: SelectableIdentifier) -> dict[str, dict[str, object]]:
+        """Return output-argument deployment properties keyed by argument name."""
+        return self._argument_param_sets(
+            self.broadcast_deployment_properties[name], self._ARGUMENT_PARAM_SET_KEYS["outputs"]
+        )
+
+    def get_attribute_param_set(self, name: Identifier) -> dict[str, object]:
+        """Return deployment properties declared on an attribute, excluding event-group data."""
+        return self._own_param_set(self.attribute_deployment_properties[name])
+
+    def get_broadcast_event_group_refs(self, name: SelectableIdentifier) -> dict[str, list[str]]:
+        """Return broadcast event-group references grouped by specification."""
+        return self._event_group_refs(self.broadcast_deployment_properties[name])
+
+    def get_attribute_event_group_refs(self, name: Identifier) -> dict[str, list[str]]:
+        """Return attribute event-group references grouped by specification."""
+        return self._event_group_refs(self.attribute_deployment_properties[name])

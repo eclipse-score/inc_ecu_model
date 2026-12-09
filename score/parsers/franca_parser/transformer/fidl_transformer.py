@@ -111,17 +111,9 @@ class FIDLTransformer(FrancaFileTransformer):
 
     @classmethod
     def _apply_declaration_metadata(cls, file_model: FIDLFileModel) -> None:
-        """
-        * Update the `namespace` field of each interface within the `file_model` parameter.
-        * Update the `namespace` and `source_uri` fields of each datatype within every `typeCollection` and `interface`
-          blocks of the `file_model` parameter.
-        """
-        # 1. Update the `namespace` field of each interface
-        for interface in file_model.interfaces:
-            interface.namespace = file_model.namespace
-
-        # 2. Update the `namespace` and `source_uri` fields of each datatype within type collections and interfaces.
+        """Set package namespaces on scopes and qualified namespaces and source URIs on their datatypes."""
         for type_def_scope in [*file_model.type_collections, *file_model.interfaces]:
+            type_def_scope.namespace = file_model.namespace
             namespace = cls._declaration_namespace(file_model.namespace, type_def_scope)
             for datatype in type_def_scope.datatypes:
                 datatype.namespace = namespace

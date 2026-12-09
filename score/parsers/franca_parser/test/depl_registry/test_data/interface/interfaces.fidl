@@ -1,0 +1,13 @@
+package demo
+
+typeCollection Types {
+    struct Payload {}
+}
+
+interface API {
+    version { major 1 minor 0 }
+    struct Payload { UInt32 counter }
+    attribute UInt8 status
+    attribute UInt8 readonlyStatus readonly
+    attribute UInt8 unreadableStatus noRead
+}

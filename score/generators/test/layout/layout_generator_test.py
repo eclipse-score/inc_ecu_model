@@ -236,11 +236,19 @@ class LayoutGeneratorTest(unittest.TestCase):
                 DataTypeField(
                     name=Identifier("text"),
                     data_type=PrimitiveDataType.STRING,
-                    deployment_properties={"SomeIpStringEncoding": "utf16be", "SomeIpStringLengthWidth": 2},
                 )
             ],
         )
-        service = self._service(method, event, properties={"call": {"SomeIpMethodEndianess": "le"}})
+        service = self._service(
+            method,
+            event,
+            properties={
+                "call": {"SomeIpMethodEndianess": "le"},
+                "event": {
+                    "outputs#arguments": {"text": {"SomeIpStringEncoding": "utf16be", "SomeIpStringLengthWidth": 2}}
+                },
+            },
+        )
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             self._set_services(service)

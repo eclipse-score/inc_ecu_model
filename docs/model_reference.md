@@ -537,6 +537,54 @@ Concrete deployment of an InterfaceDefinition.
 | `_coerce_namespace` | model, before | _the whole model_ | Allow for specifying the namespace as a simple dot-separated string instead of a QualifiedName object during construction. |
 | `_validate_member_deployment_properties` | model, after | _the whole model_ | Validate that all member-specific deployment data references declared members in the interface design element and all declared members are covered by deployment data. |
 
+#### `get_method_param_set(self, name: 'SelectableIdentifier') -> 'dict[str, object]'`
+
+_method_
+
+Return deployment properties declared on a method, excluding its arguments.
+
+#### `get_method_in_param_set(self, name: 'SelectableIdentifier') -> 'dict[str, dict[str, object]]'`
+
+_method_
+
+Return input-argument deployment properties keyed by argument name.
+
+#### `get_method_out_param_set(self, name: 'SelectableIdentifier') -> 'dict[str, dict[str, object]]'`
+
+_method_
+
+Return output-argument deployment properties keyed by argument name.
+
+#### `get_broadcast_param_set(self, name: 'SelectableIdentifier') -> 'dict[str, object]'`
+
+_method_
+
+Return deployment properties declared on a broadcast, excluding its outputs.
+
+#### `get_broadcast_out_param_set(self, name: 'SelectableIdentifier') -> 'dict[str, dict[str, object]]'`
+
+_method_
+
+Return output-argument deployment properties keyed by argument name.
+
+#### `get_attribute_param_set(self, name: 'Identifier') -> 'dict[str, object]'`
+
+_method_
+
+Return deployment properties declared on an attribute, excluding event-group data.
+
+#### `get_broadcast_event_group_refs(self, name: 'SelectableIdentifier') -> 'dict[str, list[str]]'`
+
+_method_
+
+Return broadcast event-group references grouped by specification.
+
+#### `get_attribute_event_group_refs(self, name: 'Identifier') -> 'dict[str, list[str]]'`
+
+_method_
+
+Return attribute event-group references grouped by specification.
+
 ## `score.ecu_model.communication.service_port`
 
 ### `ProvidedServicePort`

@@ -17,9 +17,7 @@ from lark import v_args
 
 from score.ecu_model.common.version import Version
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName, SelectableIdentifier
-from score.parsers.franca_parser.deployment_property_applier import (
-    DeploymentPropertyApplier,
-)
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.fdepl.definition import (
     DeploymentParameter,
 )
@@ -98,7 +96,7 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     @v_args(inline=True)
     def fd_model(self, package: QualifiedName, *elements: object) -> FDEPLFileModel:
-        """Collect specifications declared by an FDEPL file."""
+        """Resolve the complete file before registering deployments in legacy root order."""
         specifications: list[DeploymentSpecification] = []
         type_collection_deployments: list[TypeCollectionDeployment] = []
         interface_deployments: list[InterfaceDeployment] = []
@@ -128,16 +126,19 @@ class FDEPLTransformer(FrancaFileTransformer):
                 file_model,
             )
             self._resolver.resolve_datatype_deployments(deployment, file_model)
-            self._pending_use_definitions.extend(self._resolver.resolve_use_definitions(deployment, file_model))
-            self._deployment_property_applier.apply_type_collection_deployment(deployment)
+            if deployment.use_definitions:
+                self._pending_use_definitions.extend(self._resolver.resolve_use_definitions(deployment, file_model))
         for deployment in file_model.interface_deployments:
             deployment.specification = self._resolver.resolve_base_specification(
                 deployment.specification,
                 file_model,
             )
             self._resolver.resolve_interface_deployment_elements(deployment, file_model)
-            self._pending_use_definitions.extend(self._resolver.resolve_use_definitions(deployment, file_model))
-            self._deployment_property_applier.apply_interface_deployment(deployment)
+            if deployment.use_definitions:
+                self._pending_use_definitions.extend(self._resolver.resolve_use_definitions(deployment, file_model))
+        # A use may reference a later local declaration, so resolve all targets first.
+        for deployment in (*file_model.type_collection_deployments, *file_model.interface_deployments):
+            self._deployment_property_applier.apply(deployment)
         return file_model
 
     @property
@@ -329,7 +330,7 @@ class FDEPLTransformer(FrancaFileTransformer):
             (element[1] for element in elements if isinstance(element, tuple) and element[0] == "parameter_set"),
             [],
         )
-        return ArgumentDeployment(deployed_type=name, parameter_set=parameters)
+        return ArgumentDeployment(target=name, parameter_set=parameters)
 
     @staticmethod
     @v_args(inline=True)
@@ -354,14 +355,14 @@ class FDEPLTransformer(FrancaFileTransformer):
     def fd_method(annotation: object, name: SelectableIdentifier, *elements: object) -> MethodDeployment:
         """Build an unresolved method deployment and its argument deployments."""
         # Note: parameter "annotation" is preserved for future use.
-        deployment = MethodDeployment(deployed_type=name)
+        deployment = MethodDeployment(target=name)
         for element in elements:
             if isinstance(element, tuple) and element[0] == "parameter_set":
                 deployment.parameter_set = element[1]
             elif isinstance(element, tuple) and element[0] == "inputs":
-                deployment.inputs = {argument.deployed_type: argument for argument in element[1]}
+                deployment.inputs = {argument.target: argument for argument in element[1]}
             elif isinstance(element, tuple) and element[0] == "outputs":
-                deployment.outputs = {argument.deployed_type: argument for argument in element[1]}
+                deployment.outputs = {argument.target: argument for argument in element[1]}
         return deployment
 
     @staticmethod
@@ -393,7 +394,7 @@ class FDEPLTransformer(FrancaFileTransformer):
     def fd_attribute(annotation: object, name: Identifier, *elements: object) -> AttributeDeployment:
         """Build an unresolved attribute deployment."""
         # Note: parameter "annotation" is preserved for future use.
-        deployment = AttributeDeployment(deployed_type=name)
+        deployment = AttributeDeployment(target=name)
         for element in elements:
             if isinstance(element, EventGroupReference):
                 deployment.event_groups = element
@@ -406,14 +407,14 @@ class FDEPLTransformer(FrancaFileTransformer):
     def fd_broadcast(annotation: object, name: SelectableIdentifier, *elements: object) -> BroadcastDeployment:
         """Build an unresolved broadcast deployment."""
         # Note: parameter "annotation" is preserved for future use.
-        deployment = BroadcastDeployment(deployed_type=name)
+        deployment = BroadcastDeployment(target=name)
         for element in elements:
             if isinstance(element, EventGroupReference):
                 deployment.event_groups = element
             elif isinstance(element, tuple) and element[0] == "parameter_set":
                 deployment.parameter_set = element[1]
             elif isinstance(element, tuple) and element[0] == "outputs":
-                deployment.outputs = {argument.deployed_type: argument for argument in element[1]}
+                deployment.outputs = {argument.target: argument for argument in element[1]}
         return deployment
 
     @staticmethod
@@ -518,7 +519,7 @@ class FDEPLTransformer(FrancaFileTransformer):
     @v_args(inline=True)
     def fd_struct(name: Identifier, *elements: object) -> StructDeployment:
         """Create an unresolved struct deployment and its field deployments."""
-        deployment = StructDeployment(deployed_type=name)
+        deployment = StructDeployment(target=name)
         for element in elements:
             if isinstance(element, DeploymentParameter):
                 deployment.parameter_set.append(element)
@@ -530,7 +531,7 @@ class FDEPLTransformer(FrancaFileTransformer):
     @v_args(inline=True)
     def fd_union(name: Identifier, *elements: object) -> UnionDeployment:
         """Create an unresolved union deployment and its field deployments."""
-        deployment = UnionDeployment(deployed_type=name)
+        deployment = UnionDeployment(target=name)
         for element in elements:
             if isinstance(element, DeploymentParameter):
                 deployment.parameter_set.append(element)
@@ -546,7 +547,7 @@ class FDEPLTransformer(FrancaFileTransformer):
     ) -> TypedefDeployment:
         """Create an unresolved typedef deployment."""
         return TypedefDeployment(
-            deployed_type=name,
+            target=name,
             parameter_set=FDEPLTransformer._parameter_set_from(elements),
         )
 
@@ -555,14 +556,14 @@ class FDEPLTransformer(FrancaFileTransformer):
     def fd_field(name: Identifier, *elements: object) -> FieldDeployment:
         """Create an unresolved struct field deployment."""
         parameters = FDEPLTransformer._parameter_set_from(elements)
-        return FieldDeployment(deployed_type=name, parameter_set=parameters)
+        return FieldDeployment(target=name, parameter_set=parameters)
 
     @staticmethod
     @v_args(inline=True)
     def fd_array(name: Identifier, *elements: object) -> ArrayDeployment:
         """Create an unresolved array deployment."""
         parameters = FDEPLTransformer._parameter_set_from(elements)
-        return ArrayDeployment(deployed_type=name, parameter_set=parameters)
+        return ArrayDeployment(target=name, parameter_set=parameters)
 
     @staticmethod
     @v_args(inline=True)
@@ -571,7 +572,7 @@ class FDEPLTransformer(FrancaFileTransformer):
         *elements: object,
     ) -> EnumerationDeployment:
         """Create an unresolved enumeration deployment."""
-        deployment = EnumerationDeployment(deployed_type=name)
+        deployment = EnumerationDeployment(target=name)
         for element in elements:
             if isinstance(element, DeploymentParameter):
                 deployment.parameter_set.append(element)
@@ -593,7 +594,7 @@ class FDEPLTransformer(FrancaFileTransformer):
     ) -> EnumValueDeployment:
         """Create an unresolved deployment for one enumeration value."""
         return EnumValueDeployment(
-            deployed_type=name,
+            target=name,
             parameter_set=FDEPLTransformer._parameter_set_from(elements),
         )
 
@@ -601,7 +602,7 @@ class FDEPLTransformer(FrancaFileTransformer):
     @v_args(inline=True)
     def fd_map(name: Identifier, *elements: object) -> MapDeployment:
         """Create an unresolved map deployment with key and value properties."""
-        deployment = MapDeployment(deployed_type=name)
+        deployment = MapDeployment(target=name)
         for element in elements:
             if isinstance(element, tuple) and element[0] == "parameter_set":
                 deployment.parameter_set = element[1]

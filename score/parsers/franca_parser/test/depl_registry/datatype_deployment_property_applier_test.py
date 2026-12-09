@@ -28,6 +28,7 @@ from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.data_types.typedef import TypedefDataType
 from score.ecu_model.data_types.union import UnionDataType
 from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
+from score.parsers.franca_parser.ecu_model_builder import EcuModelBuilder
 from score.parsers.franca_parser.model.fdepl.definition import DeploymentParameter
 from score.parsers.franca_parser.model.fdepl.fdepl_file import FDEPLFileModel
 from score.parsers.franca_parser.model.fdepl.interface_deployment import InterfaceDeployment
@@ -36,13 +37,12 @@ from score.parsers.franca_parser.model.fdepl.specification import (
     DeploymentPropertyTypeReference,
     DeploymentSpecification,
     ParameterDeclaration,
+    ParameterLiability,
+    PropertyFlag,
 )
 from score.parsers.franca_parser.model.fdepl.type_collection_deployment import (
     EnumerationDeployment,
-    FieldDeployment,
     MapDeployment,
-    StructDeployment,
-    TypeCollectionDeployment,
     TypedefDeployment,
 )
 from score.parsers.franca_parser.model.fidl.type_collection import TypeCollection
@@ -65,13 +65,13 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
             name=property_name,
             type_reference=DeploymentPropertyTypeReference(DeploymentPropertyType.INTEGER),
         )
-        someip = DeploymentSpecification(
-            name=QualifiedName((Identifier("someip"),)),
-            hosts={"interfaces": {property_name.as_str: declaration}},
-        )
         architecture = DeploymentSpecification(
             name=QualifiedName((Identifier("architecture"),)),
-            base_specifications=[someip],
+            hosts={"interfaces": {property_name.as_str: declaration}},
+        )
+        someip = DeploymentSpecification(
+            name=QualifiedName((Identifier("someip"),)),
+            base_specifications=[architecture],
         )
         target = InterfaceDefinition(
             name=Identifier("API"),
@@ -80,69 +80,97 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         )
         deployment = InterfaceDeployment(
             target=target,
-            specification=architecture,
+            specification=someip,
             parameter_set=[DeploymentParameter(name=property_name, value=40)],
         )
 
         applier = DeploymentPropertyApplier()
-        applier.apply_interface_deployment(deployment)
+        applier.apply(deployment)
+        applier.apply_interface_deployments()
+        builder = EcuModelBuilder(applier)
+        builder.create_service_interfaces()
 
-        service_interface = applier.service_Interface_map[("demo.API", NetworkKind.SOMEIP)]
+        service_interface = builder.service_Interface_map[("demo.API", NetworkKind.SOMEIP)]
         self.assertEqual(service_interface.service_id, 40)
 
-    def test_apply_interface_deployment_requires_declared_and_direct_service_id(self) -> None:
+    def test_apply_interface_deployment_requires_mandatory_service_id(self) -> None:
         property_name = Identifier("SomeIpServiceID")
         target = InterfaceDefinition(
             name=Identifier("API"),
             namespace=QualifiedName((Identifier("demo"),)),
             version=Version(major=1, minor=0, patch=0),
         )
-        specification = DeploymentSpecification(name=QualifiedName((Identifier("someip"),)))
+        specification = DeploymentSpecification(
+            name=QualifiedName((Identifier("someip"),)),
+            hosts={
+                "interfaces": {
+                    property_name.as_str: ParameterDeclaration(
+                        host="interfaces",
+                        name=property_name,
+                        type_reference=DeploymentPropertyTypeReference(DeploymentPropertyType.INTEGER),
+                    )
+                }
+            },
+        )
         deployment = InterfaceDeployment(
             target=target,
             specification=specification,
-            parameter_set=[DeploymentParameter(name=property_name, value=40)],
         )
         applier = DeploymentPropertyApplier()
 
-        with self.assertRaisesRegex(ValueError, "must declare SomeIpServiceID: Integer for interfaces"):
-            applier.apply_interface_deployment(deployment)
+        with self.assertRaisesRegex(ValueError, "Required deployment property SomeIpServiceID is not set"):
+            applier.apply(deployment)
 
+    def test_apply_interface_deployment_allows_optional_ipc_service_id(self) -> None:
+        property_name = Identifier("IpcServiceId")
         declaration = ParameterDeclaration(
             host="interfaces",
             name=property_name,
             type_reference=DeploymentPropertyTypeReference(DeploymentPropertyType.INTEGER),
+            liabilities=[ParameterLiability(PropertyFlag.OPTIONAL)],
         )
-        specification.hosts["interfaces"] = {property_name.as_str: declaration}
-        deployment.parameter_set = []
-        with self.assertRaisesRegex(ValueError, "must directly set SomeIpServiceID"):
-            applier.apply_interface_deployment(deployment)
+        ipc = DeploymentSpecification(
+            name=QualifiedName((Identifier("ipc"),)), hosts={"interfaces": {property_name.as_str: declaration}}
+        )
+        target = InterfaceDefinition(
+            name=Identifier("API"),
+            namespace=QualifiedName((Identifier("demo"),)),
+            version=Version(major=1, minor=0, patch=0),
+        )
+        applier = DeploymentPropertyApplier()
+        applier.apply(InterfaceDeployment(target=target, specification=ipc))
+        applier.apply_interface_deployments()
+        builder = EcuModelBuilder(applier)
+        builder.create_service_interfaces()
+
+        service_interface = builder.service_Interface_map[("demo.API", NetworkKind.IPC)]
+        self.assertIsNone(service_interface.service_id)
 
     def test_enum_deployment_rejects_a_non_enum_target_before_resolution(self) -> None:
         target = self._typedef_target()
         reference = Identifier("Target")
-        deployment = EnumerationDeployment(deployed_type=reference)
+        deployment = EnumerationDeployment(target=reference)
         collection = TypeCollection(name=Identifier("Types"), datatypes=[target])
         owning_file = FDEPLFileModel(file_path=Path("enum.fdepl"), namespace=None)
 
         with self.assertRaisesRegex(ValueError, "has kind.*expected"):
             FDEPLResolver._resolve_datatype(deployment, collection, owning_file)
 
-        self.assertIs(deployment.deployed_type, reference)
+        self.assertIs(deployment.target, reference)
 
     def test_apply_skips_unsupported_deployments_and_applies_enumeration_properties(self) -> None:
         applier = DeploymentPropertyApplier()
         specification = self._specification_with_integer_property()
         target = self._typedef_target()
 
-        applier._apply_deployment_element(MapDeployment(deployed_type=target), specification)
+        applier.apply(MapDeployment(target=target), specification)
         self.assertEqual(target.deployment_properties, {})
 
         enumeration = EnumDataType(name=Identifier("Enumeration"), source_kind=DataTypeSource.FRANCA)
         specification.hosts["enumerations"] = specification.hosts.pop("typedefs")
-        applier._apply_deployment_element(
+        applier.apply(
             EnumerationDeployment(
-                deployed_type=enumeration,
+                target=enumeration,
                 parameter_set=[DeploymentParameter(name=Identifier("property"), value=1)],
             ),
             specification,
@@ -180,9 +208,9 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
                     deployment_properties={"SomeIpEnumWidth": 1},
                 )
 
-                DeploymentPropertyApplier()._apply_deployment_element(
+                DeploymentPropertyApplier().apply(
                     EnumerationDeployment(
-                        deployed_type=enumeration,
+                        target=enumeration,
                         parameter_set=[
                             DeploymentParameter(name=Identifier("EnumBackingType"), value=Identifier(backing_type))
                         ],
@@ -197,9 +225,7 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         enumeration = EnumDataType(name="Enumeration", source_kind=DataTypeSource.FRANCA)
         specification = DeploymentSpecification(name=QualifiedName((Identifier("specification"),)))
 
-        DeploymentPropertyApplier()._apply_deployment_element(
-            EnumerationDeployment(deployed_type=enumeration), specification
-        )
+        DeploymentPropertyApplier().apply(EnumerationDeployment(target=enumeration), specification)
 
         self.assertEqual(enumeration.size, 8)
         self.assertFalse(enumeration.signed)
@@ -214,8 +240,8 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
                     deployment_properties={"SomeIpEnumWidth": width},
                 )
 
-                DeploymentPropertyApplier()._apply_deployment_element(
-                    EnumerationDeployment(deployed_type=enumeration),
+                DeploymentPropertyApplier().apply(
+                    EnumerationDeployment(target=enumeration),
                     specification,
                 )
 
@@ -238,64 +264,34 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
                 )
 
                 with self.assertRaisesRegex(ValueError, "Unsupported " + property_name):
-                    DeploymentPropertyApplier()._apply_deployment_element(
-                        EnumerationDeployment(deployed_type=enumeration),
+                    DeploymentPropertyApplier().apply(
+                        EnumerationDeployment(target=enumeration),
                         specification,
                     )
 
-    def test_apply_warns_for_undeclared_property_and_rejects_unresolved_base_specification(self) -> None:
+    def test_apply_warns_and_ignores_undeclared_properties(self) -> None:
         applier = DeploymentPropertyApplier()
         specification = self._specification_with_integer_property()
         target = self._typedef_target()
 
         with self.assertLogs(level="WARNING") as logs:
-            applier._apply_parameters(
-                target,
-                [
-                    DeploymentParameter(name=Identifier("property"), value=1),
-                    DeploymentParameter(name=Identifier("unknown"), value=42),
-                ],
-                specification,
-                {"typedefs"},
-            )
-        self.assertIn("Ignoring undeclared deployment property unknown", logs.output[0])
-
-        specification.base_specifications.append(QualifiedName((Identifier("base"),)))
-        with self.assertRaisesRegex(ValueError, "Unresolved base deployment specification"):
-            applier._declarations_for_hosts(specification, {"typedefs"})
-
-    def test_apply_rejects_unresolved_deployment_specification_and_targets(self) -> None:
-        applier = DeploymentPropertyApplier()
-        specification = self._specification_with_integer_property()
-
-        with self.assertRaisesRegex(ValueError, "Unresolved deployment specification"):
-            applier.apply_type_collection_deployment(
-                TypeCollectionDeployment(
-                    target=TypeCollection(name=None),
-                    specification=QualifiedName((Identifier("specification"),)),
-                )
-            )
-        with self.assertRaisesRegex(ValueError, "Unresolved datatype deployment target"):
-            applier._apply_deployment_element(TypedefDeployment(), specification)
-
-        struct = StructDataType(name=Identifier("Struct"), source_kind=DataTypeSource.FRANCA)
-        with self.assertRaisesRegex(ValueError, "Unresolved field deployment target"):
-            applier._apply_deployment_element(
-                StructDeployment(
-                    deployed_type=struct,
-                    parameter_set=[DeploymentParameter(name=Identifier("property"), value=1)],
-                    fields=[FieldDeployment()],
+            applier.apply(
+                TypedefDeployment(
+                    target=target,
+                    parameter_set=[
+                        DeploymentParameter(name=Identifier("property"), value=1),
+                        DeploymentParameter(name=Identifier("unknown"), value=42),
+                    ],
                 ),
                 specification,
             )
+        self.assertIn("Ignoring undeclared deployment property unknown", logs.output[0])
 
     def test_apply_rejects_missing_required_property(self) -> None:
         with self.assertRaisesRegex(ValueError, "Required deployment property property is not set"):
-            DeploymentPropertyApplier()._apply_parameters(
-                self._typedef_target(),
-                [],
+            DeploymentPropertyApplier().apply(
+                TypedefDeployment(target=self._typedef_target()),
                 self._specification_with_integer_property(),
-                {"typedefs"},
             )
 
     def test_apply_rejects_invalid_property_shape_and_scalar_value(self) -> None:
@@ -303,18 +299,20 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         specification = self._specification_with_integer_property()
 
         with self.assertRaisesRegex(ValueError, "Invalid shape for deployment property property"):
-            applier._apply_parameters(
-                self._typedef_target(),
-                [DeploymentParameter(name=Identifier("property"), value=[1])],
+            applier.apply(
+                TypedefDeployment(
+                    target=self._typedef_target(),
+                    parameter_set=[DeploymentParameter(name=Identifier("property"), value=[1])],
+                ),
                 specification,
-                {"typedefs"},
             )
         with self.assertRaisesRegex(ValueError, "Invalid value for deployment property property"):
-            applier._apply_parameters(
-                self._typedef_target(),
-                [DeploymentParameter(name=Identifier("property"), value="one")],
+            applier.apply(
+                TypedefDeployment(
+                    target=self._typedef_target(),
+                    parameter_set=[DeploymentParameter(name=Identifier("property"), value="one")],
+                ),
                 specification,
-                {"typedefs"},
             )
 
     @staticmethod
@@ -338,13 +336,15 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         )
 
     def test_apply_given_someip_datatype_deployments_expect_legacy_compatible_properties(self) -> None:
-        deployment_file = TEST_DATA_DIRECTORY / "datatype_properties_deployment.fdepl"
-        types_file = TEST_DATA_DIRECTORY / "datatype_properties.fidl"
-        specification_file = TEST_DATA_DIRECTORY / "score_network_SOMEIP_deployment_spec.fdepl"
-        architecture_file = TEST_DATA_DIRECTORY / "score_architecture_deployment_spec.fdepl"
+        deployment_file = TEST_DATA_DIRECTORY / "datatype" / "datatype_properties_deployment.fdepl"
+        types_file = TEST_DATA_DIRECTORY / "datatype" / "datatype_properties.fidl"
+        specification_directory = TEST_DATA_DIRECTORY.parent.parent / "spec_files"
+        specification_file = specification_directory / "score_network_SOMEIP_deployment_spec.fdepl"
+        ethernet_file = specification_directory / "score_network_ethernet_deployment_spec.cdepl"
+        architecture_file = specification_directory / "score_architecture_deployment_spec.fdepl"
         parser = FrancaParser(
             root_files=[deployment_file],
-            dependency_files=[types_file, specification_file, architecture_file],
+            dependency_files=[types_file, specification_file, ethernet_file, architecture_file],
         )
         transformer = FrancaFileGraphTransformer(parser.parse_files())
         transformer.transform_files()
