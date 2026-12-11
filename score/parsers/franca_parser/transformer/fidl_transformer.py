@@ -14,8 +14,10 @@
 """Lark transformer for a single FIDL source file."""
 
 from collections.abc import Callable
+from pathlib import Path
 
 from lark import Token, Tree, v_args
+from lark.exceptions import VisitError
 
 from score.ecu_model.common.version import Version
 from score.ecu_model.communication.service_interface import Attribute, Broadcast, InterfaceDefinition, Method
@@ -38,9 +40,7 @@ from score.parsers.franca_parser.model.fidl.fidl_file import FIDLFileModel
 from score.parsers.franca_parser.model.fidl.type_collection import (
     TypeCollection,
 )
-from score.parsers.franca_parser.model.franca_file import (
-    FrancaFileModel,
-)
+from score.parsers.franca_parser.model.franca_file import FrancaFileModel
 from score.parsers.franca_parser.model.parsed_file import ParsedFile
 from score.parsers.franca_parser.transformer.base_transformer import (
     FrancaFileTransformer,
@@ -71,31 +71,84 @@ PRIMITIVE_TYPES = {
 _DATA_TYPE_ELEMENTS = (QualifiedName, DataTypeBase, PrimitiveDataType)
 
 
+class _EnumBackingRangeError(ValueError):
+    """An enum's values cannot fit in a supported backing type."""
+
+
+def infer_design_enum_backing_type(enum: EnumDataType) -> bool:
+    """Infer storage when the enum's complete inheritance chain is resolved."""
+
+    def enum_values(current: EnumDataType, ancestors: set[int]) -> list[int] | None:
+        if id(current) in ancestors:
+            raise ValueError(f"Circular enum inheritance: {current.fully_qualified_name}")
+        ancestors = ancestors | {id(current)}
+        values = [value.value for value in current.values if value.value is not None]
+        if current.extends is not None:
+            if isinstance(current.extends, (Identifier, QualifiedName)):
+                return None
+            if not isinstance(current.extends, EnumDataType):
+                raise ValueError(f"Unresolved enum inheritance: {current.fully_qualified_name}")
+            inherited = enum_values(current.extends, ancestors)
+            if inherited is None:
+                return None
+            values.extend(inherited)
+        return values
+
+    values = enum_values(enum, set())
+    if values is None:
+        return False
+    minimum, maximum = min(values, default=0), max(values, default=0)
+    signed = minimum < 0
+    for size in (8, 16, 32, 64):
+        if minimum >= (-(1 << (size - 1)) if signed else 0) and maximum <= (1 << (size - int(signed))) - 1:
+            enum.size = size
+            enum.signed = signed
+            return True
+    raise _EnumBackingRangeError(f"Enum values exceed 64-bit storage: {enum.fully_qualified_name}")
+
+
 class FIDLTransformer(FrancaFileTransformer):
     """Transform one FIDL source file into declaration models."""
 
     def __init__(
         self,
-        transformed_files: dict[object, FrancaFileModel],
+        transformed_files: dict[Path, FrancaFileModel],
         parsed_file: ParsedFile,
+        *,
+        design_only: bool = False,
     ) -> None:
         """Create a transformer with declarations visible from completed imports."""
         super().__init__()
         self._import_resolver = FIDLDataTypeResolver(transformed_files)
         self._parsed_file = parsed_file
+        self._design_only = design_only
         self._pending_datatype_references_by_declaration: dict[int, list[PendingDatatypeReference]] = {}
         self._pending_datatype_references: list[PendingDatatypeReference] = []
+        self._pending_design_enums: list[EnumDataType] = []
 
     @property
     def pending_datatype_references(self) -> list[PendingDatatypeReference]:
         """Return datatype references unresolved after local FIDL resolution."""
         return self._pending_datatype_references
 
+    @property
+    def pending_design_enums(self) -> list[EnumDataType]:
+        """Return design enums whose inheritance is not yet resolved."""
+        return self._pending_design_enums
+
     def transform_file(self) -> FIDLFileModel:
         """Produce the file model available to dependent FIDL transformations."""
 
-        file_model = self.transform(self._parsed_file.parse_tree)
+        try:
+            file_model = self.transform(self._parsed_file.parse_tree)
+        except VisitError as error:
+            if isinstance(error.orig_exc, _EnumBackingRangeError):
+                raise error.orig_exc from error
+            raise
         self._apply_declaration_metadata(file_model)
+        self._pending_design_enums = [
+            enum for enum in self._pending_design_enums if not infer_design_enum_backing_type(enum)
+        ]
         return file_model
 
     @staticmethod
@@ -147,6 +200,10 @@ class FIDLTransformer(FrancaFileTransformer):
         elif isinstance(datatype, MapDataType):
             self._record_reference(datatype, datatype.key_type, lambda value: setattr(datatype, "key_type", value))
             self._record_reference(datatype, datatype.value_type, lambda value: setattr(datatype, "value_type", value))
+
+    def _validate_design_array(self, datatype: ArrayDataType, context: str) -> None:
+        if self._design_only and datatype.dimension_max is None:
+            raise ValueError(f"FIDL design requires a maximum array size for {context}")
 
     def _record_field_references(self, datatype: ModelElement, field: DataTypeField) -> None:
         if isinstance(field.data_type, ArrayDataType) and field.data_type.is_inline:
@@ -293,6 +350,11 @@ class FIDLTransformer(FrancaFileTransformer):
             signed=False,
             values=tuple(values),
         )
+        if self._design_only:
+            if enum.extends is None:
+                infer_design_enum_backing_type(enum)
+            else:
+                self._pending_design_enums.append(enum)
         self._record_datatype_references(enum)
         return enum
 
@@ -349,6 +411,7 @@ class FIDLTransformer(FrancaFileTransformer):
             dimension_min=dimension_min,
             dimension_max=dimension_max,
         )
+        self._validate_design_array(datatype, name.as_str)
         self._record_datatype_references(datatype)
         return datatype
 
@@ -406,6 +469,7 @@ class FIDLTransformer(FrancaFileTransformer):
                 dimension_min=dimension_min,
                 dimension_max=dimension_max,
             )
+            self._validate_design_array(data_type, f"inline array in field {field_name.as_str}")
         return DataTypeField(name=field_name, data_type=data_type)
 
     @staticmethod

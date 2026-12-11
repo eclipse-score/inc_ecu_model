@@ -16,6 +16,7 @@
 import copy
 import sys
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from lark.exceptions import VisitError
@@ -40,7 +41,7 @@ from score.parsers.franca_parser.transformer.fsdl_transformer import FSDLTransfo
 def coding_transformer_fixture():
     fsdl_file = copy.deepcopy(CODING_FSDL_FILE)
     fsdl_transformer = FSDLTransformer(fsdl_file)
-    fsdl_transformer.transformed_trees = {UNIT_FILE_PATH: UNIT_FILE}
+    fsdl_transformer.transformed_trees = {Path(UNIT_FILE_PATH.name): UNIT_FILE}
     fsdl_transformer.transform(SIGNAL_CODING_FILE_TREE)
     return fsdl_file
 

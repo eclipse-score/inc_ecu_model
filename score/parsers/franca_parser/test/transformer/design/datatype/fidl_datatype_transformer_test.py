@@ -29,6 +29,7 @@ from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.data_types.typedef import TypedefDataType
 from score.ecu_model.model import ModelRegistry
 from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.fdepl_transformer import FDEPLTransformer
 from score.parsers.franca_parser.transformer.fidl_transformer import FIDLTransformer
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
@@ -73,9 +74,9 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
                     f"enumeration Limits {{ Lower = {lower} Upper = {upper} }} }}",
                     encoding="utf-8",
                 )
-                graph = FrancaFileGraphTransformer(FrancaParser([source_file], []).parse_files())
+                graph = FrancaFileGraphTransformer(make_parser([source_file], []).parse_files())
                 graph.transform_files()
-                array, enum = graph.transformed_files[source_file.resolve()].type_collections[0].datatypes
+                array, enum = graph.transformed_files[Path(source_file.name)].type_collections[0].datatypes
                 self.assertEqual((array.dimension_min, array.dimension_max), (2, 16))
                 self.assertEqual([value.value for value in enum.values], [2, 16])
 
@@ -91,7 +92,7 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
                     source_file.write_text(
                         f"package example typeCollection Types {{ {declaration} }}", encoding="utf-8"
                     )
-                    graph = FrancaFileGraphTransformer(FrancaParser([source_file], []).parse_files())
+                    graph = FrancaFileGraphTransformer(make_parser([source_file], []).parse_files())
                     with self.assertRaisesRegex(VisitError, "invalid literal for int"):
                         graph.transform_files()
 
@@ -108,10 +109,10 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
                         f"version {{ major {major} minor {minor} }} struct Payload {{}} }}",
                         encoding="utf-8",
                     )
-                    parser = FrancaParser(root_files=[source_file], dependency_files=[])
+                    parser = make_parser(root_files=[source_file], dependency_files=[])
                     graph = FrancaFileGraphTransformer(parser.parse_files())
                     graph.transform_files()
-                    file_model = graph.transformed_files[source_file.resolve()]
+                    file_model = graph.transformed_files[Path(source_file.name)]
                     self.assertEqual(file_model.type_collections[0].datatypes[0].name.as_str, "Payload")
 
     def test_transform_files_given_zero_tc_version_expect_validation_error(self) -> None:
@@ -123,7 +124,7 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
                     "version { major 0 minor 0 } struct Payload {} }",
                     encoding="utf-8",
                 )
-                parser = FrancaParser(root_files=[source_file], dependency_files=[])
+                parser = make_parser(root_files=[source_file], dependency_files=[])
                 with self.assertRaisesRegex(VisitError, "greater than zero"):
                     FrancaFileGraphTransformer(parser.parse_files()).transform_files()
 
@@ -143,19 +144,17 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
             if element.id in new_ids and isinstance(element, DataTypeBase) and element.name is not None
         ]
         return {
-            str(source_file.resolve()): [
-                datatype for datatype in datatypes if datatype.source_uri == str(source_file.resolve())
-            ]
+            source_file.name: [datatype for datatype in datatypes if datatype.source_uri == source_file.name]
             for source_file in source_files
         }
 
     def test_transform_files_given_datatype_declarations_expect_models_and_metadata(self) -> None:
         # Given a FIDL type collection containing each supported datatype declaration.
         source_file = TEST_DATA_DIRECTORY / "datatype_definitions.fidl"
-        parser = FrancaParser(root_files=[source_file], dependency_files=[])
+        parser = make_parser(root_files=[source_file], dependency_files=[])
 
         # When the parser transforms the source through the FIDL file graph.
-        datatypes = self.transform_to_registry(parser, (source_file,))[str(source_file.resolve())]
+        datatypes = self.transform_to_registry(parser, (source_file,))[source_file.name]
 
         # Then declarations retain their source ordering, metadata, and datatype semantics.
         self.assertEqual(
@@ -213,7 +212,7 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
         root_file = REFERENCE_DATA_DIRECTORY / "file_only_root.fidl"
         shared_file = REFERENCE_DATA_DIRECTORY / "shared_types.fidl"
         anonymous_file = REFERENCE_DATA_DIRECTORY / "anonymous_types.fidl"
-        parser = FrancaParser(
+        parser = make_parser(
             root_files=[root_file],
             dependency_files=[shared_file, anonymous_file],
         )
@@ -222,12 +221,12 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
         datatypes_by_source = self.transform_to_registry(parser, (root_file, shared_file, anonymous_file))
 
         # Then references bind to their declared imported or local datatype models.
-        root_datatypes = {datatype.name.as_str: datatype for datatype in datatypes_by_source[str(root_file.resolve())]}
+        root_datatypes = {datatype.name.as_str: datatype for datatype in datatypes_by_source[root_file.name]}
         payload_alias = root_datatypes["PayloadAlias"]
         local_container = root_datatypes["LocalContainer"]
         local_item = root_datatypes["LocalItem"]
-        shared_payload = datatypes_by_source[str(shared_file.resolve())][0]
-        anonymous_payload = datatypes_by_source[str(anonymous_file.resolve())][0]
+        shared_payload = datatypes_by_source[shared_file.name][0]
+        anonymous_payload = datatypes_by_source[anonymous_file.name][0]
 
         self.assertIs(payload_alias.data_type, shared_payload)
         self.assertIs(local_container.fields[0].data_type, local_item)
@@ -239,10 +238,10 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
     def test_transform_files_given_local_type_collections_expect_same_and_sibling_references_resolved(self) -> None:
         # Given one FIDL file with references to declarations in two type collections.
         source_file = REFERENCE_DATA_DIRECTORY / "local_type_collections.fidl"
-        parser = FrancaParser(root_files=[source_file], dependency_files=[])
+        parser = make_parser(root_files=[source_file], dependency_files=[])
 
         # When the FIDL model root resolves references still pending after import lookup.
-        datatypes = self.transform_to_registry(parser, (source_file,))[str(source_file.resolve())]
+        datatypes = self.transform_to_registry(parser, (source_file,))[source_file.name]
 
         # Then declarations in the same and sibling collections resolve within the file.
         datatypes_by_name = {datatype.name.as_str: datatype for datatype in datatypes}
@@ -255,7 +254,7 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
     def test_transform_files_given_duplicate_named_type_collections_expect_error(self) -> None:
         # Given a FIDL file with duplicate named type collections.
         source_file = REFERENCE_DATA_DIRECTORY / "duplicate_type_collections.fidl"
-        parser = FrancaParser(root_files=[source_file], dependency_files=[])
+        parser = make_parser(root_files=[source_file], dependency_files=[])
 
         # When the FIDL model root validates top-level declaration names.
         with self.assertRaisesRegex(VisitError, "Duplicate ID SharedTypes"):
@@ -265,14 +264,14 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
         # Given two FIDL files whose struct fields reference one another through imports.
         left_file = REFERENCE_DATA_DIRECTORY / "circular_left.fidl"
         right_file = REFERENCE_DATA_DIRECTORY / "circular_right.fidl"
-        parser = FrancaParser(root_files=[left_file], dependency_files=[right_file])
+        parser = make_parser(root_files=[left_file], dependency_files=[right_file])
 
         # When import traversal completes both declarations before final pending resolution.
         datatypes_by_source = self.transform_to_registry(parser, (left_file, right_file))
 
         # Then the reference deferred while the cycle was open is bound to the left declaration.
-        left_payload = datatypes_by_source[str(left_file.resolve())][0]
-        right_payload = datatypes_by_source[str(right_file.resolve())][0]
+        left_payload = datatypes_by_source[left_file.name][0]
+        right_payload = datatypes_by_source[right_file.name][0]
         self.assertIs(left_payload.fields[0].data_type, right_payload)
         self.assertIs(right_payload.fields[0].data_type, left_payload)
 

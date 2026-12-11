@@ -19,6 +19,7 @@ from pathlib import Path
 
 from score.ecu_model.common.version import Version
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName, SelectableIdentifier
+from score.ecu_model.parsed_file_graph import ParsedFileGraphFile
 
 
 class SpecFlags(IntFlag):
@@ -68,9 +69,8 @@ class ImportedNamespace:
 
 
 @dataclass
-class FrancaFileModel:
+class FrancaFileModel(ParsedFileGraphFile):
     """Common transformed result for a Franca source file."""
 
-    file_path: Path
     namespace: QualifiedName | None
     imported_files: list[ImportedNamespace] = field(default_factory=list)

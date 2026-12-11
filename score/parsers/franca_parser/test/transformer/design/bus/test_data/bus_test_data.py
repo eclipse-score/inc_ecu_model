@@ -19,7 +19,7 @@ from score.parsers.franca_parser.model.franca_file import ImportedNamespace
 from score.parsers.franca_parser.model.fsdl.frame import FSigFrame
 from score.parsers.franca_parser.model.fsdl.fsdl_file import FSDLFile
 from score.parsers.franca_parser.model.fsdl.pdu import FSigPdu, FSigPduRef
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 
 CURRENT_DIR = Path(__file__).resolve().parent
 MODEL_FOLDER = CURRENT_DIR / "test_model"
@@ -28,11 +28,11 @@ FRAME_FILE_PATH = MODEL_FOLDER / "frame.fsdl"
 PDU_FILE_PATH = MODEL_FOLDER / "pdu.fsdl"
 
 BUS_FSDL_FILE = FSDLFile(
-    file_path=BUS_FILE_PATH,
+    file_path=Path(BUS_FILE_PATH.name),
     namespace=FullyQualifiedName((ValidIdentifier("example"), ValidIdentifier("bus"))),
     imported_files=[
-        ImportedNamespace(file_path=FRAME_FILE_PATH, namespace=None),
-        ImportedNamespace(file_path=PDU_FILE_PATH, namespace=None),
+        ImportedNamespace(file_path=Path(FRAME_FILE_PATH.name), namespace=None),
+        ImportedNamespace(file_path=Path(PDU_FILE_PATH.name), namespace=None),
     ],
 )
 FRAME_0 = FSigFrame(
@@ -48,30 +48,36 @@ FRAME_1 = FSigFrame(
         FSigPduRef(
             pdu=FSigPdu(
                 name=ValidIdentifier("pdu2"),
-                container=FSDLFile(namespace=FullyQualifiedName((ValidIdentifier("a"),)), file_path=PDU_FILE_PATH),
+                container=FSDLFile(
+                    namespace=FullyQualifiedName((ValidIdentifier("a"),)), file_path=Path(PDU_FILE_PATH.name)
+                ),
             ),
             offset=0,
         ),
         FSigPduRef(
             pdu=FSigPdu(
                 name=ValidIdentifier("pdu2"),
-                container=FSDLFile(namespace=FullyQualifiedName((ValidIdentifier("b"),)), file_path=PDU_FILE_PATH),
+                container=FSDLFile(
+                    namespace=FullyQualifiedName((ValidIdentifier("b"),)), file_path=Path(PDU_FILE_PATH.name)
+                ),
             ),
             offset=4,
         ),
         FSigPduRef(
             pdu=FSigPdu(
                 name=ValidIdentifier("pdu2"),
-                container=FSDLFile(namespace=FullyQualifiedName((ValidIdentifier("c"),)), file_path=PDU_FILE_PATH),
+                container=FSDLFile(
+                    namespace=FullyQualifiedName((ValidIdentifier("c"),)), file_path=Path(PDU_FILE_PATH.name)
+                ),
             ),
             offset=8,
         ),
     ],
 )
 FRAME_FSDL_FILE = FSDLFile(
-    file_path=FRAME_FILE_PATH,
+    file_path=Path(FRAME_FILE_PATH.name),
     namespace=FullyQualifiedName((ValidIdentifier("example"), ValidIdentifier("frame"))),
     frames={"example.frame.frame0": FRAME_0},
 )
-BUS_FILE_TREE_0 = FrancaParser([BUS_FILE_PATH], []).parse_files()[BUS_FILE_PATH].parse_tree
-BUS_FILE_TREE_1 = FrancaParser([MODEL_FOLDER / "bus_1.fsdl"], []).parse_files()[MODEL_FOLDER / "bus_1.fsdl"].parse_tree
+BUS_FILE_TREE_0 = make_parser([BUS_FILE_PATH], []).parse_files()[Path(BUS_FILE_PATH.name)].parse_tree
+BUS_FILE_TREE_1 = make_parser([MODEL_FOLDER / "bus_1.fsdl"], []).parse_files()[Path("bus_1.fsdl")].parse_tree

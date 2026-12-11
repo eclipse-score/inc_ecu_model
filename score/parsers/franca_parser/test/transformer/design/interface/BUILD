@@ -20,6 +20,7 @@ py_test(
     main = "fidl_interface_model_test.py",
     deps = [
         "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
         "@pypi//lark",
     ],
 )
@@ -29,6 +30,7 @@ py_test(
     srcs = ["fidl_reference_resolution_test.py"],
     deps = [
         "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
         "@pypi//lark",
     ],
 )

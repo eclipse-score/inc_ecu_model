@@ -97,6 +97,12 @@ class ModelRegistry:
         }
 
     @classmethod
+    def get_all_parsed_file_graphs(cls) -> dict[UUID, RegisteredModelElement]:
+        """Return a snapshot of registered parsed file graphs."""
+        elements = cls.elements.get(ModelCategory.PARSED_FILE_GRAPHS.value, {})
+        return dict(elements)
+
+    @classmethod
     def serialize(cls) -> bytes:
         """
         Pickle every registered model element, grouped by its class category.

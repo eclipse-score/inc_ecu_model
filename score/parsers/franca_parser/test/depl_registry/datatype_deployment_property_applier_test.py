@@ -46,7 +46,7 @@ from score.parsers.franca_parser.model.fdepl.type_collection_deployment import (
     TypedefDeployment,
 )
 from score.parsers.franca_parser.model.fidl.type_collection import TypeCollection
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.file_graph_transformer import (
     FrancaFileGraphTransformer,
 )
@@ -342,14 +342,16 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         specification_file = specification_directory / "score_network_SOMEIP_deployment_spec.fdepl"
         ethernet_file = specification_directory / "score_network_ethernet_deployment_spec.cdepl"
         architecture_file = specification_directory / "score_architecture_deployment_spec.fdepl"
-        parser = FrancaParser(
+        parser = make_parser(
             root_files=[deployment_file],
             dependency_files=[types_file, specification_file, ethernet_file, architecture_file],
         )
         transformer = FrancaFileGraphTransformer(parser.parse_files())
         transformer.transform_files()
 
-        type_collection = transformer.transformed_files[types_file.resolve()].type_collections[0]
+        type_collection = transformer.transformed_files[
+            Path("depl_registry/test_data/datatype/datatype_properties.fidl")
+        ].type_collections[0]
         datatypes_by_name = {datatype.name.as_str: datatype for datatype in type_collection.datatypes}
         message_text = datatypes_by_name["MessageText"]
         message = datatypes_by_name["Message"]

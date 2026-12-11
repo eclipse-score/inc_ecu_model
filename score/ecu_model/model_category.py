@@ -19,3 +19,4 @@ class ModelCategory(str, Enum):
 
     DATA_TYPES = "data_types"
     SERVICE_INTERFACES = "service_interfaces"
+    PARSED_FILE_GRAPHS = "parsed_file_graphs"

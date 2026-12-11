@@ -20,7 +20,7 @@ from score.parsers.franca_parser.model.franca_file import ImportedNamespace
 from score.parsers.franca_parser.model.fsdl.coding import FSigCoding
 from score.parsers.franca_parser.model.fsdl.fsdl_file import FSDLFile
 from score.parsers.franca_parser.model.fsdl.signal import FSigSignal
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.test.transformer.design.signal_coding.test_data.signal_coding_test_data import (
     CODING_FSDL_FILE as SOURCE_CODING_FSDL_FILE,
 )
@@ -41,20 +41,20 @@ CODING_FSDL_FILE.codings = {
     "example.signal_coding.float_type_0": FSigCoding(name=ValidIdentifier("float_type_0")),
 }
 SIGNAL_FSDL_FILE = FSDLFile(
-    file_path=SIGNAL_FILE_PATH,
+    file_path=Path(SIGNAL_FILE_PATH.name),
     namespace=FullyQualifiedName((ValidIdentifier("example"), ValidIdentifier("signals"))),
     imported_files=[
         ImportedNamespace(
-            file_path=SIGNAL_CODING_FILE_PATH,
+            file_path=Path(SIGNAL_CODING_FILE_PATH.name),
             namespace=FullyQualifiedName((ValidIdentifier("example"), ValidIdentifier("signal_coding"))),
             is_wildcard=True,
         )
     ],
 )
 PDU_FSDL_FILE = FSDLFile(
-    file_path=PDU_FILE_PATH,
+    file_path=Path(PDU_FILE_PATH.name),
     namespace=FullyQualifiedName((ValidIdentifier("example"), ValidIdentifier("pdus"))),
-    imported_files=[ImportedNamespace(file_path=SIGNAL_FILE_PATH, namespace=None)],
+    imported_files=[ImportedNamespace(file_path=Path(SIGNAL_FILE_PATH.name), namespace=None)],
 )
-SIGNAL_FILE_TREE = FrancaParser([SIGNAL_FILE_PATH], []).parse_files()[SIGNAL_FILE_PATH].parse_tree
-PDU_FILE_TREE = FrancaParser([PDU_FILE_PATH], []).parse_files()[PDU_FILE_PATH].parse_tree
+SIGNAL_FILE_TREE = make_parser([SIGNAL_FILE_PATH], []).parse_files()[Path(SIGNAL_FILE_PATH.name)].parse_tree
+PDU_FILE_TREE = make_parser([PDU_FILE_PATH], []).parse_files()[Path(PDU_FILE_PATH.name)].parse_tree

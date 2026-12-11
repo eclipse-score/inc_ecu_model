@@ -25,6 +25,7 @@ py_test(
     deps = [
         "//score/ecu_model",
         "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
     ],
 )
 

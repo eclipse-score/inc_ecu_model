@@ -32,6 +32,12 @@ class _RegisteredTestElement(RegisteredModelElement):
     category: ClassVar[ModelCategory] = ModelCategory.DATA_TYPES
 
 
+class _ParsedFileGraphTestElement(RegisteredModelElement):
+    """Test element in the parsed file graph category."""
+
+    category: ClassVar[ModelCategory] = ModelCategory.PARSED_FILE_GRAPHS
+
+
 class TestModelElement(unittest.TestCase):
     def test_identity_and_description_are_retained_without_registration(self) -> None:
         identity = uuid4()
@@ -56,6 +62,16 @@ class TestModelElement(unittest.TestCase):
 
 
 class TestModelRegistry(unittest.TestCase):
+    def test_parsed_file_graph_query_returns_a_snapshot(self) -> None:
+        with patch.object(ModelRegistry, "elements", {}):
+            self.assertEqual(ModelRegistry.get_all_parsed_file_graphs(), {})
+            design = _ParsedFileGraphTestElement()
+
+            self.assertEqual(ModelRegistry.get_all_parsed_file_graphs(), {design.id: design})
+            snapshot = ModelRegistry.get_all_parsed_file_graphs()
+            snapshot.clear()
+            self.assertEqual(ModelRegistry.get_all_parsed_file_graphs(), {design.id: design})
+
     def test_service_interface_queries_filter_network_without_changing_registry(self) -> None:
         with patch.object(ModelRegistry, "elements", {}):
             self.assertEqual(ModelRegistry.get_all_service_interfaces(), {})

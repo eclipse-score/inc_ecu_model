@@ -33,12 +33,10 @@ py_library(
         "fcdl/**/*.py",
         "fsdl/**/*.py",
     ]),
-    visibility = [
-        "//score/parsers/franca_parser:__pkg__",
-        "//score/parsers/franca_parser:__subpackages__",
-    ],
+    visibility = ["//visibility:public"],
     deps = [
         "//score/ecu_model:common",
+        "//score/ecu_model:parsed_file_graph",
         "//score/ecu_model/communication",
         "//score/ecu_model/data_types",
         "@pypi//lark",

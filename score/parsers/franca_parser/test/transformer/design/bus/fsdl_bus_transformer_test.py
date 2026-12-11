@@ -15,6 +15,7 @@
 
 import copy
 import sys
+from pathlib import Path
 
 import pytest
 from lark.exceptions import VisitError
@@ -28,7 +29,7 @@ from score.parsers.franca_parser.transformer.fsdl_transformer import FSDLTransfo
 def bus_fsdl_file_fixture():
     fsdl_file = copy.deepcopy(BUS_FSDL_FILE)
     fsdl_transformer = FSDLTransformer(fsdl_file)
-    fsdl_transformer.transformed_trees = {FRAME_FILE_PATH: FRAME_FSDL_FILE}
+    fsdl_transformer.transformed_trees = {Path(FRAME_FILE_PATH.name): FRAME_FSDL_FILE}
     fsdl_transformer.transform(BUS_FILE_TREE_0)
     return fsdl_file
 
@@ -79,13 +80,13 @@ def test_bus_resolve_frame_not_found_error():
 def test_bus_resolve_excluded_pdu_not_found_error():
     with pytest.raises(VisitError) as excinfo:
         fsdl_file = copy.deepcopy(BUS_FSDL_FILE)
-        fsdl_file.imported_files = [ImportedNamespace(file_path=FRAME_FILE_PATH, namespace=None)]
+        fsdl_file.imported_files = [ImportedNamespace(file_path=Path(FRAME_FILE_PATH.name), namespace=None)]
         fsdl_transformer = FSDLTransformer(fsdl_file)
         frame_file = copy.deepcopy(FRAME_FSDL_FILE)
         frame = copy.deepcopy(FRAME_0)
         frame.pdurefs = []
         frame_file.frames = {"example.frame.frame0": frame}
-        fsdl_transformer.transformed_trees = {FRAME_FILE_PATH: frame_file}
+        fsdl_transformer.transformed_trees = {Path(FRAME_FILE_PATH.name): frame_file}
         fsdl_transformer.transform(BUS_FILE_TREE_0)
     assert "Could not find pdu pdu0 in FSigFrame frame0" in str(excinfo.value)
 
@@ -93,11 +94,11 @@ def test_bus_resolve_excluded_pdu_not_found_error():
 def test_bus_resolve_excluded_pdu_name_clash_error():
     with pytest.raises(VisitError) as excinfo:
         fsdl_file = copy.deepcopy(BUS_FSDL_FILE)
-        fsdl_file.imported_files = [ImportedNamespace(file_path=FRAME_FILE_PATH, namespace=None)]
+        fsdl_file.imported_files = [ImportedNamespace(file_path=Path(FRAME_FILE_PATH.name), namespace=None)]
         fsdl_transformer = FSDLTransformer(fsdl_file)
         frame_file = copy.deepcopy(FRAME_FSDL_FILE)
         frame_file.frames = {"example.frame.frame1": FRAME_1}
-        fsdl_transformer.transformed_trees = {FRAME_FILE_PATH: frame_file}
+        fsdl_transformer.transformed_trees = {Path(FRAME_FILE_PATH.name): frame_file}
         fsdl_transformer.transform(BUS_FILE_TREE_1)
     assert "Name clash for pdu pdu2 in FSigFrame frame1" in str(excinfo.value)
 

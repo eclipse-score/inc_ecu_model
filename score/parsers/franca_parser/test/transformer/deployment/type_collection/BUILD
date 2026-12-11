@@ -17,5 +17,8 @@ py_test(
     name = "fdepl_type_collection_transformer_test",
     srcs = ["fdepl_type_collection_transformer_test.py"],
     data = glob(["test_data/**/*"]),
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )

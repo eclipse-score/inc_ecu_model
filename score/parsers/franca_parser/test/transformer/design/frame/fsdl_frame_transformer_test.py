@@ -15,6 +15,7 @@
 
 import copy
 import sys
+from pathlib import Path
 
 import pytest
 from lark.exceptions import VisitError
@@ -34,9 +35,9 @@ def frame_fsdl_file_fixture():
     fsdl_file = copy.deepcopy(FRAME_FSDL_FILE)
     fsdl_transformer = FSDLTransformer(fsdl_file)
     fsdl_transformer.transformed_trees = {
-        PDU_FILE_PATH: PDU_FSDL_FILE,
-        SIGNAL_FILE_PATH: SIGNAL_FSDL_FILE,
-        SIGNAL_DEPL_FILE_PATH: SIGNAL_DEPL_CDEPL_FILE,
+        Path(PDU_FILE_PATH.name): PDU_FSDL_FILE,
+        Path(SIGNAL_FILE_PATH.name): SIGNAL_FSDL_FILE,
+        Path(SIGNAL_DEPL_FILE_PATH.name): SIGNAL_DEPL_CDEPL_FILE,
     }
     fsdl_transformer.transform(FRAME_FILE_TREE)
     return fsdl_file
@@ -116,13 +117,13 @@ def test_frame_resolve_pdu_not_found_error():
     with pytest.raises(VisitError) as excinfo:
         fsdl_file = copy.deepcopy(FRAME_FSDL_FILE)
         fsdl_file.imported_files = [
-            ImportedNamespace(file_path=SIGNAL_FILE_PATH, namespace=None),
-            ImportedNamespace(file_path=SIGNAL_DEPL_FILE_PATH, namespace=None),
+            ImportedNamespace(file_path=Path(SIGNAL_FILE_PATH.name), namespace=None),
+            ImportedNamespace(file_path=Path(SIGNAL_DEPL_FILE_PATH.name), namespace=None),
         ]
         fsdl_transformer = FSDLTransformer(fsdl_file)
         fsdl_transformer.transformed_trees = {
-            SIGNAL_FILE_PATH: SIGNAL_FSDL_FILE,
-            SIGNAL_DEPL_FILE_PATH: SIGNAL_DEPL_CDEPL_FILE,
+            Path(SIGNAL_FILE_PATH.name): SIGNAL_FSDL_FILE,
+            Path(SIGNAL_DEPL_FILE_PATH.name): SIGNAL_DEPL_CDEPL_FILE,
         }
         fsdl_transformer.transform(FRAME_FILE_TREE)
     assert f"Referenced pdus pdu0 in file {fsdl_file.file_path} not found" in str(excinfo.value)
@@ -132,13 +133,13 @@ def test_frame_resolve_signal_not_found_error():
     with pytest.raises(VisitError) as excinfo:
         fsdl_file = copy.deepcopy(FRAME_FSDL_FILE)
         fsdl_file.imported_files = [
-            ImportedNamespace(file_path=PDU_FILE_PATH, namespace=None),
-            ImportedNamespace(file_path=SIGNAL_DEPL_FILE_PATH, namespace=None),
+            ImportedNamespace(file_path=Path(PDU_FILE_PATH.name), namespace=None),
+            ImportedNamespace(file_path=Path(SIGNAL_DEPL_FILE_PATH.name), namespace=None),
         ]
         fsdl_transformer = FSDLTransformer(fsdl_file)
         fsdl_transformer.transformed_trees = {
-            PDU_FILE_PATH: PDU_FSDL_FILE,
-            SIGNAL_DEPL_FILE_PATH: SIGNAL_DEPL_CDEPL_FILE,
+            Path(PDU_FILE_PATH.name): PDU_FSDL_FILE,
+            Path(SIGNAL_DEPL_FILE_PATH.name): SIGNAL_DEPL_CDEPL_FILE,
         }
         fsdl_transformer.transform(FRAME_FILE_TREE)
     expected_error_message = (
@@ -152,11 +153,14 @@ def test_frame_resolve_signal_deployment_not_found_error():
     with pytest.raises(VisitError) as excinfo:
         fsdl_file = copy.deepcopy(FRAME_FSDL_FILE)
         fsdl_file.imported_files = [
-            ImportedNamespace(file_path=PDU_FILE_PATH, namespace=None),
-            ImportedNamespace(file_path=SIGNAL_FILE_PATH, namespace=None),
+            ImportedNamespace(file_path=Path(PDU_FILE_PATH.name), namespace=None),
+            ImportedNamespace(file_path=Path(SIGNAL_FILE_PATH.name), namespace=None),
         ]
         fsdl_transformer = FSDLTransformer(fsdl_file)
-        fsdl_transformer.transformed_trees = {PDU_FILE_PATH: PDU_FSDL_FILE, SIGNAL_FILE_PATH: SIGNAL_FSDL_FILE}
+        fsdl_transformer.transformed_trees = {
+            Path(PDU_FILE_PATH.name): PDU_FSDL_FILE,
+            Path(SIGNAL_FILE_PATH.name): SIGNAL_FSDL_FILE,
+        }
         fsdl_transformer.transform(FRAME_FILE_TREE)
     expected_error_message = (
         'Error trying to process rule "fs_signalrefs":\n\n'

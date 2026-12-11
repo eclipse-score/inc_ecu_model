@@ -25,6 +25,13 @@ py_library(
 )
 
 py_library(
+    name = "parsed_file_graph",
+    srcs = ["parsed_file_graph.py"],
+    visibility = ["//visibility:public"],
+    deps = [":ecu_model"],
+)
+
+py_library(
     name = "common",
     srcs = [
         "common/__init__.py",

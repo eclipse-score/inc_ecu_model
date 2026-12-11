@@ -17,7 +17,10 @@ load("//score/parsers/franca_parser:franca_parser.bzl", "franca_parse")
 py_test(
     name = "fidl_datatype_resolver_test",
     srcs = ["fidl_datatype_resolver_test.py"],
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )
 
 py_test(
@@ -30,7 +33,10 @@ py_test(
     name = "fidl_datatype_transformer_test",
     srcs = ["fidl_datatype_transformer_test.py"],
     data = glob(["test_data/**/*.fidl"]) + [":franca_datatype_model_registry"],
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )
 
 franca_parse(

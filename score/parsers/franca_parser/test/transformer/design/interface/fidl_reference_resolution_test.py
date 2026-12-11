@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 from lark.exceptions import VisitError
 
 from score.ecu_model.data_types.identifier import SelectableIdentifier
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 
 
@@ -32,7 +32,7 @@ class FIDLReferenceResolutionTest(unittest.TestCase):
                 path = Path(directory) / name
                 path.write_text(source, encoding="utf-8")
                 paths.append(path)
-            graph = FrancaFileGraphTransformer(FrancaParser(paths[:1], paths[1:]).parse_files())
+            graph = FrancaFileGraphTransformer(make_parser(paths[:1], paths[1:]).parse_files())
             graph.transform_files()
             return {model.file_path.name: model for model in graph.transformed_files.values()}
 

@@ -15,6 +15,8 @@
 
 load("@rules_proto//proto:defs.bzl", "ProtoInfo")
 
+visibility(["//..."])
+
 def _protobuf_parse_impl(ctx):
     descriptor_sets = []
     for protobuf_dep in ctx.attr.protobuf_deps:

@@ -31,7 +31,7 @@ from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.model import ModelRegistry
 from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.ecu_model_builder import EcuModelBuilder
-from score.parsers.franca_parser.franca_model_parser_runner import main
+from score.parsers.franca_parser.franca_model_parser_runner import main as _main
 from score.parsers.franca_parser.model.fdepl.fdepl_file import FDEPLFileModel
 from score.parsers.franca_parser.model.fdepl.interface_deployment import (
     AttributeDeployment,
@@ -44,10 +44,17 @@ from score.parsers.franca_parser.model.fdepl.type_collection_deployment import S
 from score.parsers.franca_parser.model.fidl.fidl_file import FIDLFileModel
 from score.parsers.franca_parser.model.fidl.type_collection import TypeCollection
 from score.parsers.franca_parser.model.franca_file import ImportedNamespace
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import (
+    invoke_runner_with_legacy_file_arguments,
+    make_parser,
+)
 from score.parsers.franca_parser.transformer.fdepl_transformer import FDEPLTransformer
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 from score.parsers.franca_parser.transformer.resolver.fdepl_resolver import FDEPLResolver
+
+
+def main(arguments: list[str]) -> None:
+    invoke_runner_with_legacy_file_arguments(_main, arguments)
 
 
 def qualified_name(value: str) -> QualifiedName:
@@ -183,9 +190,9 @@ class FDEPLInterfaceResolverTest(unittest.TestCase):
             deployment_path.write_text(
                 'package deployment\nimport "service.fidl"\nspecification someip {}\n', encoding="utf-8"
             )
-            parsed_file = FrancaParser([deployment_path], [design_path]).parse_files()[deployment_path.resolve()]
+            parsed_file = make_parser([deployment_path], [design_path]).parse_files()[Path(deployment_path.name)]
             transformer = FDEPLTransformer(
-                {design_path.resolve(): self.design}, parsed_file, DeploymentPropertyApplier()
+                {Path(design_path.name): self.design}, parsed_file, DeploymentPropertyApplier()
             )
 
             deployment = transformer.fd_interface(qualified_name("a.b.c.Demo"))
@@ -308,10 +315,10 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                     "out { value {} } }\n}\n",
                     encoding="utf-8",
                 )
-                parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+                parser = make_parser(root_files=[deployment], dependency_files=[design])
                 parsed = parser.parse_files()
                 for rule in ("fd_attribute", "fd_method", "fd_broadcast", "fd_event_group", "fd_event_group_ref"):
-                    nodes = list(parsed[deployment.resolve()].parse_tree.find_data(rule))
+                    nodes = list(parsed[Path(deployment.name)].parse_tree.find_data(rule))
                     self.assertTrue(nodes)
                     for node in nodes:
                         if annotation:
@@ -322,7 +329,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 transformer = FrancaFileGraphTransformer(parsed)
                 transformer.transform_files()
 
-                model = transformer.transformed_files[deployment.resolve()]
+                model = transformer.transformed_files[Path("service.fdepl")]
                 self.assertEqual(len(model.interface_deployments), 1)
                 elements = model.interface_deployments[0].deployment_elements
                 self.assertEqual(len(elements), 4)
@@ -428,7 +435,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 with self.subTest(parameters=parameters):
                     ModelRegistry.elements.clear()
                     deployment.write_text(source % parameters, encoding="utf-8")
-                    parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+                    parser = make_parser(root_files=[deployment], dependency_files=[design])
                     transformer = FrancaFileGraphTransformer(parser.parse_files())
                     if expected is None:
                         with self.assertRaises((ValueError, VisitError)) as error:
@@ -457,11 +464,11 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 "define someip for interface a.b.c.Demo as Full { SomeIpServiceID = 40 }\n",
                 encoding="utf-8",
             )
-            parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+            parser = make_parser(root_files=[deployment], dependency_files=[design])
             transformer = FrancaFileGraphTransformer(parser.parse_files())
             transformer.transform_files()
-            interface = transformer.transformed_files[design.resolve()].interfaces[0]
-            deployments = transformer.transformed_files[deployment.resolve()].interface_deployments
+            interface = transformer.transformed_files[Path("service.fidl")].interfaces[0]
+            deployments = transformer.transformed_files[Path("service.fdepl")].interface_deployments
 
         self.assertEqual(len(deployments), 3)
         self.assertTrue(all(item.target is interface for item in deployments))
@@ -641,10 +648,10 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 "struct Payload { StructMarker = 3 counter { FieldMarker = 4 } }\n}\n",
                 encoding="utf-8",
             )
-            parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+            parser = make_parser(root_files=[deployment], dependency_files=[design])
             transformer = FrancaFileGraphTransformer(parser.parse_files())
             transformer.transform_files()
-            interface = transformer.transformed_files[design.resolve()].interfaces[0]
+            interface = transformer.transformed_files[Path("service.fidl")].interfaces[0]
 
             service_interface = next(iter(ModelRegistry.get_all_service_interfaces().values()))
         payload = interface.datatypes[0]
@@ -685,12 +692,12 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            parser = FrancaParser(root_files=[first], dependency_files=[second, design])
+            parser = make_parser(root_files=[first], dependency_files=[second, design])
             parsed_files = parser.parse_files()
             transformer = FrancaFileGraphTransformer(parsed_files)
             transformer.transform_files()
-            first_deployment = transformer.transformed_files[first.resolve()].interface_deployments[0]
-            second_deployment = transformer.transformed_files[second.resolve()].interface_deployments[0]
+            first_deployment = transformer.transformed_files[Path("first.fdepl")].interface_deployments[0]
+            second_deployment = transformer.transformed_files[Path("second.cdepl")].interface_deployments[0]
             self.assertIs(first_deployment.use_definitions[0], second_deployment)
             self.assertIs(second_deployment.use_definitions[0], first_deployment)
 
@@ -708,7 +715,8 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         )
 
         applier = DeploymentPropertyApplier()
-        parsed_first = parsed_files[first.resolve()]
+        parsed_first = parsed_files[Path(first.name)]
+        parsed_first.imports = transformer.transformed_files[Path("first.fdepl")].imported_files
         file_transformer = FDEPLTransformer(transformer.transformed_files, parsed_first, applier)
         file_transformer.transform_file()
         applier.apply_interface_deployments()
@@ -735,7 +743,13 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 encoding="utf-8",
             )
             manifest.write_text(
-                json.dumps({"srcs": [str(deployment)], "deps": [str(design)], "import_roots": [str(path)]}),
+                json.dumps(
+                    {
+                        "srcs": {str(path / "nested"): ["service.cdepl"]},
+                        "deps": {str(path): ["service.fidl"]},
+                        "metadata": {"source": "test"},
+                    }
+                ),
                 encoding="utf-8",
             )
 
@@ -757,14 +771,17 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         self.assertEqual(interfaces[0].deployment_binding.network, NetworkKind.SOMEIP)
         self.assertEqual(interfaces[0].service_id, 40)
 
-    def test_runner_combines_large_manifest_with_command_line_inputs(self) -> None:
+    def test_runner_reads_large_prefix_grouped_manifest(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory)
             manifest = path / "inputs.json"
             sources = [f"generated/{index:05d}/" + "long_directory/" * 8 + "service.fidl" for index in range(20000)]
-            dependencies = ["dependency with spaces.fidl"]
             manifest.write_text(
-                json.dumps({"srcs": sources, "deps": dependencies, "import_roots": ["manifest-root"]}),
+                json.dumps(
+                    {
+                        "srcs": {"manifest-root": sources},
+                    }
+                ),
                 encoding="utf-8",
             )
             self.assertGreater(manifest.stat().st_size, 2 * 1024 * 1024)
@@ -775,12 +792,6 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             ):
                 main(
                     [
-                        "--src",
-                        "direct.fidl",
-                        "--dep",
-                        "direct-dependency.fidl",
-                        "--import-root",
-                        "direct-root",
                         "--import-uri-prefix",
                         "workspace:/",
                         "--import-uri-prefix",
@@ -796,12 +807,12 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 )
 
             parser_class.assert_called_once_with(
-                root_files=[Path("direct.fidl")] + [Path(source) for source in sources],
-                dependency_files=[Path("direct-dependency.fidl"), Path(dependencies[0])],
+                root_files={"manifest-root": sources},
+                dependency_files={},
                 defined=["FEATURE"],
                 need_preprocessor=True,
-                import_roots=[Path("direct-root"), Path("manifest-root")],
                 import_uri_prefixes=["workspace:/", "alt_path_root/example_dependency/"],
+                design_files=[],
             )
 
     def test_runner_rejects_invalid_manifests_and_missing_sources(self) -> None:
@@ -811,8 +822,9 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             for content, message in (
                 ("not json", "cannot read file manifest"),
                 ("[]", "must be a JSON object"),
-                ('{"srcs": [1]}', "must be a list of non-empty paths"),
-                ('{"srcs": []}', "at least one source is required"),
+                ('{"srcs": [1], "deps": {}}', "must map prefixes to relative file-path lists"),
+                ('{"srcs": {}, "deps": {}}', "at least one source is required"),
+                ('{"deps": {}}', "must contain 'srcs'"),
             ):
                 with self.subTest(content=content), patch("sys.stderr", new_callable=StringIO) as error_output:
                     manifest.write_text(content, encoding="utf-8")
@@ -866,7 +878,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             for roots in (("someip.fdepl", "ipc.fdepl"), ("ipc.fdepl", "someip.fdepl")):
                 with self.subTest(roots=roots):
                     ModelRegistry.elements.clear()
-                    parser = FrancaParser(
+                    parser = make_parser(
                         root_files=[path / name for name in roots],
                         dependency_files=[path / name for name in sources if name not in roots],
                     )
@@ -940,7 +952,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                         ),
                         encoding="utf-8",
                     )
-                    parser = FrancaParser(root_files=[deployment], dependency_files=[design])
+                    parser = make_parser(root_files=[deployment], dependency_files=[design])
                     transformer = FrancaFileGraphTransformer(parser.parse_files())
                     transformer.transform_files()
                     interfaces = {
@@ -1013,7 +1025,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "input.fidl"
             path.write_text(source, encoding="utf-8")
-            parser = FrancaParser(
+            parser = make_parser(
                 root_files=[path],
                 dependency_files=[],
                 defined=["FEATURE"] if preprocess else [],

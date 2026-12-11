@@ -4,7 +4,9 @@ This package parses Franca files and transforms them into the shared ECU model.
 
 ## How to use
 
-### Python
+### Python (internal)
+
+The parser implementation is internal to the Franca parser package.
 
 Use `FrancaParser` to parse the input files, then `FrancaFileGraphTransformer` to transform them:
 
@@ -23,22 +25,37 @@ To use the PDU deployment grammar for `.fdepl` and `.cdepl`, enable it explicitl
 ```python
 parsed_files = FrancaParser(root_files, dependency_files, pdu_enabled=True).parse_files()
 ```
+Use `--interface-design-only` for design parsing, then `--interface-depl-only`
+with one `--model-pickles` path for deployment parsing.
+Both modes accept mixed inputs: design-only selects FIDL files, while deployment-only
+selects FDEPL and CDEPL files and uses the design pickle instead of FIDL sources.
+Without either mode, the existing parsing behavior is unchanged.
+The runner accepts input files only through `--file-manifest`. Its `srcs` and `deps`
+values map temporary physical prefixes to repository-relative file paths. Prefixes
+are used only to open files; imports, deduplication, transformed models, and pickles
+use repository-relative paths as file identities.
 
 ### Bazel
 
-Add the parser target to the target that runs the code:
+Use the shared parser macro to generate a registry pickle:
 
 ```python
-py_binary(
-    name="my_app",
-    srcs=["main.py"],
-    deps=["//score/parsers/franca_parser:franca_parser"],
+load("@score_inc_ecu_model//score/parsers/runner:parsers.bzl", "score_ecu_model_parser")
+
+score_ecu_model_parser(
+    name="my_model",
+    franca_srcs=["my_interface.fidl"],
+    interface_design_only=True,
 )
 ```
 
-If the application directly imports shared ECU model types, add their targets as direct dependencies as well:
-`//score/ecu_model/communication` for interfaces and members, `//score/ecu_model/data_types` for datatypes, and
-`//score/ecu_model` for `ModelRegistry`.
+The lower-level `franca_parse` macro uses `interface_design_only`,
+`interface_depl_only`, and `model_pickles` for these modes.
+
+Applications deserializing a registry containing a Franca design graph can depend on
+`@score_inc_ecu_model//score/parsers/franca_parser/model` for its model types, rather than the parser implementation.
+Add the relevant shared ECU model targets as direct dependencies too, including
+`@score_inc_ecu_model//score/ecu_model` for `ModelRegistry`.
 
 ## Tests
 

@@ -28,12 +28,18 @@ py_test(
         ":test_data",
         "//score/parsers/franca_parser/test/spec_files:someip",
     ],
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )
 
 py_test(
     name = "interface_deployment_property_applier_test",
     srcs = ["interface_deployment_property_applier_test.py"],
     data = [":test_data"],
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )

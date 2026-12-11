@@ -47,7 +47,7 @@ from score.parsers.franca_parser.model.fdepl.type_collection_deployment import (
     TypeCollectionDeployment,
 )
 from score.parsers.franca_parser.model.fidl.type_collection import TypeCollection
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 
 TEST_DATA_DIRECTORY = Path(__file__).parent / "test_data"
@@ -290,11 +290,9 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
     def test_interface_use_prefers_imported_type_collection_to_local_interface(self) -> None:
         transformer = self._transform("interface_use_priority.fdepl")
 
-        owner = transformer.transformed_files[
-            (INTERFACE_DATA_DIRECTORY / "interface_use_priority.fdepl").resolve()
-        ].interface_deployments[0]
+        owner = transformer.transformed_files[Path("interface/interface_use_priority.fdepl")].interface_deployments[0]
         reusable = transformer.transformed_files[
-            (INTERFACE_DATA_DIRECTORY / "imported_type_collection.fdepl").resolve()
+            Path("interface/imported_type_collection.fdepl")
         ].type_collection_deployments[0]
         self.assertIs(owner.use_definitions[0], reusable)
         self.assertEqual(reusable.target.datatypes[0].deployment_properties, {"Marker": 7})
@@ -389,12 +387,8 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
     def test_circular_imports_resolve_uses_and_preserve_deployment_order(self) -> None:
         transformer = self._transform("circular_root.fdepl")
 
-        first, last = transformer.transformed_files[
-            (INTERFACE_DATA_DIRECTORY / "circular_root.fdepl").resolve()
-        ].interface_deployments
-        imported = transformer.transformed_files[
-            (INTERFACE_DATA_DIRECTORY / "circular_imported.fdepl").resolve()
-        ].interface_deployments[0]
+        first, last = transformer.transformed_files[Path("interface/circular_root.fdepl")].interface_deployments
+        imported = transformer.transformed_files[Path("interface/circular_imported.fdepl")].interface_deployments[0]
         self.assertIs(first.use_definitions[0], imported)
         self.assertIs(imported.use_definitions[0], last)
         self.assertEqual(self._service().interface_deployment_properties, {"SomeIpServiceID": 3, "Marker": 3})
@@ -604,7 +598,7 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         dependencies = sorted(
             path for path in TEST_DATA_DIRECTORY.rglob("*") if path.suffix in (".fidl", ".fdepl") and path != source
         )
-        parser = FrancaParser(root_files=[source], dependency_files=dependencies)
+        parser = make_parser(root_files=[source], dependency_files=dependencies)
         transformer = FrancaFileGraphTransformer(parser.parse_files())
         transformer.transform_files()
         return transformer

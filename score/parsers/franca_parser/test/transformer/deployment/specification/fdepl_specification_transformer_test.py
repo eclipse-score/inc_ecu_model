@@ -20,7 +20,7 @@ from score.parsers.franca_parser.model.fdepl.specification import (
     DeploymentPropertyType,
     PropertyFlag,
 )
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.file_graph_transformer import (
     FrancaFileGraphTransformer,
 )
@@ -34,18 +34,18 @@ class FDEPLSpecificationTransformerTest(unittest.TestCase):
     def test_transform_files_given_architecture_and_ipc_specs_expect_inherited_typed_properties(self) -> None:
         architecture_file = SPECIFICATION_DIRECTORY / "score_architecture_deployment_spec.fdepl"
         ipc_file = SPECIFICATION_DIRECTORY / "score_network_IPC_deployment_spec.fdepl"
-        parser = FrancaParser(root_files=[ipc_file], dependency_files=[architecture_file])
+        parser = make_parser(root_files=[ipc_file], dependency_files=[architecture_file])
 
         parsed_files = parser.parse_files()
         self.assertEqual(
-            parsed_files[ipc_file.resolve()].imports[0].file_path,
-            architecture_file.resolve(),
+            parsed_files[Path(ipc_file.name)].imports[0].file_path,
+            Path(architecture_file.name),
         )
         transformer = FrancaFileGraphTransformer(parsed_files)
         transformer.transform_files()
 
-        architecture = transformer.transformed_files[architecture_file.resolve()].specifications[0]
-        ipc = transformer.transformed_files[ipc_file.resolve()].specifications[0]
+        architecture = transformer.transformed_files[Path(architecture_file.name)].specifications[0]
+        ipc = transformer.transformed_files[Path(ipc_file.name)].specifications[0]
         self.assertEqual(architecture.name.as_str, "architecture")
         self.assertEqual(
             architecture.hosts["devices"]["ScoreProperty065"].type_reference.property_type, DeploymentPropertyType.ENUM

@@ -39,7 +39,7 @@ from score.parsers.franca_parser.model.fdepl.type_collection_deployment import (
 )
 from score.parsers.franca_parser.model.fidl.fidl_file import FIDLFileModel
 from score.parsers.franca_parser.model.fidl.type_collection import TypeCollection
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.fdepl_transformer import FDEPLTransformer
 from score.parsers.franca_parser.transformer.file_graph_transformer import (
     FrancaFileGraphTransformer,
@@ -66,10 +66,10 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
                 "define someip for typeCollection demo.Types {}\n",
                 encoding="utf-8",
             )
-            parsed_file = FrancaParser([deployment_path], [design_path]).parse_files()[deployment_path.resolve()]
+            parsed_file = make_parser([deployment_path], [design_path]).parse_files()[Path(deployment_path.name)]
             target = TypeCollection(name=Identifier("Types"))
             design = FIDLFileModel(
-                file_path=design_path.resolve(),
+                file_path=Path(design_path.name),
                 namespace=QualifiedName((Identifier("demo"),)),
                 type_collections=[target],
             )
@@ -141,7 +141,7 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
         deployment_file = TEST_DATA_DIRECTORY / "anonymous_someip_deployment.fdepl"
         specification_file = TEST_DATA_DIRECTORY / "test_deployment_spec.fdepl"
         types_file = TEST_DATA_DIRECTORY / "anonymous_types.fidl"
-        parser = FrancaParser(
+        parser = make_parser(
             root_files=[deployment_file],
             dependency_files=[specification_file, types_file],
         )
@@ -149,7 +149,7 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
         transformer = FrancaFileGraphTransformer(parser.parse_files())
         transformer.transform_files()
 
-        deployment = transformer.transformed_files[deployment_file.resolve()].type_collection_deployments[0]
+        deployment = transformer.transformed_files[Path(deployment_file.name)].type_collection_deployments[0]
         self.assertIsNone(deployment.target.name)
         self.assertEqual(deployment.target.datatypes[0].name.as_str, "Payload")
 
@@ -157,7 +157,7 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
         deployment_file = TEST_DATA_DIRECTORY / "score_type_collection_someip_deployment.fdepl"
         specification_file = TEST_DATA_DIRECTORY / "test_deployment_spec.fdepl"
         types_file = TEST_DATA_DIRECTORY / "score_type_collection_types.fidl"
-        parser = FrancaParser(
+        parser = make_parser(
             root_files=[deployment_file],
             dependency_files=[specification_file, types_file],
         )
@@ -165,7 +165,7 @@ class FDEPLTypeCollectionTransformerTest(unittest.TestCase):
         transformer = FrancaFileGraphTransformer(parser.parse_files())
         transformer.transform_files()
 
-        deployment = transformer.transformed_files[deployment_file.resolve()].type_collection_deployments[0]
+        deployment = transformer.transformed_files[Path(deployment_file.name)].type_collection_deployments[0]
         self.assertEqual(deployment.specification.name.as_str, "someip")
         self.assertEqual(deployment.target.name.as_str, "SampleTypes")
         self.assertEqual(deployment.name.as_str, "SampleTypesSomeipDeployment")

@@ -1053,6 +1053,12 @@ _classmethod_
 
 Return a snapshot of deployed service interfaces, optionally filtered by network.
 
+#### `get_all_parsed_file_graphs(cls) -> 'dict[UUID, RegisteredModelElement]'`
+
+_classmethod_
+
+Return a snapshot of registered parsed file graphs.
+
 #### `serialize(cls) -> 'bytes'`
 
 _classmethod_
@@ -1113,3 +1119,4 @@ Categories supported by the model registry.
 | --- | --- |
 | `DATA_TYPES` | `'data_types'` |
 | `SERVICE_INTERFACES` | `'service_interfaces'` |
+| `PARSED_FILE_GRAPHS` | `'parsed_file_graphs'` |
