@@ -19,6 +19,8 @@ py_test(
     srcs = ["model_test.py"],
     deps = [
         "//score/ecu_model",
+        "//score/ecu_model:common",
+        "//score/ecu_model/communication",
         "@pypi//pydantic",
     ],
 )

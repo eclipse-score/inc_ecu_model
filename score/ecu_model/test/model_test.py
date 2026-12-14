@@ -14,10 +14,14 @@
 import pickle
 import unittest
 from typing import ClassVar
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 
+from score.ecu_model.common.version import Version
+from score.ecu_model.communication.binding import CommunicationBinding, NetworkKind, ProtocolKind
+from score.ecu_model.communication.service_interface import InterfaceDefinition, ServiceInterface
 from score.ecu_model.model import ModelElement, ModelRegistry, RegisteredModelElement
 from score.ecu_model.model_category import ModelCategory
 
@@ -52,6 +56,35 @@ class TestModelElement(unittest.TestCase):
 
 
 class TestModelRegistry(unittest.TestCase):
+    def test_service_interface_queries_filter_network_without_changing_registry(self) -> None:
+        with patch.object(ModelRegistry, "elements", {}):
+            self.assertEqual(ModelRegistry.get_all_service_interfaces(), {})
+            self.assertEqual(ModelRegistry.get_all_service_interfaces(network=NetworkKind.SOMEIP), {})
+            design = InterfaceDefinition(name="API", version=Version())
+            bindings = (
+                CommunicationBinding(protocol=ProtocolKind.ARA_COM, network=NetworkKind.SOMEIP),
+                CommunicationBinding(protocol=ProtocolKind.MW_COM, network=NetworkKind.SOMEIP),
+                CommunicationBinding(protocol=ProtocolKind.MW_COM, network=NetworkKind.IPC),
+                None,
+            )
+            services = [
+                ServiceInterface(name=f"Service{index}", design_element=design, deployment_binding=binding)
+                for index, binding in enumerate(bindings)
+            ]
+            expected = {service.id: service for service in services}
+            self.assertEqual(ModelRegistry.get_all_service_interfaces(), expected)
+            self.assertEqual(ModelRegistry.get_all_service_interfaces(network=None), expected)
+            someip = ModelRegistry.get_all_service_interfaces(network=NetworkKind.SOMEIP)
+            self.assertEqual(someip, {service.id: service for service in services[:2]})
+            self.assertEqual(
+                ModelRegistry.get_all_service_interfaces(network=NetworkKind.IPC),
+                {services[2].id: services[2]},
+            )
+            someip.clear()
+            snapshot = ModelRegistry.get_all_service_interfaces()
+            snapshot.clear()
+            self.assertEqual(ModelRegistry.get_all_service_interfaces(), expected)
+
     def test_root_instantiation_succeeds(self) -> None:
         root = ModelRegistry()
         self.assertIsInstance(root, ModelRegistry)

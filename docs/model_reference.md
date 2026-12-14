@@ -1047,11 +1047,11 @@ _classmethod_
 
 Return a snapshot of all registered data type definitions.
 
-#### `get_all_service_interfaces(cls) -> 'dict[UUID, ServiceInterface]'`
+#### `get_all_service_interfaces(cls, *, network: 'NetworkKind | None' = None) -> 'dict[UUID, ServiceInterface]'`
 
 _classmethod_
 
-Return a snapshot of all registered deployed service interfaces.
+Return a snapshot of deployed service interfaces, optionally filtered by network.
 
 #### `serialize(cls) -> 'bytes'`
 
