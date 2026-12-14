@@ -11,9 +11,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-bazel_dep(name = "score_ecu_model", version = "0.0.0")
+bazel_dep(name = "score_inc_ecu_model", version = "0.0.0")
 local_path_override(
-    module_name = "score_ecu_model",
+    module_name = "score_inc_ecu_model",
     path = "..",
 )
 

@@ -16,5 +16,5 @@ py_binary(
     name = "example",
     srcs = ["main.py"],
     main = "main.py",
-    deps = ["@score_ecu_model//score/ecu_model"],
+    deps = ["@score_inc_ecu_model//score/ecu_model"],
 )

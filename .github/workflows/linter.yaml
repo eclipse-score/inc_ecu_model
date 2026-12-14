@@ -14,6 +14,7 @@
 name: "Linter Checks"
 
 on:
+  workflow_call:
   merge_group:
     types: [ checks_requested ]
   pull_request:
@@ -100,7 +101,6 @@ jobs:
       - uses: ./.github/actions/prepare_bazel_environment
 
       - name: Install Aspect CLI
-        if: inputs.fetch-only != 'true'
         # v2026.26.9 (https://github.com/aspect-build/setup-aspect/releases/tag/v2026.26.9)
         uses: aspect-build/setup-aspect@2306377a61c45954ab2df7c7311698b109364352
         with:
@@ -112,12 +112,7 @@ jobs:
           disk-cache: "false"
           repository-cache: "false"
 
-      - name: Fetch dependencies (--nobuild)
-        if: inputs.fetch-only == 'true'
-        run: bazel build --nobuild --config=ci --config=${{ matrix.bazel-config }} //...
-
       - name: Run ${{ matrix.id }} via aspect lint
-        if: inputs.fetch-only != 'true'
         id: run-lint
         run: |
           # --bazel-flag=--config=${{ matrix.bazel-config }} reuses the same aspect + toolchain configuration as
@@ -144,10 +139,10 @@ jobs:
           # rule (see eclipse-csi/otterdog#639). Until that lands, fall back to gating via aspect's own exit code:
           # `--strategy=hard` (fails on any error-severity finding in any linted target) for PR/push/merge_group runs, where
           # the result should actually gate the job;
-          # `--strategy=soft` (never fails) for other triggers (e.g. nightly, manual dispatch), which only want the
+          # `--strategy=soft` (never fails) for other triggers (e.g. nightly), which only want the
           # report/SARIF, not a pass/fail verdict.
           case "${{ github.event_name }}" in
-            pull_request|push|merge_group) STRATEGY=hard ;;
+            pull_request|push|merge_group|workflow_dispatch) STRATEGY=hard ;;
             *) STRATEGY=soft ;;
           esac
 
@@ -165,7 +160,7 @@ jobs:
             -- //... 2>&1 | tee "${{ matrix.id }}_raw.log"
 
       - name: Collect SARIF reports
-        if: ${{ !cancelled() && inputs.fetch-only != 'true' }}
+        if: ${{ !cancelled() }}
         id: sarif
         uses: ./.github/actions/merge_sarif_reports
         with:
@@ -173,7 +168,7 @@ jobs:
           output-file: ${{ matrix.id }}.sarif
 
       - name: Install jq
-        if: ${{ !cancelled() && inputs.fetch-only != 'true' && matrix.id == 'ruff' && steps.sarif.outcome == 'success' }}
+        if: ${{ !cancelled() && matrix.id == 'ruff' && steps.sarif.outcome == 'success' }}
         run: |
           sudo apt-get update
           sudo apt-get install --yes jq
@@ -185,7 +180,7 @@ jobs:
         # fixinf this would require an upstream fix in ruff as well as in rules_int, the first one has been open for
         # for 2 years, see https://github.com/astral-sh/ruff/issues/14985.
         # TODO: remove once aspect-build/rules_lint emits native Ruff SARIF.
-        if: ${{ !cancelled() && inputs.fetch-only != 'true' && matrix.id == 'ruff' && steps.sarif.outcome == 'success' }}
+        if: ${{ !cancelled() && matrix.id == 'ruff' && steps.sarif.outcome == 'success' }}
         run: |
           jq '.runs |= map(
                 .results |= map(.ruleId //= ((.message.text | capture("^(?<id>[A-Z]+[0-9]+)") | .id) // "ruff"))
@@ -194,7 +189,7 @@ jobs:
           mv ruff.sarif.tmp ruff.sarif
 
       - name: Upload SARIF reports to GitHub Code Scanning
-        if: ${{ !cancelled() && inputs.fetch-only != 'true' }}
+        if: ${{ !cancelled() }}
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: ${{ matrix.id }}.sarif
@@ -206,7 +201,7 @@ jobs:
           wait-for-processing: true
 
       - name: Upload ${{ matrix.id }} findings as artifact
-        if: ${{ !cancelled() && inputs.fetch-only != 'true' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.id }}-findings
