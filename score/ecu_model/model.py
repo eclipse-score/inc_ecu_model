@@ -26,6 +26,7 @@ from pydantic import (
 from score.ecu_model.model_category import ModelCategory
 
 if TYPE_CHECKING:
+    from score.ecu_model.communication.binding import NetworkKind
     from score.ecu_model.communication.service_interface import ServiceInterface
     from score.ecu_model.data_types.common import DataTypeBase
 
@@ -83,10 +84,17 @@ class ModelRegistry:
         return dict(elements)
 
     @classmethod
-    def get_all_service_interfaces(cls) -> dict[UUID, ServiceInterface]:
-        """Return a snapshot of all registered deployed service interfaces."""
+    def get_all_service_interfaces(cls, *, network: NetworkKind | None = None) -> dict[UUID, ServiceInterface]:
+        """Return a snapshot of deployed service interfaces, optionally filtered by network."""
         elements = cls.elements.get(ModelCategory.SERVICE_INTERFACES.value, {})
-        return dict(elements)
+        if network is None:
+            return dict(elements)
+
+        return {
+            identity: element
+            for identity, element in elements.items()
+            if element.deployment_binding is not None and element.deployment_binding.network == network
+        }
 
     @classmethod
     def serialize(cls) -> bytes:

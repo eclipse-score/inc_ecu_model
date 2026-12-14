@@ -14,6 +14,7 @@
 name: "Build & Test (Host)"
 
 on:
+  workflow_call:
   merge_group:
     types: [ checks_requested ]
   pull_request:
@@ -42,7 +43,7 @@ jobs:
         run: bazel test //... --build_tests_only
 
       - name: Upload failed Bazel test logs
-        if: inputs.fetch-only != 'true' && failure() && steps.run-tests.outcome == 'failure'
+        if: failure() && steps.run-tests.outcome == 'failure'
         uses: ./.github/actions/upload_bazel_testlogs_on_failure
         with:
           artifact-name: bazel-testlogs-no-config
@@ -55,8 +56,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      # Required by actions/upload-code-coverage to publish results to Code Quality.
-      code-quality: write
     steps:
       - uses: actions/checkout@v6.0.2
         with:

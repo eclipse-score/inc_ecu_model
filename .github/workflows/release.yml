@@ -1,0 +1,140 @@
+# *******************************************************************************
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
+#
+# See the NOTICE file(s) distributed with this work for additional
+# information regarding copyright ownership.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# SPDX-License-Identifier: Apache-2.0
+# *******************************************************************************
+
+name: Release
+run-name: Release ${{ inputs.release_tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (for example, v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+  security-events: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  validate-release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Validate branch and release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Releases must run from main."
+            exit 1
+          fi
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release tags must use vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          existing_tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$RELEASE_TAG" <<< "$existing_tags"; then
+            echo "::error::The release tag already exists."
+            exit 1
+          fi
+          existing_releases=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name')
+          if grep -Fxq "$RELEASE_TAG" <<< "$existing_releases"; then
+            echo "::error::A release with this tag already exists."
+            exit 1
+          fi
+
+  build-and-test:
+    needs: validate-release
+    uses: ./.github/workflows/build_and_test_no_config.yml
+
+  lint:
+    needs: validate-release
+    uses: ./.github/workflows/linter.yaml
+
+  create-draft-release:
+    needs:
+      - build-and-test
+      - lint
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Create draft release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$RELEASE_TAG" \
+            --draft \
+            --generate-notes
+
+  upload-reports:
+    needs: create-draft-release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download Python coverage report
+        uses: actions/download-artifact@v4
+        with:
+          name: python-coverage-html
+          path: release-reports/coverage
+
+      - name: Download Buildifier report
+        uses: actions/download-artifact@v4
+        with:
+          name: buildifier-findings
+          path: release-reports/buildifier
+
+      - name: Download Ruff report
+        uses: actions/download-artifact@v4
+        with:
+          name: ruff-findings
+          path: release-reports/ruff
+
+      - name: Package and upload quality reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          archive="ecu-model-quality-reports-$RELEASE_TAG.tar.gz"
+          tar -czf "$archive" -C release-reports .
+          gh release upload "$RELEASE_TAG" "$archive" --repo "$GITHUB_REPOSITORY"
+
+  delete-draft-on-failure:
+    needs:
+      - create-draft-release
+      - upload-reports
+    if: ${{ always() && needs.create-draft-release.result == 'success' && needs.upload-reports.result != 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Delete this run's draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: gh release delete "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --yes
