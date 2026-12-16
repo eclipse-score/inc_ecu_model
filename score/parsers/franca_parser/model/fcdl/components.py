@@ -15,11 +15,10 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Optional
 
-from franca_classmodel.common.franca_file import ConditionSet, FrancaModelElement, ValidIdentifier
-
-from score.parsers.franca_parser.model.fcdl.activity import Activity
+from score.ecu_model.data_types.identifier import Identifier
 from score.parsers.franca_parser.model.fcdl.delegate import Delegate
 from score.parsers.franca_parser.model.fcdl.ports import FCPort, FCSignalPort
+from score.parsers.franca_parser.model.franca_file import ConditionSet, FrancaModelElement
 
 
 class ComponentType(Enum):
@@ -40,7 +39,7 @@ class PrototypeInjection:
 
 @dataclass
 class Prototype:
-    name: ValidIdentifier = None
+    name: Identifier = None
     component_instance: "Component" = None
     container: Any = None
     condition: ConditionSet | None = None
@@ -53,12 +52,6 @@ class AssemblyConnector:
     source: FCPort = None  # type REQUIRED
     destination: FCPort = None  # type PROVIDED
     condition: ConditionSet | None = None
-
-
-@dataclass
-class ActivityReference:
-    name: str = None
-    activity_instance: Activity = None
 
 
 @dataclass
@@ -86,6 +79,5 @@ class Component(FrancaModelElement):
     delegates: list[Delegate] | None = field(default_factory=list)
     injections: list[PrototypeInjection] | None = field(default_factory=list)
     assemblies: list[AssemblyConnector] | None = field(default_factory=list)
-    activities: list[ActivityReference] | None = field(default_factory=list)
     activity_broadcast_delegates: list[ActivityBroadcastDelegation] | None = field(default_factory=list)
     activity_attribute_delegates: list[ActivityAttributeDelegation] | None = field(default_factory=list)

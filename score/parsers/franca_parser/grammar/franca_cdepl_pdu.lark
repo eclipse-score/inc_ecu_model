@@ -32,15 +32,15 @@ fd_pdu_related_root_element: \
     "define" fd_fqn \
         "for" ( \
                 fd_overwritable_root_element \
-                | fd_signal
-                | fd_pdu
-                | fd_pdu_multiplex
-                | fd_pdu_secured
-                | fd_frame
-                | fd_bus
-                | fd_pdu_triggering
-                // | fd_pdu_timing
+                | fd_signal \
+                | fd_pdu \
+                | fd_pdu_multiplex \
+                | fd_pdu_secured \
+                | fd_frame \
+                | fd_bus \
+                | fd_pdu_triggering \
         )
+        // | fd_pdu_timing
 
 //  FRAME DEPLOYMENTS
 // ------------------------------------------------------------------------------------------------

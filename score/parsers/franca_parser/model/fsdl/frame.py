@@ -13,8 +13,7 @@
 
 from dataclasses import dataclass, field
 
-from franca_classmodel.depl.pdu_cdepl.elements.pdu_deployment import AbstractPduTimingDeployment
-
+from score.parsers.franca_parser.model.cdepl.pdu.pdu_deployment import AbstractPduTimingDeployment
 from score.parsers.franca_parser.model.fsdl.pdu import FSigPduRef
 from score.parsers.franca_parser.model.fsdl.sig_model_element import FSigModelElement
 

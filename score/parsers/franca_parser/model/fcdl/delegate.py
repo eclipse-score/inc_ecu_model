@@ -13,9 +13,8 @@
 
 from dataclasses import dataclass
 
-from franca_classmodel.common.franca_file import ConditionSet
-
 from score.parsers.franca_parser.model.fcdl.ports import FCPort
+from score.parsers.franca_parser.model.franca_file import ConditionSet
 
 
 @dataclass

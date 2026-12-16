@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-"""Collect resolved FIDL imports from an already parsed Lark tree."""
+"""Collect resolved Franca imports from an already parsed Lark tree."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -52,7 +52,7 @@ class FrancaImportTransformer(FrancaFileTransformer):
     @staticmethod
     @v_args(inline=True)
     def f_imported_fqn(namespace: QualifiedName) -> QualifiedName:
-        """Expose the namespace wrapped by the FIDL import grammar."""
+        """Expose the namespace wrapped by the Franca import grammar."""
         return namespace
 
     @staticmethod

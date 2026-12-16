@@ -15,10 +15,9 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from franca_classmodel.common.franca_file import FrancaModelElement
-
 from score.ecu_model.communication.service_interface import Attribute, Broadcast, Method
 from score.parsers.franca_parser.model.fcdl.ports import FCPort, Port
+from score.parsers.franca_parser.model.franca_file import FrancaModelElement
 
 
 class DebounceType(Enum):

@@ -13,9 +13,10 @@
 
 from dataclasses import dataclass, field
 
-from franca_classmodel.common.franca_file import FrancaModelElement, ValidIdentifier
+from score.ecu_model.data_types.identifier import Identifier
+from score.parsers.franca_parser.model.franca_file import FrancaModelElement
 
 
 @dataclass
 class FSigModelElement(FrancaModelElement):
-    aliases: list[ValidIdentifier] = field(default_factory=list)
+    aliases: list[Identifier] = field(default_factory=list)

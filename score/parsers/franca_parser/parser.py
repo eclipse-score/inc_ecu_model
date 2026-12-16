@@ -28,7 +28,7 @@ from score.parsers.franca_parser.transformer.import_transformer import (
 
 
 class FrancaParser:
-    """Parse declared FIDL and FDEPL files with their imports exactly once."""
+    """Parse declared Franca files with their imports exactly once."""
 
     _grammar_parser_cache: ClassVar[dict[str, Lark]] = {}
 
@@ -40,6 +40,7 @@ class FrancaParser:
         need_preprocessor: bool = False,
         import_roots: list[Path] | None = None,
         import_uri_prefixes: list[str] | None = None,
+        pdu_enabled: bool = False,
     ) -> None:
         """
         Initialize the FrancaParser with root files, dependency files, and optional preprocessor settings.
@@ -51,6 +52,7 @@ class FrancaParser:
         :param need_preprocessor: Flag indicating whether preprocessing is needed.
         :param import_roots: Additional directories to search for declared imports, in priority order.
         :param import_uri_prefixes: URI prefixes ending in '/' to strip; the first matching prefix is used.
+        :param pdu_enabled: Use PDU deployment grammar for FDEPL and CDEPL files.
         """
         self._root_files = root_files
         self._allowed_files = {path.resolve() for path in root_files + dependency_files}
@@ -63,8 +65,10 @@ class FrancaParser:
         self._grammar_directory = Path(__file__).parent / "grammar"
         self._grammar_names = {
             ".fidl": "franca_fidl.lark",
-            ".fdepl": "franca_fdepl.lark",
-            ".cdepl": "franca_fdepl.lark",
+            ".fcdl": "franca_fcdl.lark",
+            ".fsdl": "franca_fsdl.lark",
+            ".fdepl": "franca_cdepl_pdu.lark" if pdu_enabled else "franca_fdepl.lark",
+            ".cdepl": "franca_cdepl_pdu.lark" if pdu_enabled else "franca_fdepl.lark",
         }
         # Reuse grammar parser instances across parser objects in the same process.
         self._parsers = self._grammar_parser_cache
@@ -114,13 +118,13 @@ class FrancaParser:
         grammar_name = self._grammar_names.get(suffix)
         if grammar_name is None:
             raise ValueError(f"Unsupported Franca source type: {file_path}")
-        if suffix not in self._parsers:
-            self._parsers[suffix] = Lark(
+        if grammar_name not in self._parsers:
+            self._parsers[grammar_name] = Lark(
                 (self._grammar_directory / grammar_name).read_text(),
                 parser="lalr",
                 import_paths=[self._grammar_directory],
             )
-        return self._parsers[suffix]
+        return self._parsers[grammar_name]
 
     def _resolve_import_path(self, importing_file: Path, import_uri: str) -> Path:
         """Resolve an imported Franca file if it was declared as a source or dependency."""
