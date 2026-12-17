@@ -1,0 +1,21 @@
+package test.start
+
+import comp.imports.* from "ComponentImports.fidl"
+
+
+service component BaseServiceComponent {
+    provides MyTestInterface as Test_P fully
+}
+
+
+device component ImportedDev {
+    requires comp.imports.MyTestInterface as R_port fully
+}
+
+device component TestECUSoftware {
+    requires comp.imports.MyTestInterface as SingleBroadcastInterfaceTestSystemRPort1 fully
+}
+
+root component TestECUSoftware_Root {
+    contains TestECUSoftware as TestECUSoftware_Instance
+}

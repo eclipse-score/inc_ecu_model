@@ -1,0 +1,4 @@
+package base.spec
+
+specification someSpecification {
+}

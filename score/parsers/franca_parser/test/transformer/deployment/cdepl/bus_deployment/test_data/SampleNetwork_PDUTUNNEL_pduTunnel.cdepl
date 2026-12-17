@@ -1,0 +1,33 @@
+package example.SampleNetwork.Channels
+
+import network.* from "tests/deployment_specifications/network_fieldbus_deployment_spec.cdepl"
+import network.* from "tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"
+import example.sample.Frames.* from "frames_depl.cdepl"
+import example.sample.Pdus.* from "pdus_depl.cdepl"
+import example.SampleNetwork.Channels.* from "SampleNetwork.fsdl"
+import example.SampleNetwork.Frames.* from "Frames.fsdl"
+
+<**
+    @description: [de] Sample_component_group
+
+                  $AUTHORIZED_IPSEC_COM: (SampleComponentA, SampleComponent21, SampleComponent21Gateway, SampleComponentPrimary, SampleComponentMiddle, SampleComponentDisplay, SampleComponentB, SampleComponentC, SampleComponentD, SampleComponentExtended, SampleComponentAdditional, SampleComponentAuxiliary)
+
+    @external_id: oid=_dbce336053994a28a833c699fa751688
+**>
+define network.pduTunnel for bus InSampleSystem as InSampleSystem_PDUTUNNEL {
+    FieldbusBusBitOrder = increasing
+    frame SampleFrame_PDUTUNNEL as SampleFrame_PDUTUNNEL_nested {
+        pdu SampleFrame_PDUTUNNEL1 as SampleFrame_PDUTUNNEL_nested1 {
+            triggeringref example.sample.Pdus.SampleFrame_Triggering_InSampleSystem_PduTunnel
+        }
+    }
+    frame Payload_PDUTUNNEL as Payload_PDUTUNNEL_nested {
+        param=2
+        pdu Payload_PDUTUNNEL1 as Payload_PDUTUNNEL_nested1 {
+            triggeringref example.sample.Pdus.Payload_Triggering_InSampleSystem_PduTunnel
+        }
+    }
+    frame local_frame as local_frame_nested {
+    }
+}
+define network.pduTunnel for frame frame0 as local_frame {}

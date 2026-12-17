@@ -28,7 +28,11 @@ py_library(
         "fidl/type_collection.py",
         "franca_file.py",
         "parsed_file.py",
-    ],
+    ] + glob([
+        "cdepl/**/*.py",
+        "fcdl/**/*.py",
+        "fsdl/**/*.py",
+    ]),
     visibility = [
         "//score/parsers/franca_parser:__pkg__",
         "//score/parsers/franca_parser:__subpackages__",

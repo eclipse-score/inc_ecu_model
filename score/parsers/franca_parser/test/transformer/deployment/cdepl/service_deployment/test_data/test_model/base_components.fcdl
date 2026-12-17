@@ -1,0 +1,16 @@
+package base.components
+
+import base.interface.* from "base_interface.fidl"
+
+device component TestDeviceC {
+    provides SomeInterface as SomeInterfacePPort
+}
+
+service component TestApplicationBase {
+    requires SomeInterface as SomeInterfaceRPort
+}
+
+root component TestSystem {
+    contains TestApplicationBase as TestApplicationInstance
+    contains TestDeviceC as TestDeviceC_Instance
+}

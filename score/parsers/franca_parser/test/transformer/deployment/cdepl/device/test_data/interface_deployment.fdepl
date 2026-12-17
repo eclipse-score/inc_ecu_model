@@ -1,0 +1,13 @@
+package application
+
+import "platform/aas/tools/franca/deployment_specifications/network_SOMEIP_deployment_spec.fdepl"
+import "interfaces.fidl"
+
+
+define network.someip for interface application.serviceInterface as SomeipServiceInterfaceDeployment {
+	SomeIpServiceID = 1
+	attribute att { }
+	eventgroup someEventGroup {
+        EventGroupIdentifier = 2
+  	}
+}

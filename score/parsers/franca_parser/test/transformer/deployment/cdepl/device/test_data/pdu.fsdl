@@ -1,0 +1,7 @@
+package y24cw09.Eth4.example.sample.Pdus
+
+pdu SampleSignal1 {}
+
+pdu SampleSignal2 {}
+
+bus SampleInternal {}

@@ -1,0 +1,7 @@
+package example.pdus
+
+pdu PDU {
+    contains SIG_STRING offset 0
+    qualifier QUAL_FLOAT offset 8
+    QUAL_FLOAT_1 offset 8
+}

@@ -1,0 +1,31 @@
+package example.bus
+
+<**
+    @external_id: oid=_5FBCEC865ACD4F0D94E4EE57CB231E72
+**>
+( #SAMPLE25 ) bus bus0 alias bus0a alias "bus0b" {
+    contains frame0 {
+        exclude_pdu {
+            pdu0
+            pdu1
+        }
+    }
+}
+
+( #SAMPLE25 )
+bus bus1 {
+    contains local_frame0 {
+        exclude_pdu {
+            local_pdu0
+        }
+    }
+}
+
+frame local_frame0 bigEndian {
+    contains local_pdu0 offset 0
+    contains local_pdu1 offset 4
+}
+
+pdu local_pdu0 {}
+
+pdu local_pdu1 {}

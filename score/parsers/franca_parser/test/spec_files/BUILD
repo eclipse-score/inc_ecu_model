@@ -17,7 +17,7 @@ filegroup(
         "score_architecture_deployment_spec.fdepl",
         "score_network_IPC_deployment_spec.fdepl",
     ],
-    visibility = ["//visibility:public"],
+    visibility = ["//score/parsers/franca_parser/test:__subpackages__"],
 )
 
 filegroup(
@@ -27,5 +27,5 @@ filegroup(
         "score_network_SOMEIP_deployment_spec.fdepl",
         "score_network_ethernet_deployment_spec.cdepl",
     ],
-    visibility = ["//visibility:public"],
+    visibility = ["//score/parsers/franca_parser/test:__subpackages__"],
 )

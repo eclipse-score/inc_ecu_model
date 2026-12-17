@@ -1,0 +1,4 @@
+package example.PartialNetworks
+
+partial_networks partialNetworks {
+}

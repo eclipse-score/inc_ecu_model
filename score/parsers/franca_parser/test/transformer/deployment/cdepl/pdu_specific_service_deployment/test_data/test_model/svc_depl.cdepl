@@ -1,0 +1,21 @@
+package example.pdu.svc_depl
+
+// import network.* from "tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"
+// import SampleNode.* from "tests/deployment_specifications/architecture_deployment_spec.fdepl"
+// import example.pdu.dvc_comp.* from "dvc_comp.fcdl"
+
+define system.architecture for service System.SampleNode as SampleNode_Service {
+    send TestPDU_Tunnel_Tx_01_TxPort on network.pduTunnel as TestPDU_Tunnel_Tx_01_TxPort_PDUTUNNEL {
+        someParameter = "someValue"
+        signal test_signal_1 {
+            someParameter = "someValue"
+        }
+    }
+
+    receive TestPDU_Tunnel_Rx_01_RxPort on network.pduTunnel as TestPDU_Tunnel_Rx_01_RxPort_PDUTUNNEL {
+        someParameter = "someValue"
+        pdu test_pdu_1 {
+            someParameter = "someValue"
+        }
+    }
+}

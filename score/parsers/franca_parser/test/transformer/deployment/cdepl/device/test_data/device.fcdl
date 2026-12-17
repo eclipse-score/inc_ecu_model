@@ -1,0 +1,5 @@
+package example.platform.test
+
+device some_Device {
+    adapter some_adapter
+}

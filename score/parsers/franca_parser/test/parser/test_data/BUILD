@@ -24,5 +24,5 @@ exports_files(
 filegroup(
     name = "fidl_files",
     srcs = glob(["*.fidl"]),
-    visibility = ["//visibility:public"],
+    visibility = ["//score/parsers/franca_parser/test:__subpackages__"],
 )

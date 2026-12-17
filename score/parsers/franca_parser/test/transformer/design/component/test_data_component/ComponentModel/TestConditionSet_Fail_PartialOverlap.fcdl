@@ -1,0 +1,10 @@
+package test.components
+
+import comp.imports.* from "ComponentImports.fidl"
+
+// Scenario: parent (#SAMPLE25 #SAMPLE30), child (#SAMPLE25 #SAMPLE35) — partial overlap, extra #SAMPLE35 → FAIL
+(#SAMPLE25 #SAMPLE30)
+device component PartialOverlapComponent {
+    (#SAMPLE25 #SAMPLE35)
+    requires comp.imports.MyTestInterface as FailPort fully
+}

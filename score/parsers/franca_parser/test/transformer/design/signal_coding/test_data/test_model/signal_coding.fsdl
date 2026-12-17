@@ -1,0 +1,20 @@
+package example.signal_coding
+
+coding integer_type_0 alias test_alias_id alias "test_alias_str" is unsigned Integer bitsize 4 invalid 15 initial 150 measured as unit0 {
+    numerical [0..72057594037927932] offset 2.1 factor -2.3e+35
+    bitfield {
+        bitfield_literal_0 <UNAVAILABLE> alias "bitfield0a" = 0xF0 mask 0b111111
+        bitfield_literal_1 = 0 mask 0xF0
+    }
+    enumeration {
+        enumerator_0<UNAVAILABLE> alias "enumerator0a"=1
+        enumerator_1=2
+    }
+}
+
+coding string_type_0 is String[0x10..0x20] termination ff encoding windows
+coding string_type_1 is String[0x10..0x20] encoding windows
+coding byte_type_0 is Byte[20]
+coding float_type_0 is Float bitsize 32
+coding integer_type_1 alias test_alias_id alias "test_alias_str" is unsigned Integer bitsize 4 invalid 15 initial 150 measured as unit1 {}
+unit unit1

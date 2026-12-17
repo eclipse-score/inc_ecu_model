@@ -1,0 +1,50 @@
+package test.components
+
+import comp.imports.* from "ComponentImports.fidl"
+import test.start.* from "TestStart.fcdl"
+
+device ADCAM_low {
+    <**
+     @external_id: oid=_029C5C348B7843ED8A15420B460D55FF
+    **>
+	adapter ethernetAdapter
+    adapter ADCAM_lowController
+    switch VirtualSwitchADCAM_low {
+        adapter couplingPort1
+        adapter couplingPort2 wired_to ADCAM_lowController
+    }
+	daisy_chain daisy_chain0 {
+        adapter adapter0 wired_to ethernetAdapter
+    }
+}
+
+device component TestECUSoftware {
+  requires comp.imports.MyTestInterface as SingleBroadcastInterfaceTestSystemRPort fully
+  provides FullyInterface as FullyInterface_ECURPort
+}
+
+
+component BaseRoot {
+  provides FullyInterface as BasePPort
+}
+
+root component mockEcu_Blackbox_Root extends BaseRoot{
+  contains ImportedDev as TestECU
+  contains BaseServiceComponent as BaseService
+  connect TestECU.R_port to  BaseService.Test_P
+
+  delegate provided BasePPort to BaseService.Test_P
+}
+
+service component TestApplicationBase {
+    requires comp.imports.FullyInterface as SingleBroadcastInterfaceRPort_v2_0 subselect {
+      exclude MyTestMethod ExampleBroadcast
+      unsupported MyTestMethod ExampleBroadcast2
+    }
+}
+
+realization TestSystem realizes TestECUSoftware_Root.TestECUSoftware_Instance {
+    contains TestApplicationBase as TestApplicationInstance
+
+    delegate required SingleBroadcastInterfaceTestSystemRPort1 to TestApplicationInstance.SingleBroadcastInterfaceRPort_v2_0
+}

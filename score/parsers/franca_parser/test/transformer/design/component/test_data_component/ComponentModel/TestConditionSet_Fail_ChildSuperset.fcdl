@@ -1,0 +1,10 @@
+package test.components
+
+import comp.imports.* from "ComponentImports.fidl"
+
+// Scenario: parent (#SAMPLE25), child (#SAMPLE25 #SAMPLE30) — child is superset → FAIL
+(#SAMPLE25)
+device component ChildSupersetComponent {
+    (#SAMPLE25 #SAMPLE30)
+    requires comp.imports.MyTestInterface as FailPort fully
+}

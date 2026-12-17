@@ -1,0 +1,14 @@
+package test
+
+import network.* from "tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"
+import y24cw09.Eth4.example.sample.Pdus.* from "pdu.fsdl"
+
+define network.pduTunnel for triggering pdu SampleSignal1_PDUTUNNEL as triggering1 {}
+
+define network.pduTunnel for triggering pdu SampleSignal2_PDUTUNNEL as triggering2 {}
+
+define network.pduTunnel for pdu SampleSignal1 as SampleSignal1_PDUTUNNEL {}
+
+define network.pduTunnel for pdu SampleSignal2 as SampleSignal2_PDUTUNNEL {}
+
+define network.pduTunnel for bus SampleInternal as BusDepl {}

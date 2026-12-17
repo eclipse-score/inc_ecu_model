@@ -1,0 +1,50 @@
+package example.sample.Pdus
+
+import network.* from "tests/deployment_specifications/network_fieldbus_deployment_spec.cdepl"
+import network.* from "tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"
+import example.sample.Pdus.* from "pdus_pduTunnel.cdepl"
+import example.sample.signals.* from "signals_pduTunnel.cdepl"
+import example.sample.Pdus.* from "pdus.fsdl"
+import example.sample.signals.* from "signals_a.fsdl"
+
+define network.pduTunnel for triggering pdu SamplePdu_PDUTUNNEL as SamplePdu_Triggering_InSampleSystem_PduTunnel {
+    param1=1
+    timing_cyclic Cyclic1000100100CyclicStarting40100100 {
+        FieldbusPduTimingCyclicOffsetMs = 40
+    }
+    <**
+        @description: $(ET;3;160)When this event triggers the message, send it 3 times with a repeat cycle of t=160 ms (details in the specification: extended event-triggering conditions).
+
+                      ==========
+
+                      $(ET;3;160) If the message is triggered by this event, for safety reasons it shall be sent 3 times with a repeat cycle of t = 160 ms (details in specification: extension of the event-controlled triggering conditions).
+    **>
+    timing_event Event_160 {
+        FieldbusPduTimingEventDebounceTimeMs = 100
+        signalrefs {
+            SampleConfigurationSignal_PDUTUNNEL
+            SampleLimitSignal_PDUTUNNEL
+            PayloadByte1_PDUTUNNEL
+        }
+        triggers {
+            PayloadByte1
+            PayloadByte2
+            PayloadByte3
+        }
+    }
+    timing_request Request {
+        param2=2
+    }
+}
+
+define network.pduTunnel for triggering pdu OUTER_PDUTUNNEL as OUTER_Triggering_PDUTUNNEL {
+    timing_cyclic conditional CyclicConditional1011 {
+    }
+}
+
+define network.pduTunnel for pdu Payload as SamplePdu_PDUTUNNEL {}
+
+define network.pduTunnel for signal PayloadByte1 as PayloadByte1_PDUTUNNEL {
+    activation_by partialNetworks {
+    }
+}

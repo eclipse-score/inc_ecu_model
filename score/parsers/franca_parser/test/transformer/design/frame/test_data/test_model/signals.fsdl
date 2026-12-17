@@ -1,0 +1,6 @@
+package example.signals
+
+import example.Datatypes.* from "signal_classes.fsdl"
+
+signal SampleSignal is SampleCoding
+signal PayloadByte1 is PayloadCoding

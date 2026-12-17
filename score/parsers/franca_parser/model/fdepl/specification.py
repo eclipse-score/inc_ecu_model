@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName
+from score.parsers.franca_parser.model.franca_file import Annotation, ConditionSet
 
 
 class DeploymentPropertyType(str, Enum):
@@ -75,3 +76,6 @@ class DeploymentSpecification:
     name: QualifiedName
     base_specifications: list[QualifiedName | DeploymentSpecification] = field(default_factory=list)
     hosts: dict[str, dict[str, ParameterDeclaration]] = field(default_factory=dict)
+    annotations: list[Annotation] = field(default_factory=list)
+    condition: ConditionSet | None = None
+    container: object | None = None

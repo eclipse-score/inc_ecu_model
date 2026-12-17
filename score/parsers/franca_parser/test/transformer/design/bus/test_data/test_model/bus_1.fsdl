@@ -1,0 +1,12 @@
+package example.bus
+
+// test case: exclude_pdu name clash
+bus bus2 {
+    contains frame1 {
+        exclude_pdu {
+            a.pdu2
+            b.pdu2
+            pdu2
+        }
+    }
+}
