@@ -24,6 +24,7 @@ from score.ecu_model.data_types.identifier import (
 from score.ecu_model.data_types.identifier import (
     QualifiedName as FullyQualifiedName,
 )
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.cdepl_file import ComponentDeploymentModel
 from score.parsers.franca_parser.model.cdepl.component_deployment import (
     ComponentDeployment,
@@ -74,8 +75,7 @@ from score.parsers.franca_parser.model.fdepl.specification import DeploymentSpec
 from score.parsers.franca_parser.model.fdepl.type_collection_deployment import TypeCollectionDeployment
 from score.parsers.franca_parser.model.franca_file import ConditionSet
 from score.parsers.franca_parser.transformer.fdepl_transformer import FDEPLTransformer
-from score.parsers.franca_parser.transformer.franca_file_transformer import FrancaFileTransformer
-from score.parsers.franca_parser.transformer.helpers.cdepl_helpers import (
+from score.parsers.franca_parser.transformer.resolver.cdepl_helpers import (
     get_referenced_component,
     get_referenced_port,
     resolve_adapter_depl_target,
@@ -87,13 +87,11 @@ from score.parsers.franca_parser.transformer.helpers.cdepl_helpers import (
     resolve_realization_depl_members,
     resolve_referenced_event_groups,
 )
-from score.parsers.franca_parser.transformer.helpers.condition_check import check_condition_subset
-from score.parsers.franca_parser.transformer.helpers.fdepl_helpers import (
-    get_referenced_spec,
-    resolve_use_definitions,
+from score.parsers.franca_parser.transformer.resolver.condition_check import check_condition_subset
+from score.parsers.franca_parser.transformer.resolver.fdepl_resolver import (
+    FDEPLResolver,
 )
-from score.parsers.franca_parser.transformer.helpers.util_helpers import resolve_imported_element
-from score.parsers.franca_parser.transformer.resolver.fdepl_resolver import FDEPLResolver
+from score.parsers.franca_parser.transformer.resolver.util_helpers import resolve_imported_element
 
 
 def _deployment(model_type, **values):
@@ -108,11 +106,12 @@ def _deployment(model_type, **values):
 
 # pylint: disable=R0912,R0904
 @dataclass
-class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
+class CDEPLTransformer(FDEPLTransformer):
     franca_file: ComponentDeploymentModel = field(
         default_factory=lambda: ComponentDeploymentModel(file_path=Path(), namespace=None)
     )
     _unresolved_elements: list = field(default_factory=list)
+    _deployment_property_applier: DeploymentPropertyApplier = field(kw_only=True)
 
     def __post_init__(self):
         self._transformed_files = self.transformed_trees
@@ -121,6 +120,9 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
         )
         self._resolver = FDEPLResolver(self.transformed_trees)
         self._pending_use_definitions = []
+
+    def _resolve_base_specification(self, reference):
+        return self._resolver.resolve_base_specification(reference, self.franca_file)
 
     @v_args(inline=True)
     def fd_model(self, namespace, *elements):
@@ -149,7 +151,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
                 self.franca_file.cluster_deployments.append(elem)
 
         if len(self.franca_file.realization_deployments) != 0:
-            resolve_realization_depl_members(self.franca_file, self.transformed_trees)
+            resolve_realization_depl_members(self.franca_file, self.transformed_trees, self._resolver)
 
         # de-reference unresolved specifications
         for spec in self.franca_file.specifications:
@@ -158,25 +160,27 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
             # enumerate will not yield any advantage here
             for i in range(len(base_specs)):
                 if isinstance(base_specs[i], FullyQualifiedName):
-                    base_specs[i] = get_referenced_spec(self.transformed_trees, base_specs[i], self.franca_file)
+                    base_specs[i] = self._resolve_base_specification(base_specs[i])
 
-        resolve_use_definitions(
-            self.franca_file.type_collection_deployments,
-            self.franca_file,
-            self.transformed_trees,
-            self.unresolved_use_refs_in_fd_elem,
-        )
-        resolve_use_definitions(
-            self.franca_file.interface_deployments,
-            self.franca_file,
-            self.transformed_trees,
-            self.unresolved_use_refs_in_fd_elem,
-        )
+        for deployment in self.franca_file.type_collection_deployments:
+            if isinstance(deployment.specification, FullyQualifiedName):
+                deployment.specification = self._resolve_base_specification(deployment.specification)
+            self._resolver.resolve_datatype_deployments(deployment, self.franca_file)
+        for deployment in self.franca_file.interface_deployments:
+            if isinstance(deployment.specification, FullyQualifiedName):
+                deployment.specification = self._resolve_base_specification(deployment.specification)
+            self._resolver.resolve_interface_deployment_elements(deployment, self.franca_file)
+
+        for deployment in (*self.franca_file.type_collection_deployments, *self.franca_file.interface_deployments):
+            self._pending_use_definitions.extend(self._resolver.resolve_use_definitions(deployment, self.franca_file))
         resolve_device_depl_extensions(self.franca_file, self.transformed_trees)
         resolve_aep_group_and_bind_ports_of_aep_depls(self.franca_file, self.transformed_trees)
         resolve_channel_depl_elements(self.franca_file, self.transformed_trees)
         resolve_cluster_channels(self.franca_file, self.transformed_trees)
         resolve_channel_membership_elements(self.franca_file, self.transformed_trees)
+
+        for deployment in (*self.franca_file.type_collection_deployments, *self.franca_file.interface_deployments):
+            self._deployment_property_applier.apply(deployment)
 
         return self.franca_file
 
@@ -217,7 +221,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
         *svc_depl_elements,
     ):
         svc_depl = ServiceDeployment(name=name)
-        svc_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        svc_depl.specification = self._resolve_base_specification(spec)
         svc_depl.annotations = annotation
         svc_depl.condition = condition_set
         svc_depl.prototype = get_referenced_component(self.transformed_trees, target, self.franca_file)
@@ -247,10 +251,10 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
         *provided_port_elements,
     ):
         p_port_depl = _deployment(ProvidedPortDeployment, annotations=annotation, condition=condition_set, name=name)
-        p_port_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        p_port_depl.specification = self._resolve_base_specification(spec)
         p_port_depl.target = port_fqn
         if used_interface_depl is not None:
-            # FIXME: Only resolve fd_interface from imported files but NOT from current cdepl file due to no real-world case yet.
+            # TBD: Only resolve fd_interface from imported files but NOT from current cdepl file due to no real-world case yet.
             p_port_depl.used_fd_interface = resolve_imported_element(
                 used_interface_depl, self.franca_file, self.transformed_trees, ["depl"], "interface_deployments"
             )
@@ -280,10 +284,10 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
         *required_port_elements,
     ):
         r_port_depl = _deployment(RequiredPortDeployment, annotations=annotation, condition=condition_set, name=name)
-        r_port_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        r_port_depl.specification = self._resolve_base_specification(spec)
         r_port_depl.target = port_fqn
         if used_interface_depl is not None:
-            # FIXME: Only resolve fd_interface from imported files but NOT from current cdepl file due to no real-world case yet.
+            # TBD: Only resolve fd_interface from imported files but NOT from current cdepl file due to no real-world case yet.
             r_port_depl.used_fd_interface = resolve_imported_element(
                 used_interface_depl, self.franca_file, self.transformed_trees, ["depl"], "interface_deployments"
             )
@@ -351,7 +355,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
             name=name,
             parameter_overwrites=overwrites,
         )
-        port_depl.specification = get_referenced_spec(self.transformed_trees, spec_fqn, self.franca_file)
+        port_depl.specification = self._resolve_base_specification(spec_fqn)
         if params:
             port_depl.parameter_set.extend(params[1])
         for elem in elements:
@@ -394,7 +398,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
             name=name,
             parameter_overwrites=overwrites,
         )
-        port_depl.specification = get_referenced_spec(self.transformed_trees, spec_fqn, self.franca_file)
+        port_depl.specification = self._resolve_base_specification(spec_fqn)
         if params:
             port_depl.parameter_set.extend(params[1])
         for elem in elements:
@@ -426,7 +430,6 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
     @staticmethod
     @v_args(inline=True)
     # pylint: disable=W0613
-    # todo: 'annotations' has not been implemented yet
     def fd_realization(annotations, spec, target, depl_name, whtbox_comp, blkbox_comp, *services):
         realization_depl = RealizationDeployment(name=depl_name)
         realization_depl.annotations = annotations
@@ -459,7 +462,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
     @v_args(inline=True)
     def fd_channel(self, annotation, condition_set, spec_fqn, name, fd_bus, fd_adapters_or_endpoints_fqn, params):
         channel_depl = _deployment(ChannelDeployment, annotations=annotation, condition=condition_set, name=name)
-        channel_depl.specification = get_referenced_spec(self.transformed_trees, spec_fqn, self.franca_file)
+        channel_depl.specification = self._resolve_base_specification(spec_fqn)
         channel_depl.target = fd_bus
         if fd_adapters_or_endpoints_fqn:
             for fqn in fd_adapters_or_endpoints_fqn:
@@ -493,7 +496,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
     @v_args(inline=True)
     def fd_cluster(self, annotation, condition_set, spec_fqn, name, params, *channel_and_multicast_group_lists):
         cluster_depl = _deployment(ClusterDeployment, annotations=annotation, condition=condition_set, name=name)
-        cluster_depl.specification = get_referenced_spec(self.transformed_trees, spec_fqn, self.franca_file)
+        cluster_depl.specification = self._resolve_base_specification(spec_fqn)
         if isinstance(params, tuple) and params[0] == "parameter_set":
             cluster_depl.parameter_set.extend(params[1])
         for elem in channel_and_multicast_group_lists:
@@ -528,7 +531,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
     @v_args(inline=True)
     def fd_aep_group(self, annotation, spec_fqn, name, params):
         aep_group_depl = _deployment(AEpGroupDeployment, annotations=annotation, name=name)
-        aep_group_depl.specification = get_referenced_spec(self.transformed_trees, spec_fqn, self.franca_file)
+        aep_group_depl.specification = self._resolve_base_specification(spec_fqn)
         if isinstance(params, tuple) and params[0] == "parameter_set":
             aep_group_depl.parameter_set.extend(params[1])
         return aep_group_depl
@@ -542,7 +545,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
         self, annotations, condition_set, spec, target, depl_name, base_depl, extensions, params, *adapter_depls
     ):
         device_depl = _deployment(DeviceDeployment, annotations=annotations, condition=condition_set, name=depl_name)
-        device_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        device_depl.specification = self._resolve_base_specification(spec)
         device_depl.target = resolve_imported_element(
             target, self.franca_file, self.transformed_trees, ["fcdl"], "devices", True
         )
@@ -572,7 +575,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
         com_adapter_depl = _deployment(
             AdapterDeployment, annotations=annotations, condition=condition_set, name=depl_name
         )
-        com_adapter_depl.specification = get_referenced_spec(self.transformed_trees, spec_fqn, self.franca_file)
+        com_adapter_depl.specification = self._resolve_base_specification(spec_fqn)
         com_adapter_depl.target = target
         com_adapter_depl.parameter_overwrites = overwrites
         if isinstance(params, tuple) and params[0] == "parameter_set":
@@ -629,7 +632,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
         )
         aep_depl.type = AEpType(endpoint_type) if endpoint_type else None
         if spec_fqn is not None:
-            aep_depl.specification = get_referenced_spec(self.transformed_trees, spec_fqn, self.franca_file)
+            aep_depl.specification = self._resolve_base_specification(spec_fqn)
         aep_depl.parameter_overwrites = overwrite  # todo
         aep_depl.aep_group = aep_group_fqn
         if isinstance(params, tuple) and params[0] == "parameter_set":
@@ -736,7 +739,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
     @v_args(inline=True)
     def fd_partial_network_ref(annotation, condition_set, name):
         partial_network_ref = PartialNetworkDeploymentRef(
-            # TBD: the 'name' should be resolved as a partial_network in SWP-216345 for full implementation of partial network
+            # TBD: the 'name' should be resolved as a partial_network for full implementation of partial network
             name=name,
             annotations=annotation,
             condition=condition_set,
@@ -751,7 +754,7 @@ class CDEPLTransformer(FDEPLTransformer, FrancaFileTransformer):
             annotations=annotation,
             condition=condition_set,
             partial_network_refs=list(fd_partial_network_ref),
-            # assume partial_network_set is defined in particular files, refer to system_description example
+            # assume partial_network_set is defined in particular files
             partial_network_set=resolve_imported_element(
                 partial_network_set_fqn,
                 self.franca_file,

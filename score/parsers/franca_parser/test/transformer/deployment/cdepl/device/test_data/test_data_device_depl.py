@@ -50,15 +50,15 @@ DEPL_SPEC = DeploymentSpecification(name=FullyQualifiedName(root=[ValidIdentifie
 ADAPTER_NAME = ValidIdentifier(root="some_adapter")
 ADAPTER_FQN = FullyQualifiedName(root=[ADAPTER_NAME])
 ADAPTER = ComAdapter(name=ADAPTER_NAME)
-DEVICE = NODE(name=ValidIdentifier(root="theDevice"), adapters=[ADAPTER])
-EGALL_NAME = ValidIdentifier(root="EgAll")
+DEVICE = NODE(name=ValidIdentifier(root="sampleDevice"), adapters=[ADAPTER])
+EGTEST_NAME = ValidIdentifier(root="EgTest")
 EG1_NAME = ValidIdentifier(root="Eg1")
 INTERFACE_DEPL_NAME = FullyQualifiedName(root=[ValidIdentifier(root="someipInterfaceDeployment")])
 INTERFACE_DEPL_WITHOUT_DEPL_ELEMENTS = InterfaceDeployment(
     name=INTERFACE_DEPL_NAME, target=None, deployment_elements=[]
 )
 INTERFACE_DEPL = InterfaceDeployment(
-    name=INTERFACE_DEPL_NAME, target=None, deployment_elements=[EventGroup(name=EGALL_NAME), EventGroup(name=EG1_NAME)]
+    name=INTERFACE_DEPL_NAME, target=None, deployment_elements=[EventGroup(name=EGTEST_NAME), EventGroup(name=EG1_NAME)]
 )
 PORT_DEPL = ProvidedPortDeployment(name=ValidIdentifier(root="serverPort_Someip"), used_fd_interface=INTERFACE_DEPL)
 UNMATCHED_SERVICE_DEPL_FQN = FullyQualifiedName(root=[ValidIdentifier(root="unmatchedServiceDepl")])
@@ -69,33 +69,29 @@ DEVICE_DEPL_NAME = ValidIdentifier(root="SampleNode_Device")
 DEVICE_DEPL_BASIC = DeviceDeployment(name=DEVICE_DEPL_NAME)
 UNMATCHED_ADAPTER_DEPL_FQN = FullyQualifiedName(root=[ValidIdentifier(root="unmatched_adapter")])
 ADAPTER_DEPL = AdapterDeployment(target=ADAPTER, container=DEVICE_DEPL_BASIC)
-DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="some_param"), value=10)]
+DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="para138"), value=10)]
 BIND_PORT_FQN = FullyQualifiedName(root=[SERVICE_DEPL_NAME, ValidIdentifier(root="serverPort_Someip")])
 BIND_PORT_DEPL = BindPortDeployment(port=BIND_PORT_FQN)
 AEP_GROUP_DEPL_NAME = ValidIdentifier(root="SampleEndpointGroup")
 AEP_GROUP_DEPL_FQN = FullyQualifiedName(root=[AEP_GROUP_DEPL_NAME])
 AEP_GROUP_DEPL_PARAM_SET = [
-    DeploymentParameter(
-        name=ValidIdentifier(root="PduTunnelAepGroupCastType"), value=ValidIdentifier(root="MULTICAST")
-    ),
-    DeploymentParameter(name=ValidIdentifier(root="PduTunnelRxIpv4Address"), value="'239.192.255.2'"),
-    DeploymentParameter(name=ValidIdentifier(root="PduTunnelUdpRxPort"), value=31338),
+    DeploymentParameter(name=ValidIdentifier(root="para119"), value=ValidIdentifier(root="value01")),
+    DeploymentParameter(name=ValidIdentifier(root="para120"), value="'234.234.234.234'"),
+    DeploymentParameter(name=ValidIdentifier(root="para121"), value=31338),
 ]
 AEP_GROUP_DEPL = AEpGroupDeployment(
     specification=DEPL_SPEC, annotations=None, name=AEP_GROUP_DEPL_NAME, parameter_set=AEP_GROUP_DEPL_PARAM_SET
 )
 UNMATCHED_NWEP_DEPL_FQN = FullyQualifiedName(root=[ValidIdentifier(root="unmatched_nwep")])
-NWEP_DEPL_NAME = ValidIdentifier(root="Internal_NWEP")
+NWEP_DEPL_NAME = ValidIdentifier(root="TEST_NWEP_DEPL")
 NWEP_DEPL = NetworkEndpointDeployment(
     name=NWEP_DEPL_NAME,
     application_endpoints=[
         ApplicationEndpointDeployment(aep_group=AEP_GROUP_DEPL, bindings=[BindPortDeployment(port=PORT_DEPL)])
     ],
 )
-NWEP_DEPL_PARAM_SET = [
-    DeploymentParameter(name=ValidIdentifier(root="EthernetNetworkEndpointUnicastAddressIPv4"), value='"127.0.0.1"')
-]
-AEP_DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="EthernetPortNumber"), value=12)]
+NWEP_DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="para107"), value='"127.0.0.1"')]
+AEP_DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="para108"), value=12)]
 AEP_DEPL = ApplicationEndpointDeployment(
     container=NWEP_DEPL,
     parameter_set=AEP_DEPL_PARAM_SET,
@@ -124,7 +120,7 @@ DEVICE_DEPL = DeviceDeployment(
     partitions=[SERVICE_DEPL_FQN],
     adapter_deployments=[ADAPTER_DEPL],
 )
-BIND_PORT_EVENT_GROUP_FQN = FullyQualifiedName(root=[*INTERFACE_DEPL_NAME.names, EGALL_NAME])
+BIND_PORT_EVENT_GROUP_FQN = FullyQualifiedName(root=[*INTERFACE_DEPL_NAME.names, EGTEST_NAME])
 BIND_PORT_EVENT_GROUP_TRANSFORMED = {"bind_port_event_group": BIND_PORT_EVENT_GROUP_FQN}
 BIND_PORT_TRIGGERING_FQN = FullyQualifiedName(root=[ValidIdentifier(root="triggering1")])
 BIND_PORT_TRIGGERINGS_TRANSFORMED = {"fd_bind_port_triggerings": [BIND_PORT_TRIGGERING_FQN]}
@@ -138,7 +134,7 @@ UNMATCHED_CLUSTER_DEPL_FQN = FullyQualifiedName(root=[ValidIdentifier(root="unma
 CLUSTER_DEPL_NAME = ValidIdentifier(root="some_Cluster")
 CLUSTER_DEPL_FQN = FullyQualifiedName(root=[CLUSTER_DEPL_NAME])
 CLUSTER_DEPL = ClusterDeployment(name=CLUSTER_DEPL_NAME, channel_list=[CHANNEL_DEPL_FQN])
-MAC_MULTICAST_GROUP = MacMulticastGroup(name=ValidIdentifier(root="SampleDetection"), address="01:00:5E:40:FF:E2")
+MAC_MULTICAST_GROUP = MacMulticastGroup(name=ValidIdentifier(root="SampleDetection"), address="01:02:03:04:05:06")
 ADAPTER_DEPL_RESOLVED = AdapterDeployment(
     target=ADAPTER,
     container=DEVICE_DEPL_BASIC,
@@ -410,7 +406,7 @@ def test_device_depl():
         None,
         None,
         DEPL_SPEC_FQN,
-        FullyQualifiedName(root=[ValidIdentifier(root="application"), ValidIdentifier(root="theDevice")]),
+        FullyQualifiedName(root=[ValidIdentifier(root="application"), ValidIdentifier(root="sampleDevice")]),
         DEVICE_DEPL_NAME,
         None,
         [SERVICE_DEPL_FQN],
@@ -537,12 +533,12 @@ def get_mac_multicast_group_test_data():
     test_mac_multicast_group = (
         None,
         ValidIdentifier(root="SampleDetection"),
-        Token("ESCAPED_STRING", '"01:00:5E:40:FF:E2"'),
+        Token("ESCAPED_STRING", '"01:02:03:04:05:06"'),
     )
 
     return TestData(
         input=test_mac_multicast_group,
-        expected_result=MacMulticastGroup(name=ValidIdentifier(root="SampleDetection"), address="01:00:5E:40:FF:E2"),
+        expected_result=MacMulticastGroup(name=ValidIdentifier(root="SampleDetection"), address="01:02:03:04:05:06"),
     )
 
 

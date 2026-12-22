@@ -45,7 +45,7 @@ CURRENT_DIR = Path(__file__).resolve().parent
 FRAME_DEPL_FILE_PATH = os.path.normpath(CURRENT_DIR / "frame_depl.cdepl")
 PDU_DEPL_FILE_PATH = os.path.normpath(CURRENT_DIR / "pdu_depl.cdepl")
 FRAME_FILE_PATH = os.path.normpath(CURRENT_DIR / "frame.fsdl")
-SPEC_FILE_PATH = os.path.normpath(CURRENT_DIR / "network_pduTunnel_deployment_spec.cdepl")
+SPEC_FILE_PATH = os.path.normpath(CURRENT_DIR / "network_token0_deployment_spec.cdepl")
 PARTIAL_NETWORK_FILE_PATH = os.path.normpath(CURRENT_DIR / "partialNetworks.cdepl")
 
 FRAME_DEPL_FILE = PduCdeplFile(
@@ -71,42 +71,42 @@ FRAME_DEPL_FILE = PduCdeplFile(
     ],
 )
 
-DEPL_SPEC = DeploymentSpecification(name=FullyQualifiedName(root=[ValidIdentifier(root="pduTunnel")]))
+DEPL_SPEC = DeploymentSpecification(name=FullyQualifiedName(root=[ValidIdentifier(root="token0")]))
 DEPL_SPEC.hosts = {
     "frames": {
-        "frame_param": ParameterDeclaration(
+        "para110": ParameterDeclaration(
             host="frames",
-            name=ValidIdentifier(root="frame_param"),
+            name=ValidIdentifier(root="para110"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
-        "frame_param1": ParameterDeclaration(
+        "para111": ParameterDeclaration(
             host="frames",
-            name=ValidIdentifier(root="frame_param1"),
+            name=ValidIdentifier(root="para111"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.STRING),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
     },
     "pdu_in_frame": {
-        "pdu_param": ParameterDeclaration(
+        "para117": ParameterDeclaration(
             host="pdu_in_frame",
-            name=ValidIdentifier(root="pdu_param"),
+            name=ValidIdentifier(root="para117"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.STRING),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         )
     },
     "pdu_timings_cyclic": {
-        "cyclic_param": ParameterDeclaration(
+        "para102": ParameterDeclaration(
             host="pdu_timings_cyclic",
-            name=ValidIdentifier(root="cyclic_param"),
+            name=ValidIdentifier(root="para102"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.STRING),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         )
     },
     "pdu_triggerings": {
-        "pdu_triggering_nested_param": ParameterDeclaration(
+        "para118": ParameterDeclaration(
             host="pdu_triggerings",
-            name=ValidIdentifier(root="pdu_triggering_nested_param"),
+            name=ValidIdentifier(root="para118"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
@@ -132,11 +132,11 @@ FRAME_FILE = FSDLFile(
     frames={"example.frame.frame0": FRAME_0},
 )
 
-SIGNAL_DEPL = SignalDeployment(name=ValidIdentifier(root="signal0_PDUTUNNEL"))
-PDU_DEPL = PduDeployment(name=ValidIdentifier(root="pdu0_PDUTUNNEL"))
+SIGNAL_DEPL = SignalDeployment(name=ValidIdentifier(root="signal0_token0"))
+PDU_DEPL = PduDeployment(name=ValidIdentifier(root="pdu0_token0"))
 PDU_DEPL.specification = DEPL_SPEC
 PDU_DEPL.target = PDU_0
-PDU_TRIGGERING_DEPL = PduTriggeringDeployment(name=ValidIdentifier(root="pdu0_PDUTUNNEL_Triggering"))
+PDU_TRIGGERING_DEPL = PduTriggeringDeployment(name=ValidIdentifier(root="pdu0_token0_Triggering"))
 
 PDU_DEPL_FILE = PduCdeplFile(
     file_path=PDU_DEPL_FILE_PATH,
@@ -147,9 +147,9 @@ PDU_DEPL_FILE = PduCdeplFile(
             namespace=FullyQualifiedName(root=[ValidIdentifier(root="example"), ValidIdentifier(root="frame")]),
         )
     ],
-    signal_deployments={"example.pdu_depl.signal0_PDUTUNNEL": SIGNAL_DEPL},
-    pdu_deployments={"example.pdu_depl.pdu0_PDUTUNNEL": PDU_DEPL},
-    pdu_triggering_deployments={"example.pdu_depl.pdu0_PDUTUNNEL_Triggering": PDU_TRIGGERING_DEPL},
+    signal_deployments={"example.pdu_depl.signal0_token0": SIGNAL_DEPL},
+    pdu_deployments={"example.pdu_depl.pdu0_token0": PDU_DEPL},
+    pdu_triggering_deployments={"example.pdu_depl.pdu0_token0_Triggering": PDU_TRIGGERING_DEPL},
 )
 
 PARTIAL_NETWORK_FILE = ComponentDeploymentModel(
@@ -190,7 +190,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                             Token("RULE", "fd_fqn"),
                                             [
                                                 Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "pduTunnel")]),
+                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
                                             ],
                                         ),
                                         Tree(
@@ -202,7 +202,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                 )
                                             ],
                                         ),
-                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "frame0_PDUTUNNEL")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "frame0_token0")]),
                                         Tree(
                                             Token("RULE", "fd_parameter_set"),
                                             [
@@ -211,7 +211,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                     [
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "frame_param")],
+                                                            [Token("SIMPLE_NAME", "para110")],
                                                         ),
                                                         Tree(
                                                             Token("RULE", "fd_value"),
@@ -229,7 +229,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                     [
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "frame_param1")],
+                                                            [Token("SIMPLE_NAME", "para111")],
                                                         ),
                                                         Tree(
                                                             Token("RULE", "fd_value"),
@@ -290,13 +290,13 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                     [
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "pdu0_PDUTUNNEL")],
+                                                            [Token("SIMPLE_NAME", "pdu0_token0")],
                                                         )
                                                     ],
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "pdu0_PDUTUNNEL_nested")],
+                                                    [Token("SIMPLE_NAME", "pdu0_token0_nested")],
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_parameter_set"),
@@ -306,7 +306,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "pdu_param")],
+                                                                    [Token("SIMPLE_NAME", "para117")],
                                                                 ),
                                                                 Tree(
                                                                     Token("RULE", "fd_value"),
@@ -332,7 +332,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                         None,
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "pdu0_PDUTUNNEL_Triggering_nested")],
+                                                            [Token("SIMPLE_NAME", "pdu0_token0_Triggering_nested")],
                                                         ),
                                                         Tree(
                                                             Token("RULE", "fd_parameter_set"),
@@ -345,7 +345,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                                             [
                                                                                 Token(
                                                                                     "SIMPLE_NAME",
-                                                                                    "pdu_triggering_nested_param",
+                                                                                    "para118",
                                                                                 )
                                                                             ],
                                                                         ),
@@ -407,7 +407,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                                                                     [
                                                                                                         Token(
                                                                                                             "SIMPLE_NAME",
-                                                                                                            "cyclic_param",
+                                                                                                            "para102",
                                                                                                         )
                                                                                                     ],
                                                                                                 ),
@@ -451,7 +451,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "pdu0_PDUTUNNEL_Triggering")],
+                                                                    [Token("SIMPLE_NAME", "pdu0_token0_Triggering")],
                                                                 )
                                                             ],
                                                         )
@@ -465,7 +465,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "pdu1_PDUTUNNEL_Triggering")],
+                                                                    [Token("SIMPLE_NAME", "pdu1_token0_Triggering")],
                                                                 )
                                                             ],
                                                         )
@@ -480,7 +480,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "pdu1_PDUTUNNEL")],
+                                                                    [Token("SIMPLE_NAME", "pdu1_token0")],
                                                                 )
                                                             ],
                                                         ),
@@ -496,13 +496,13 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "signal0_PDUTUNNEL")],
+                                                                    [Token("SIMPLE_NAME", "signal0_token0")],
                                                                 )
                                                             ],
                                                         ),
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "signal0_PDUTUNNEL_nested")],
+                                                            [Token("SIMPLE_NAME", "signal0_token0_nested")],
                                                         ),
                                                     ],
                                                 ),
@@ -528,7 +528,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                             Token("RULE", "fd_fqn"),
                                             [
                                                 Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "pduTunnel")]),
+                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
                                             ],
                                         ),
                                         Tree(
@@ -540,7 +540,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                                 )
                                             ],
                                         ),
-                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "pdu1_PDUTUNNEL")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "pdu1_token0")]),
                                         None,
                                     ],
                                 )
@@ -562,7 +562,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                             Token("RULE", "fd_fqn"),
                                             [
                                                 Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "pduTunnel")]),
+                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
                                             ],
                                         ),
                                         Tree(
@@ -570,13 +570,13 @@ FRAME_DEPL_FILE_TREE = Tree(
                                             [
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "pdu1_PDUTUNNEL")],
+                                                    [Token("SIMPLE_NAME", "pdu1_token0")],
                                                 )
                                             ],
                                         ),
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "pdu1_PDUTUNNEL_Triggering")],
+                                            [Token("SIMPLE_NAME", "pdu1_token0_Triggering")],
                                         ),
                                     ],
                                 )

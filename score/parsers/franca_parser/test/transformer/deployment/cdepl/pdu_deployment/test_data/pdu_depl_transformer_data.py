@@ -52,16 +52,16 @@ SIGNAL_DEPL_FILE = PduCdeplFile(
     ),
     imported_files=[],
     signal_deployments={
-        "example.sample.signals.PayloadByte1_PDUTUNNEL": SignalDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="PayloadByte1_PDUTUNNEL")]),
+        "example.sample.signals.PayloadByte1_token0": SignalDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="PayloadByte1_token0")]),
             annotations=[],
         ),
-        "example.sample.signals.SampleConfigurationSignal_PDUTUNNEL": SignalDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleConfigurationSignal_PDUTUNNEL")]),
+        "example.sample.signals.SampleConfigurationSignal_token0": SignalDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleConfigurationSignal_token0")]),
             annotations=[],
         ),
-        "example.sample.signals.SampleLimitSignal_PDUTUNNEL": SignalDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleLimitSignal_PDUTUNNEL")]),
+        "example.sample.signals.SampleLimitSignal_token0": SignalDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleLimitSignal_token0")]),
             annotations=[],
         ),
     },
@@ -78,8 +78,8 @@ OUTER_SRC_PDU_DEPL_FILE = PduCdeplFile(
     ),
     imported_files=[],
     pdu_deployments={
-        "example.sample.Pdus.OUTER_PDUTUNNEL": PduDeployment(
-            name=ValidIdentifier(root="OUTER_PDUTUNNEL"),
+        "example.sample.Pdus.OUTER_token0": PduDeployment(
+            name=ValidIdentifier(root="OUTER_token0"),
             annotations=[],
         )
     },
@@ -87,21 +87,21 @@ OUTER_SRC_PDU_DEPL_FILE = PduCdeplFile(
 
 HOSTS = {
     "pdus": {
-        "FieldbusE2EDataID": ParameterDeclaration(
+        "para02": ParameterDeclaration(
             host="pdus",
-            name=ValidIdentifier(root="FieldbusE2EDataID"),
+            name=ValidIdentifier(root="para02"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
-        "FieldbusPduByteLength": ParameterDeclaration(
+        "para04": ParameterDeclaration(
             host="pdus",
-            name=ValidIdentifier(root="FieldbusPduByteLength"),
+            name=ValidIdentifier(root="para04"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
-        "FieldbusPduE2EProfile": ParameterDeclaration(
+        "para05": ParameterDeclaration(
             host="pdus",
-            name=ValidIdentifier(root="FieldbusPduE2EProfile"),
+            name=ValidIdentifier(root="para05"),
             type_reference=DeploymentPropertyTypeReference(
                 property_type=DeploymentPropertyType.ENUM,
                 enumerators=[
@@ -115,9 +115,9 @@ HOSTS = {
         ),
     },
     "pdus_secured": {
-        "FieldbusPduType": ParameterDeclaration(
+        "para09": ParameterDeclaration(
             host="pdus_secured",
-            name=ValidIdentifier(root="FieldbusPduType"),
+            name=ValidIdentifier(root="para09"),
             type_reference=DeploymentPropertyTypeReference(
                 property_type=DeploymentPropertyType.ENUM,
                 enumerators=[
@@ -133,9 +133,9 @@ HOSTS = {
         )
     },
     "multiplex_pdus": {
-        "FieldbusMultiplexDynamicSegmentBitLength": ParameterDeclaration(
+        "para03": ParameterDeclaration(
             host="multiplex_pdus",
-            name=ValidIdentifier(root="FieldbusMultiplexDynamicSegmentBitLength"),
+            name=ValidIdentifier(root="para03"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         )
@@ -155,33 +155,33 @@ HOSTS = {
         ),
     },
     "pdu_timings_cyclic": {
-        "FieldbusPduTimingCyclicOffsetMs": ParameterDeclaration(
+        "para06": ParameterDeclaration(
             host="pdu_timings_cyclic",
-            name=ValidIdentifier(root="FieldbusPduTimingCyclicOffsetMs"),
+            name=ValidIdentifier(root="para06"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
     },
     "pdu_timings_request": {
-        "param2": ParameterDeclaration(
+        "para116": ParameterDeclaration(
             host="pdu_triggerings",
-            name=ValidIdentifier(root="param2"),
+            name=ValidIdentifier(root="para116"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
     },
     "pdu_timings_event": {
-        "FieldbusPduTimingEventDebounceTimeMs": ParameterDeclaration(
+        "para07": ParameterDeclaration(
             host="pdu_timings_cyclic",
-            name=ValidIdentifier(root="FieldbusPduTimingEventDebounceTimeMs"),
+            name=ValidIdentifier(root="para07"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         )
     },
     "pdu_triggerings": {
-        "param1": ParameterDeclaration(
+        "para115": ParameterDeclaration(
             host="pdu_triggerings",
-            name=ValidIdentifier(root="param1"),
+            name=ValidIdentifier(root="para115"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         ),
@@ -189,12 +189,12 @@ HOSTS = {
 }
 
 SPEC_FILE = FDEPLFileModel(
-    file_path="network_pduTunnel_deployment_spec.cdepl",
+    file_path="network_token0_deployment_spec.cdepl",
     namespace=FullyQualifiedName(root=[ValidIdentifier(root="network")]),
     imported_files=[],
     specifications=[
         DeploymentSpecification(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="pduTunnel")]),
+            name=FullyQualifiedName(root=[ValidIdentifier(root="token0")]),
             annotations=[],
             hosts=HOSTS,
         )
@@ -228,7 +228,7 @@ PDU_FILE = FSDLFile(
 )
 
 PDU_DEPL_FILE = PduCdeplFile(
-    file_path="pdus_pduTunnel.cdepl",
+    file_path="pdus_token0.cdepl",
     namespace=FullyQualifiedName(
         root=[
             ValidIdentifier(root="example"),
@@ -237,7 +237,7 @@ PDU_DEPL_FILE = PduCdeplFile(
         ]
     ),
     imported_files=[
-        ImportedNamespace(file_path="network_pduTunnel_deployment_spec.cdepl", namespace=None),
+        ImportedNamespace(file_path="network_token0_deployment_spec.cdepl", namespace=None),
         ImportedNamespace(file_path="signal_depl.cdepl", namespace=None),
         ImportedNamespace(file_path="pdu_depl.cdepl", namespace=None),
         ImportedNamespace(file_path="pdus.fsdl", namespace=None),
@@ -289,7 +289,7 @@ PDU_DEPL_TREE = Tree(
                             [
                                 Token(
                                     "ESCAPED_STRING",
-                                    '"tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"',
+                                    '"network_token0_deployment_spec.cdepl"',
                                 )
                             ],
                         ),
@@ -498,7 +498,7 @@ PDU_DEPL_TREE = Tree(
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "pduTunnel")],
+                                                    [Token("SIMPLE_NAME", "token0")],
                                                 ),
                                             ],
                                         ),
@@ -521,7 +521,7 @@ PDU_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "SamplePdu_PDUTUNNEL",
+                                                    "SamplePdu_token0",
                                                 )
                                             ],
                                         ),
@@ -536,7 +536,7 @@ PDU_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "FieldbusE2EDataID",
+                                                                    "para02",
                                                                 )
                                                             ],
                                                         ),
@@ -567,7 +567,7 @@ PDU_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "FieldbusPduByteLength",
+                                                                    "para04",
                                                                 )
                                                             ],
                                                         ),
@@ -598,7 +598,7 @@ PDU_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "FieldbusPduE2EProfile",
+                                                                    "para05",
                                                                 )
                                                             ],
                                                         ),
@@ -635,7 +635,7 @@ PDU_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "PayloadByte1_PDUTUNNEL",
+                                                                    "PayloadByte1_token0",
                                                                 )
                                                             ],
                                                         )
@@ -719,7 +719,7 @@ PDU_DEPL_TREE = Tree(
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "pduTunnel")],
+                                                    [Token("SIMPLE_NAME", "token0")],
                                                 ),
                                             ],
                                         ),
@@ -742,7 +742,7 @@ PDU_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "SampleCounterMessage_PDUTUNNEL",
+                                                    "SampleCounterMessage_token0",
                                                 )
                                             ],
                                         ),
@@ -754,7 +754,7 @@ PDU_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "SamplePdu_PDUTUNNEL",
+                                                            "SamplePdu_token0",
                                                         )
                                                     ],
                                                 )
@@ -771,7 +771,7 @@ PDU_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "FieldbusPduType",
+                                                                    "para09",
                                                                 )
                                                             ],
                                                         ),
@@ -808,7 +808,7 @@ PDU_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "PayloadByte1_PDUTUNNEL",
+                                                                    "PayloadByte1_token0",
                                                                 )
                                                             ],
                                                         )
@@ -892,7 +892,7 @@ PDU_DEPL_TREE = Tree(
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "pduTunnel")],
+                                                    [Token("SIMPLE_NAME", "token0")],
                                                 ),
                                             ],
                                         ),
@@ -915,7 +915,7 @@ PDU_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "SampleCounterMessage_PDUTUNNEL2",
+                                                    "SampleCounterMessage_token02",
                                                 )
                                             ],
                                         ),
@@ -927,7 +927,7 @@ PDU_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "OUTER_PDUTUNNEL",
+                                                            "OUTER_token0",
                                                         )
                                                     ],
                                                 )
@@ -989,7 +989,7 @@ PDU_DEPL_TREE = Tree(
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "pduTunnel")],
+                                                    [Token("SIMPLE_NAME", "token0")],
                                                 ),
                                             ],
                                         ),
@@ -1009,7 +1009,7 @@ PDU_DEPL_TREE = Tree(
                                         ),
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "SampleStatusSignal1_PDUTUNNEL")],
+                                            [Token("SIMPLE_NAME", "SampleStatusSignal1_token0")],
                                         ),
                                         Tree(
                                             Token("RULE", "fd_parameter_set"),
@@ -1022,7 +1022,7 @@ PDU_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "FieldbusMultiplexDynamicSegmentBitLength",
+                                                                    "para03",
                                                                 )
                                                             ],
                                                         ),
@@ -1055,7 +1055,7 @@ PDU_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "SamplePdu_PDUTUNNEL",
+                                                            "SamplePdu_token0",
                                                         )
                                                     ],
                                                 )
@@ -1069,7 +1069,7 @@ PDU_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "OUTER_PDUTUNNEL",
+                                                            "OUTER_token0",
                                                         )
                                                     ],
                                                 )
@@ -1100,7 +1100,7 @@ PDU_DEPL_TREE = Tree(
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "pduTunnel")],
+                                                    [Token("SIMPLE_NAME", "token0")],
                                                 ),
                                             ],
                                         ),

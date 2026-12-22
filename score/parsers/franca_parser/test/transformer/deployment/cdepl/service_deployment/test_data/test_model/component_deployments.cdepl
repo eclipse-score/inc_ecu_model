@@ -6,19 +6,19 @@ import base.spec.* from "base_spec.fdepl"
 
 
 define base.spec.someSpecification for component TestSystem.TestApplicationInstance as test_application_deployment_on_someip {
-  require SomeInterfaceRPort on base.spec.someSpecification {
+  require SomeInterfaceRequiredPort on base.spec.someSpecification {
     use base.interface.depl.SomeInterfaceDeployment
     eventgroup someEventGroup {
-      RequiredSomeIpInstanceID = 65123
+      para123 = 65123
     }
-    RequiredSomeIpInstanceID = 65123
+    para123 = 65123
   }
 }
 
 define base.spec.someSpecification for component TestSystem.TestDeviceC_Instance as test_deviceC_deployment_on_someip {
-  provide SomeInterfacePPort on base.spec.someSpecification {
+  provide SomeInterfaceProvidedPort on base.spec.someSpecification {
     use base.interface.depl.SomeInterfaceDeployment
     eventgroup someEventGroup
-    RequiredSomeIpInstanceID = 65123
+    para123 = 65123
   }
 }

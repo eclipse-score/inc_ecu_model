@@ -57,7 +57,7 @@ from score.parsers.franca_parser.test.transformer.design.component.test_data_com
     valid_service_component_tree,
 )
 from score.parsers.franca_parser.transformer.fcdl_transformer import FCDLTransformer
-from score.parsers.franca_parser.transformer.helpers.fcdl_helpers import (
+from score.parsers.franca_parser.transformer.resolver.fcdl_helpers import (
     get_referenced_interface,
     get_referenced_interface_element,
     resolve_assemblies,

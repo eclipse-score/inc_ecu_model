@@ -1,4 +1,4 @@
-import system.* from "/tests/deployment_specifications/architecture_deployment_spec.fdepl"
+import system.* from "test_deployment_spec.fdepl"
 
-specification architecture {}
-specification app_deployment extends architecture {}
+specification test_deployment {}
+specification test_application extends test_deployment {}

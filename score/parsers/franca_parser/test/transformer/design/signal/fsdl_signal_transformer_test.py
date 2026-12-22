@@ -63,7 +63,7 @@ def test_signal_transform_success(signal_transformer_fixture):
     assert isinstance(alive_signal_0.coding, FSigCoding)
     assert alive_signal_0.coding.name.as_str == "string_type_1"
     assert len(alive_signal_0.aliases) == 1
-    assert alive_signal_0.aliases[0].as_str == "alive_string_type_1"
+    assert alive_signal_0.aliases[0].as_str == "dtoken1001"
     assert alive_signal_0.container == signal_transformer_fixture
     assert alive_signals_list[1].coding.name.as_str == "string_type_2"
     crc_signals_list = list(signal_transformer_fixture.crc_signals.values())

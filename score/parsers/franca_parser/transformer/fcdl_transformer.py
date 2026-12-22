@@ -42,9 +42,9 @@ from score.parsers.franca_parser.model.fcdl.ports import (
 )
 from score.parsers.franca_parser.model.fcdl.realization import Realization
 from score.parsers.franca_parser.model.franca_file import ConditionSet
-from score.parsers.franca_parser.transformer.franca_file_transformer import FrancaFileTransformer
-from score.parsers.franca_parser.transformer.helpers.condition_check import check_condition_subset
-from score.parsers.franca_parser.transformer.helpers.fcdl_helpers import (
+from score.parsers.franca_parser.transformer.base_transformer import FrancaFileTransformer
+from score.parsers.franca_parser.transformer.resolver.condition_check import check_condition_subset
+from score.parsers.franca_parser.transformer.resolver.fcdl_helpers import (
     get_referenced_interface,
     get_referenced_interface_element,
     resolve_assemblies,
@@ -55,8 +55,8 @@ from score.parsers.franca_parser.transformer.helpers.fcdl_helpers import (
     resolve_realization_targets,
     resolve_wired_to_adapter_of_switch_port,
 )
-from score.parsers.franca_parser.transformer.helpers.resolver_by_fqn import resolve_imported_element_by_fqn
-from score.parsers.franca_parser.transformer.helpers.util_helpers import (
+from score.parsers.franca_parser.transformer.resolver.resolver_by_fqn import resolve_imported_element_by_fqn
+from score.parsers.franca_parser.transformer.resolver.util_helpers import (
     collect_extended_fields,
     resolve_pdu_reference_from_source_list,
 )

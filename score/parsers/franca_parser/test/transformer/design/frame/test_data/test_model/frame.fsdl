@@ -10,24 +10,24 @@ frame frame0 alias frame0a alias "frame0b" dynamic_sender bigEndian {
         minor 1
     }
     contains pdu0 offset 4
-    timing_cyclic Cyclic1000100100CyclicStarting40100100 {
-        FieldbusPduTimingCyclicOffsetMs = 40
+    timing_cyclic TimingA {
+        para06 = 40
     }
-    timing_event Event_160 {
-        FieldbusPduTimingEventDebounceTimeMs = 100
-        FieldbusPduTimingEventTriggerActivation = {
-            configuration_on,
-            maintenance_on
+    timing_event TimingB {
+        para07 = 100
+        para08 = {
+            value_a,
+            value_b
         }
         signalrefs {
-            SampleSignal_PDUTUNNEL
+            SampleSignal_token0
         }
         triggers {
             PayloadByte1
         }
     }
     timing_request Request {
-        param2=2
+        para116=2
     }
 }
 

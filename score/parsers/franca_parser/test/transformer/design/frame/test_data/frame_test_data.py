@@ -53,7 +53,7 @@ SIGNAL_DEPL_CDEPL_FILE = PduCdeplFile(
     file_path=SIGNAL_DEPL_FILE_PATH,
     namespace=FullyQualifiedName((ValidIdentifier("example"), ValidIdentifier("frame"))),
     signal_deployments={
-        "example.frame.SampleSignal_PDUTUNNEL": SignalDeployment(name=ValidIdentifier("SampleSignal_PDUTUNNEL")),
+        "example.frame.SampleSignal_token0": SignalDeployment(name=ValidIdentifier("SampleSignal_token0")),
     },
 )
 FRAME_FILE_TREE = (

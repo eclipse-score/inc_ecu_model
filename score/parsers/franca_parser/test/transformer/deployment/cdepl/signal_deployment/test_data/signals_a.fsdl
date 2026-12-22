@@ -2,12 +2,5 @@ package example.sample.signals
 
 import "signalclasses_Integer_8.fsdl"
 
-<**
-    @description: Multiplexed data byte.
-All values from 00 h to FF h are valid.
 
-Failure detection is realized at the PackageCounter
-    @external_id: oid=_EB129EAE816245378D9D2DB538C2777D
-    @oslc: oslc://SampleModel/SampleReference/_2021x_1_66d0187_1688629689013_993809_537?name=Payload
-**>
 signal PayloadByte1 is DataPackageType

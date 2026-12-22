@@ -1,12 +1,12 @@
 package example.components
 
-import "tests/deployment_specifications/execution_manager_depl_spec.fdepl"
+import "test_deployment_spec.fdepl"
 import example.components.* from "device_component_test.fcdl"
 import example.components.* from "realization_model_test.fcdl"
 import example.components.* from "blackbox_service_test.fcdl"
 
 // VALID_WHTBOX_WITH_UNQUALIFIED_NAME
-define system.architecture for realization System.IntegrationNodeBlackbox as TestAppRealizationDeployment 
+define system.test_deployment for realization System.IntegrationNodeBlackbox as TestAppRealizationDeployment
 	with whitebox_component TestAppRealization blackbox_service NodeBlackboxDeployment {
 		service TestApplicationDeployment
 }

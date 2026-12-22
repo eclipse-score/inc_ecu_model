@@ -20,6 +20,7 @@ import pytest
 
 from score.ecu_model.data_types.identifier import Identifier as ValidIdentifier
 from score.ecu_model.data_types.identifier import QualifiedName as FullyQualifiedName
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.cdepl_file import ComponentDeploymentModel
 from score.parsers.franca_parser.model.cdepl.device_deployment import *
 from score.parsers.franca_parser.model.cdepl.realization_deployment import RealizationDeployment
@@ -27,7 +28,7 @@ from score.parsers.franca_parser.model.fdepl.interface_deployment import EventGr
 from score.parsers.franca_parser.model.franca_file import ImportedNamespace
 from score.parsers.franca_parser.test.transformer.deployment.cdepl.device.test_data.test_data_device_depl import *
 from score.parsers.franca_parser.transformer.cdepl_transformer import CDEPLTransformer
-from score.parsers.franca_parser.transformer.helpers.cdepl_helpers import (
+from score.parsers.franca_parser.transformer.resolver.cdepl_helpers import (
     get_referenced_bind_port,
     get_referenced_bind_port_event_group,
     resolve_adapter_depl_target,
@@ -38,7 +39,7 @@ from score.parsers.franca_parser.transformer.helpers.cdepl_helpers import (
     resolve_device_depl_extensions,
     resolve_unresolved_pdu_cdepl_elements,
 )
-from score.parsers.franca_parser.transformer.helpers.util_helpers import resolve_element
+from score.parsers.franca_parser.transformer.resolver.util_helpers import resolve_element
 
 
 @pytest.fixture()
@@ -46,9 +47,10 @@ def setup_transformer():
     transformer = CDEPLTransformer(
         franca_file=ComponentDeploymentModel(
             file_path="", namespace=None, imported_files=[ImportedNamespace(file_path=FCDL_IMPORT_PATH, namespace=None)]
-        )
+        ),
+        transformed_trees=TRANSFORMED_TREES,
+        _deployment_property_applier=DeploymentPropertyApplier(),
     )
-    transformer.transformed_trees = TRANSFORMED_TREES
     return transformer
 
 
@@ -146,7 +148,7 @@ class TestCdeplHelpers:
 
         # event_group_fqn does not include interface_depl name and port_depl is not a PortDeployment instance
         bind_port = BIND_PORT_DEPL
-        bind_port.event_group = FullyQualifiedName(root=[ValidIdentifier(root="EgAll")])
+        bind_port.event_group = FullyQualifiedName(root=[ValidIdentifier(root="EgTest")])
         result = get_referenced_bind_port_event_group(bind_port, franca_file, imports)
         assert result is None
 
@@ -154,11 +156,11 @@ class TestCdeplHelpers:
         franca_file = cdepl_file_resolved_extentions
         imports = TRANSFORMED_TREES
         bind_port = BindPortDeployment(port=ProvidedPortDeployment(name=ValidIdentifier(root="serverPort_Someip")))
-        bind_port.event_group = FullyQualifiedName(root=[EGALL_NAME])
+        bind_port.event_group = FullyQualifiedName(root=[EGTEST_NAME])
         with pytest.raises(ValueError) as ctx:
             get_referenced_bind_port_event_group(bind_port, franca_file, imports)
         assert (
-            f"Can't resolve eventgroup {EGALL_NAME.as_str} of bind port {bind_port.port.name.as_str} "
+            f"Can't resolve eventgroup {EGTEST_NAME.as_str} of bind port {bind_port.port.name.as_str} "
             f"as neither used_fd_interface nor interface_depl_name is defined."
         ) in str(ctx)
 

@@ -1,8 +1,8 @@
 package example.SampleNetwork.PartialNetworks
 
 partial_networks partialNetworks {
-    partial_network_basic BASIC_SAMPLE_ON=2
-    partial_network_basic BASIC_ANALYSIS_ON
-    partial_network_functional FUNCTIONAL_SAMPLE_ON
-    partial_network_functional FUNCTIONAL_EXTENDED_ON=8
+    partial_network_basic token8=2
+    partial_network_basic token9
+    partial_network_functional token10
+    partial_network_functional token11=8
 }

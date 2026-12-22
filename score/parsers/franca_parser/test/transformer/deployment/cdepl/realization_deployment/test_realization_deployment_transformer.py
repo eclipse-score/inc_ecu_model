@@ -18,6 +18,7 @@ import sys
 import pytest
 from lark.exceptions import VisitError
 
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.realization_deployment import Realization
 from score.parsers.franca_parser.model.cdepl.service_deployment import ServiceDeployment
 from score.parsers.franca_parser.model.fcdl.components import (
@@ -31,7 +32,10 @@ from score.parsers.franca_parser.transformer.fdepl_transformer import Deployment
 
 @pytest.fixture(scope="module")
 def device_fixture():
-    realization_depl_transformer = CDEPLTransformer(VALID_CDEPL_CURRENT_FILE)
+    realization_depl_transformer = CDEPLTransformer(
+        VALID_CDEPL_CURRENT_FILE,
+        _deployment_property_applier=DeploymentPropertyApplier(),
+    )
 
     realization_depl_transformer.transformed_trees[str(TRANSFORMED_REALIZATION_FILE.file_path)] = (
         TRANSFORMED_REALIZATION_FILE
@@ -60,7 +64,7 @@ class TestRealizationDeploymentTransformFunction:
         assert len(transformed_realization_depls) == 1
         whtbox_comp = transformed_realization_depls[0].whitebox_component
         assert isinstance(whtbox_comp, Realization)
-        assert whtbox_comp.name.as_str == "TestAppRealization"
+        assert whtbox_comp.name.as_str == "etoken2000"
 
     def test_whtbox_comp_with_uqn_success(self, device_fixture):
         device_fixture.franca_file.realization_deployments.clear()
@@ -69,7 +73,7 @@ class TestRealizationDeploymentTransformFunction:
         assert len(transformed_realization_depls) == 1
         whtbox_comp = transformed_realization_depls[0].whitebox_component
         assert isinstance(whtbox_comp, Realization)
-        assert whtbox_comp.name.as_str == "TestAppRealization"
+        assert whtbox_comp.name.as_str == "etoken2000"
 
     def test_spec_success(self, device_fixture):
         device_fixture.franca_file.realization_deployments.clear()
@@ -78,7 +82,7 @@ class TestRealizationDeploymentTransformFunction:
         assert len(transformed_realization_depls) == 1
         spec = transformed_realization_depls[0].specification
         assert isinstance(spec, DeploymentSpecification)
-        assert spec.name.as_str == "architecture"
+        assert spec.name.as_str == "test_deployment"
 
     def test_target_success(self, device_fixture):
         device_fixture.franca_file.realization_deployments.clear()

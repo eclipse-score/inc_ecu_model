@@ -1,8 +1,5 @@
 package example.bus
 
-<**
-    @external_id: oid=_5FBCEC865ACD4F0D94E4EE57CB231E72
-**>
 ( #SAMPLE25 ) bus bus0 alias bus0a alias "bus0b" {
     contains frame0 {
         exclude_pdu {

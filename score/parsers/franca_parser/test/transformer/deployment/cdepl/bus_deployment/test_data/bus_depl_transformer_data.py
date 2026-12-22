@@ -52,22 +52,22 @@ PDU_DEPL_FILE = PduCdeplFile(
     ),
     imported_files=[],
     pdu_deployments={
-        "example.sample.Pdus.SampleFrame_PDUTUNNEL1": PduDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleFrame_PDUTUNNEL1")]),
+        "example.sample.Pdus.SampleFrame_token01": PduDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleFrame_token01")]),
             annotations=[],
         ),
-        "example.sample.Pdus.Payload_PDUTUNNEL1": PduDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="Payload_PDUTUNNEL1")]),
+        "example.sample.Pdus.Payload_token01": PduDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="Payload_token01")]),
             annotations=[],
         ),
     },
     pdu_triggering_deployments={
-        "example.sample.Pdus.SampleFrame_Triggering_InSampleSystem_PduTunnel": PduTriggeringDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleFrame_Triggering_InSampleSystem_PduTunnel")]),
+        "example.sample.Pdus.SampleFrame_Triggering_InSampleSystem_token0": PduTriggeringDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleFrame_Triggering_InSampleSystem_token0")]),
             annotations=[],
         ),
-        "example.sample.Pdus.Payload_Triggering_InSampleSystem_PduTunnel": PduTriggeringDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="Payload_Triggering_InSampleSystem_PduTunnel")]),
+        "example.sample.Pdus.Payload_Triggering_InSampleSystem_token0": PduTriggeringDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="Payload_Triggering_InSampleSystem_token0")]),
             annotations=[],
         ),
     },
@@ -84,12 +84,12 @@ FRAME_DEPL_FILE = PduCdeplFile(
     ),
     imported_files=[],
     frame_deployments={
-        "example.sample.Frames.SampleFrame_PDUTUNNEL": FrameDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleFrame_PDUTUNNEL")]),
+        "example.sample.Frames.SampleFrame_token0": FrameDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleFrame_token0")]),
             annotations=[],
         ),
-        "example.sample.Frames.Payload_PDUTUNNEL": FrameDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="Payload_PDUTUNNEL")]),
+        "example.sample.Frames.Payload_token0": FrameDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="Payload_token0")]),
             annotations=[],
         ),
     },
@@ -97,9 +97,9 @@ FRAME_DEPL_FILE = PduCdeplFile(
 
 HOSTS = {
     "busses": {
-        "FieldbusBusBitOrder": ParameterDeclaration(
+        "para01": ParameterDeclaration(
             host="busses",
-            name=ValidIdentifier(root="FieldbusBusBitOrder"),
+            name=ValidIdentifier(root="para01"),
             type_reference=DeploymentPropertyTypeReference(
                 property_type=DeploymentPropertyType.ENUM,
                 enumerators=[ValidIdentifier(root="decreasing"), ValidIdentifier(root="increasing")],
@@ -110,9 +110,9 @@ HOSTS = {
         )
     },
     "frame_in_bus": {
-        "param": ParameterDeclaration(
+        "para114": ParameterDeclaration(
             host="frame_in_bus",
-            name=ValidIdentifier(root="param"),
+            name=ValidIdentifier(root="para114"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.INTEGER),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         )
@@ -120,12 +120,12 @@ HOSTS = {
 }
 
 SPEC_FILE = FDEPLFileModel(
-    file_path="network_pduTunnel_deployment_spec.cdepl",
+    file_path="network_token0_deployment_spec.cdepl",
     namespace=FullyQualifiedName(root=[ValidIdentifier(root="network")]),
     imported_files=[],
     specifications=[
         DeploymentSpecification(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="pduTunnel")]),
+            name=FullyQualifiedName(root=[ValidIdentifier(root="token0")]),
             annotations=[],
             hosts=HOSTS,
         )
@@ -167,7 +167,7 @@ BUS_FILE = FSDLFile(
 )
 
 BUS_DEPL_FILE = PduCdeplFile(
-    file_path="SampleNetwork_PDUTUNNEL_pduTunnel.cdepl",
+    file_path="SampleNetwork_token0_token0.cdepl",
     namespace=FullyQualifiedName(
         root=[
             ValidIdentifier(root="example"),
@@ -177,7 +177,7 @@ BUS_DEPL_FILE = PduCdeplFile(
     ),
     imported_files=[
         ImportedNamespace(
-            file_path="network_pduTunnel_deployment_spec.cdepl",
+            file_path="network_token0_deployment_spec.cdepl",
             namespace=None,
         ),
         ImportedNamespace(
@@ -197,15 +197,11 @@ BUS_DEPL_FILE = PduCdeplFile(
 )
 
 EXPECTED_BUS_DEPLOYMENT_ANNOTATIONS = [
-    Annotation(
-        "@description: [de] Sample_component_group $AUTHORIZED_IPSEC_COM: (SampleComponentA, SampleComponent21, SampleComponent21Gateway, SampleComponentPrimary, SampleComponentMiddle, SampleComponentDisplay, SampleComponentB, SampleComponentC, SampleComponentD, SampleComponentExtended, SampleComponentAdditional, SampleComponentAuxiliary)"
-    ),
-    Annotation("@external_id: oid=_dbce336053994a28a833c699fa751688"),
+    Annotation("@description: [de] Sample_component_group"),
 ]
 
 # ========== Bus Deployment Transformer Test Data ==========
-# Source: InSampleSystem_PDUTUNNEL_pduTunnel.cdepl
-# Regenerate via: .github/prompts/testing/generate-tree.prompt.md
+# Source: InSampleSystem_token0_token0.cdepl
 # Keep this tree and the source Franca file in sync.
 BUS_DEPL_TREE = Tree(
     Token("RULE", "pdu_fd_model"),
@@ -250,16 +246,7 @@ BUS_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "franca_fdepl__franca_com__ANNOTATION_STRING",
-                                                    "@description: [de] Sample_component_group\n                  \n                  $AUTHORIZED_IPSEC_COM: (SampleComponentA, SampleComponent21, SampleComponent21Gateway, SampleComponentPrimary, SampleComponentMiddle, SampleComponentDisplay, SampleComponentB, SampleComponentC, SampleComponentD, SampleComponentExtended, SampleComponentAdditional, SampleComponentAuxiliary)\n\n    ",
-                                                ),
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "f_annotation"),
-                                            [
-                                                Token(
-                                                    "franca_fdepl__franca_com__ANNOTATION_STRING",
-                                                    "@external_id: oid=_dbce336053994a28a833c699fa751688\n",
+                                                    "@description: [de] Sample_component_group\n",
                                                 ),
                                             ],
                                         ),
@@ -278,7 +265,7 @@ BUS_DEPL_TREE = Tree(
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
                                             [
-                                                Token("SIMPLE_NAME", "pduTunnel"),
+                                                Token("SIMPLE_NAME", "token0"),
                                             ],
                                         ),
                                     ],
@@ -297,7 +284,7 @@ BUS_DEPL_TREE = Tree(
                                 Tree(
                                     Token("RULE", "fd_valid_id"),
                                     [
-                                        Token("SIMPLE_NAME", "InSampleSystem_PDUTUNNEL"),
+                                        Token("SIMPLE_NAME", "InSampleSystem_token0"),
                                     ],
                                 ),
                                 Tree(
@@ -309,7 +296,7 @@ BUS_DEPL_TREE = Tree(
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
                                                     [
-                                                        Token("SIMPLE_NAME", "FieldbusBusBitOrder"),
+                                                        Token("SIMPLE_NAME", "para01"),
                                                     ],
                                                 ),
                                                 Tree(
@@ -337,7 +324,7 @@ BUS_DEPL_TREE = Tree(
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
                                                     [
-                                                        Token("SIMPLE_NAME", "SampleFrame_PDUTUNNEL"),
+                                                        Token("SIMPLE_NAME", "SampleFrame_token0"),
                                                     ],
                                                 ),
                                             ],
@@ -345,7 +332,7 @@ BUS_DEPL_TREE = Tree(
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
                                             [
-                                                Token("SIMPLE_NAME", "SampleFrame_PDUTUNNEL_nested"),
+                                                Token("SIMPLE_NAME", "SampleFrame_token0_nested"),
                                             ],
                                         ),
                                         Tree(
@@ -358,7 +345,7 @@ BUS_DEPL_TREE = Tree(
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
                                                             [
-                                                                Token("SIMPLE_NAME", "SampleFrame_PDUTUNNEL1"),
+                                                                Token("SIMPLE_NAME", "SampleFrame_token01"),
                                                             ],
                                                         ),
                                                     ],
@@ -366,7 +353,7 @@ BUS_DEPL_TREE = Tree(
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
                                                     [
-                                                        Token("SIMPLE_NAME", "SampleFrame_PDUTUNNEL_nested1"),
+                                                        Token("SIMPLE_NAME", "SampleFrame_token0_nested1"),
                                                     ],
                                                 ),
                                                 None,
@@ -399,7 +386,7 @@ BUS_DEPL_TREE = Tree(
                                                                     [
                                                                         Token(
                                                                             "SIMPLE_NAME",
-                                                                            "SampleFrame_Triggering_InSampleSystem_PduTunnel",
+                                                                            "SampleFrame_Triggering_InSampleSystem_token0",
                                                                         ),
                                                                     ],
                                                                 ),
@@ -421,7 +408,7 @@ BUS_DEPL_TREE = Tree(
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
                                                     [
-                                                        Token("SIMPLE_NAME", "Payload_PDUTUNNEL"),
+                                                        Token("SIMPLE_NAME", "Payload_token0"),
                                                     ],
                                                 ),
                                             ],
@@ -429,7 +416,7 @@ BUS_DEPL_TREE = Tree(
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
                                             [
-                                                Token("SIMPLE_NAME", "Payload_PDUTUNNEL_nested"),
+                                                Token("SIMPLE_NAME", "Payload_token0_nested"),
                                             ],
                                         ),
                                         Tree(
@@ -441,7 +428,7 @@ BUS_DEPL_TREE = Tree(
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
                                                             [
-                                                                Token("SIMPLE_NAME", "param"),
+                                                                Token("SIMPLE_NAME", "para114"),
                                                             ],
                                                         ),
                                                         Tree(
@@ -469,7 +456,7 @@ BUS_DEPL_TREE = Tree(
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
                                                             [
-                                                                Token("SIMPLE_NAME", "Payload_PDUTUNNEL1"),
+                                                                Token("SIMPLE_NAME", "Payload_token01"),
                                                             ],
                                                         ),
                                                     ],
@@ -477,7 +464,7 @@ BUS_DEPL_TREE = Tree(
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
                                                     [
-                                                        Token("SIMPLE_NAME", "Payload_PDUTUNNEL_nested1"),
+                                                        Token("SIMPLE_NAME", "Payload_token0_nested1"),
                                                     ],
                                                 ),
                                                 None,
@@ -510,7 +497,7 @@ BUS_DEPL_TREE = Tree(
                                                                     [
                                                                         Token(
                                                                             "SIMPLE_NAME",
-                                                                            "Payload_Triggering_InSampleSystem_PduTunnel",
+                                                                            "Payload_Triggering_InSampleSystem_token0",
                                                                         ),
                                                                     ],
                                                                 ),
@@ -573,7 +560,7 @@ BUS_DEPL_TREE = Tree(
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
                                             [
-                                                Token("SIMPLE_NAME", "pduTunnel"),
+                                                Token("SIMPLE_NAME", "token0"),
                                             ],
                                         ),
                                     ],

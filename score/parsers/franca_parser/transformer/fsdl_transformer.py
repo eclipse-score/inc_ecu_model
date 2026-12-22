@@ -61,12 +61,12 @@ from score.parsers.franca_parser.model.fsdl.pdu import (
 )
 from score.parsers.franca_parser.model.fsdl.signal import FSigSignal, FSigSignalModifier
 from score.parsers.franca_parser.model.fsdl.unit import FSigUnit
-from score.parsers.franca_parser.transformer.franca_file_transformer import FrancaFileTransformer
-from score.parsers.franca_parser.transformer.helpers.resolver_by_fqn import (
+from score.parsers.franca_parser.transformer.base_transformer import FrancaFileTransformer
+from score.parsers.franca_parser.transformer.resolver.resolver_by_fqn import (
     resolve_imported_element_by_fqn,
     resolve_local_element_by_fqn,
 )
-from score.parsers.franca_parser.transformer.helpers.util_helpers import (
+from score.parsers.franca_parser.transformer.resolver.util_helpers import (
     get_fqn_with_self_name,
     resolve_pdu_reference_from_source_list,
 )

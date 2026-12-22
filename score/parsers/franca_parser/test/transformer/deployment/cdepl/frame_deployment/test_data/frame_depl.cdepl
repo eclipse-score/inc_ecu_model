@@ -1,28 +1,28 @@
-import network.* from "network_pduTunnel_deployment_spec.cdepl"
+import network.* from "network_token0_deployment_spec.cdepl"
 import example.frame.* from "frame.fsdl"
 import example.pdu_depl.* from "pdu_depl.cdepl"
 import "partialNetworks.cdepl"
 
-define network.pduTunnel for frame frame0 as frame0_PDUTUNNEL {
-    frame_param = 0
-    frame_param1 = "frame_param_value1"
+define network.token0 for frame frame0 as frame0_token0 {
+    para110 = 0
+    para111 = "frame_param_value1"
     activation_by partialNetworks {
         partial_network SAMPLE_READY_ON
     }
-    pdu pdu0_PDUTUNNEL as pdu0_PDUTUNNEL_nested {
-        pdu_param = "pdu_param_value"
-        triggering pdu0_PDUTUNNEL_Triggering_nested {
-            pdu_triggering_nested_param = 8
+    pdu pdu0_token0 as pdu0_token0_nested {
+        para117 = "pdu_param_value"
+        triggering pdu0_token0_Triggering_nested {
+            para118 = 8
             timing_cyclic Cyclic_nested {
-                cyclic_param = "cyclic_param_value"
+                para102 = "cyclic_param_value"
             }
         }
-        triggeringref pdu0_PDUTUNNEL_Triggering
-        triggeringref pdu1_PDUTUNNEL_Triggering
-        pdu pdu1_PDUTUNNEL
-        signal signal0_PDUTUNNEL as signal0_PDUTUNNEL_nested
+        triggeringref pdu0_token0_Triggering
+        triggeringref pdu1_token0_Triggering
+        pdu pdu1_token0
+        signal signal0_token0 as signal0_token0_nested
     }
 }
 
-define network.pduTunnel for pdu pdu1 as pdu1_PDUTUNNEL {}
-define network.pduTunnel for triggering pdu pdu1_PDUTUNNEL as pdu1_PDUTUNNEL_Triggering
+define network.token0 for pdu pdu1 as pdu1_token0 {}
+define network.token0 for triggering pdu pdu1_token0 as pdu1_token0_Triggering

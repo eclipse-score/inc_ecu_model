@@ -19,6 +19,7 @@ from pathlib import Path
 from lark import Token
 
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.cdepl_file import ComponentDeploymentModel
 from score.parsers.franca_parser.model.cdepl.pdu.pdu_cdepl_file import PduCdeplFile
 from score.parsers.franca_parser.model.fdepl.definition import DeploymentParameter
@@ -34,22 +35,22 @@ class CDEPLTransformerTest(unittest.TestCase):
         source = Path(__file__).parent / "partial_network/test_data/partialNetworks.cdepl"
         parsed = FrancaParser([source], [], pdu_enabled=True).parse_files()[source.resolve()]
         model = PduCdeplFile(file_path=parsed.file_path, namespace=None, imported_files=parsed.imports)
-        transformer = PduCdeplTransformer(franca_file=model)
+        transformer = PduCdeplTransformer(franca_file=model, _deployment_property_applier=DeploymentPropertyApplier())
         result = transformer.transform(parsed.parse_tree)
         self.assertIs(result, model)
         self.assertEqual(len(model.partial_network_sets), 1)
         partial_set = model.partial_network_sets[0]
         self.assertEqual(partial_set.name.as_str, "partialNetworks")
         self.assertEqual(len(partial_set.members), 4)
-        self.assertEqual(partial_set.members[0].name.as_str, "BASIC_SAMPLE_ON")
+        self.assertEqual(partial_set.members[0].name.as_str, "token8")
         self.assertEqual(partial_set.members[0].value, 2)
         self.assertIsNone(partial_set.members[1].value)
         self.assertIsNone(partial_set.members[2].value)
-        self.assertEqual(partial_set.members[3].name.as_str, "FUNCTIONAL_EXTENDED_ON")
+        self.assertEqual(partial_set.members[3].name.as_str, "token11")
         self.assertEqual(partial_set.members[3].value, 8)
 
     def test_original_cdepl_partial_network_callbacks(self):
-        transformer = CDEPLTransformer()
+        transformer = CDEPLTransformer(_deployment_property_applier=DeploymentPropertyApplier())
         member = transformer.fd_partial_network_basic(None, Identifier("basic"), Token("E_INTEGER", "0x10"))
         condition = ConditionSet({"enabled"})
         partial_set = transformer.fd_partial_network_set(None, condition, Identifier("networks"), member)
@@ -63,7 +64,7 @@ class CDEPLTransformerTest(unittest.TestCase):
     def test_original_parameter_set_and_timing_callbacks(self):
         from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCdeplTransformer
 
-        transformer = PduCdeplTransformer()
+        transformer = PduCdeplTransformer(_deployment_property_applier=DeploymentPropertyApplier())
         parameter = DeploymentParameter(Identifier("offset"), 40)
         parameters = transformer.fd_parameter_set(parameter)
         annotation = Annotation("description")

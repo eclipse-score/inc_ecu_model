@@ -18,6 +18,7 @@ import sys
 
 import pytest
 
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.device_deployment import *
 from score.parsers.franca_parser.test.transformer.deployment.cdepl.pdu_migration_deployment.test_data.pdu_device_depl_data import *
 from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCdeplTransformer
@@ -26,7 +27,10 @@ from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCde
 @pytest.fixture(scope="module")
 def pdu_device_transformer_fixture():
     pdu_deployment_file = copy.deepcopy(DEPL_FILE)
-    pdu_transformer = PduCdeplTransformer(pdu_deployment_file)
+    pdu_transformer = PduCdeplTransformer(
+        pdu_deployment_file,
+        _deployment_property_applier=DeploymentPropertyApplier(),
+    )
 
     # resolve imported pdu deployment
     pdu_transformer.transformed_trees[str(FCDL_FILE.file_path)] = FCDL_FILE
@@ -41,7 +45,10 @@ def pdu_device_transformer_fixture():
 @pytest.fixture(scope="module")
 def pdu_spec_transformer_fixture():
     pdu_spec_file = copy.deepcopy(DEPL_FILE)
-    spec_transformer = PduCdeplTransformer(pdu_spec_file)
+    spec_transformer = PduCdeplTransformer(
+        pdu_spec_file,
+        _deployment_property_applier=DeploymentPropertyApplier(),
+    )
 
     spec_transformer.transform(SPEC_TREE)
     return pdu_spec_file
@@ -58,7 +65,7 @@ class TestDeviceDeployment:
     def test_service_depl(self, pdu_device_transformer_fixture):
         assert len(pdu_device_transformer_fixture.service_deployments) == 1
         assert isinstance(pdu_device_transformer_fixture.service_deployments[0], ServiceDeployment)
-        assert pdu_device_transformer_fixture.service_deployments[0].name.as_str == "appServerDeployment"
+        assert pdu_device_transformer_fixture.service_deployments[0].name.as_str == "SampleServerAppDeployment"
 
     def test_aep_group_deployments(self, pdu_device_transformer_fixture):
         assert len(pdu_device_transformer_fixture.aep_group_deployments) == 1
@@ -78,7 +85,7 @@ class TestDeviceDeployment:
     def test_spec(self, pdu_spec_transformer_fixture):
         assert len(pdu_spec_transformer_fixture.specifications) == 2
         assert isinstance(pdu_spec_transformer_fixture.specifications[0], DeploymentSpecification)
-        assert pdu_spec_transformer_fixture.specifications[0].name.as_str == "architecture"
+        assert pdu_spec_transformer_fixture.specifications[0].name.as_str == "test_deployment"
 
 
 if __name__ == "__main__":

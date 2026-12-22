@@ -13,7 +13,7 @@
 
 """Condition set cross-check validation helper."""
 
-from score.parsers.franca_parser.transformer.helpers.util_helpers import get_fqn_with_self_name
+from score.parsers.franca_parser.transformer.resolver.util_helpers import get_fqn_with_self_name
 
 
 def _safe_label(element):

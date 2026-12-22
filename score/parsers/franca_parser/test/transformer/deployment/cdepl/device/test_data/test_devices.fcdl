@@ -6,7 +6,7 @@ import "interfaces.fidl"
 
 // Device model, on which both server and client app are deployed onto
 
-device theDevice {
+device sampleDevice {
 	adapter Ethernet
 }
 
@@ -24,7 +24,7 @@ service component serverService3 {
 	provides application.serviceInterface as serverPort3
 }
 
-realization serverComp realizes serverComponentNodeRootComponent.serverCompNodeDevice{
+realization serverComp realizes sampleServerRoot.serverCompNodeDevice{
 	contains serverService as serverInstance
 	contains serverService2 as serverInstance2
 	contains serverService3 as serverInstance3
@@ -40,7 +40,7 @@ device component serverCompNodeDevice {
 	provides application.serviceInterface as serverPort3
 }
 
-root component serverComponentNodeRootComponent {
+root component sampleServerRoot {
 	contains serverCompNodeDevice
 }
 

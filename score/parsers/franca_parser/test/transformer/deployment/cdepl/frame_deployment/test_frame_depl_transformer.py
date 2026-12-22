@@ -19,6 +19,7 @@ import sys
 # from lark.exceptions import VisitError
 import pytest
 
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.partial_network_deployment import (
     ActivePartialNetworkDeploymentSet,
     PartialNetworkDeploymentRef,
@@ -37,13 +38,16 @@ from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCde
 @pytest.fixture(scope="module")
 def frame_depl_transformer_fixture():
     cdepl_file = copy.deepcopy(FRAME_DEPL_FILE)
-    cdepl_transformer = PduCdeplTransformer(cdepl_file)
-    cdepl_transformer.transformed_trees = {
-        SPEC_FILE_PATH: SPEC_FILE,
-        PDU_DEPL_FILE_PATH: PDU_DEPL_FILE,
-        FRAME_FILE_PATH: FRAME_FILE,
-        PARTIAL_NETWORK_FILE_PATH: PARTIAL_NETWORK_FILE,
-    }
+    cdepl_transformer = PduCdeplTransformer(
+        franca_file=cdepl_file,
+        transformed_trees={
+            SPEC_FILE_PATH: SPEC_FILE,
+            PDU_DEPL_FILE_PATH: PDU_DEPL_FILE,
+            FRAME_FILE_PATH: FRAME_FILE,
+            PARTIAL_NETWORK_FILE_PATH: PARTIAL_NETWORK_FILE,
+        },
+        _deployment_property_applier=DeploymentPropertyApplier(),
+    )
     cdepl_transformer.transform(FRAME_DEPL_FILE_TREE)
     return cdepl_file
 
@@ -56,7 +60,7 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
 
     frame_depl = frame_depls_list[0]
     assert isinstance(frame_depl, FrameDeployment)
-    assert frame_depl.name.as_str == "frame0_PDUTUNNEL"
+    assert frame_depl.name.as_str == "frame0_token0"
 
     assert isinstance(frame_depl.specification, DeploymentSpecification)
     assert frame_depl.specification == DEPL_SPEC
@@ -66,10 +70,10 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
 
     assert len(frame_depl.parameter_set) == 2
     assert isinstance(frame_depl.parameter_set[0], DeploymentParameter)
-    assert frame_depl.parameter_set[0].name.as_str == "frame_param"
+    assert frame_depl.parameter_set[0].name.as_str == "para110"
     assert frame_depl.parameter_set[0].value == 0
     assert isinstance(frame_depl.parameter_set[1], DeploymentParameter)
-    assert frame_depl.parameter_set[1].name.as_str == "frame_param1"
+    assert frame_depl.parameter_set[1].name.as_str == "para111"
     assert frame_depl.parameter_set[1].value == '"frame_param_value1"'
 
     assert len(frame_depl.activations) == 1
@@ -87,11 +91,11 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     pdu_depl_nested = frame_depl.pdus[0]
     assert isinstance(pdu_depl_nested, PduNestedDeployment)
     assert pdu_depl_nested.container == frame_depl
-    assert pdu_depl_nested.name.as_str == "pdu0_PDUTUNNEL_nested"
+    assert pdu_depl_nested.name.as_str == "pdu0_token0_nested"
     assert pdu_depl_nested.deploy == PDU_DEPL
     assert len(pdu_depl_nested.parameter_set) == 1
     assert isinstance(pdu_depl_nested.parameter_set[0], DeploymentParameter)
-    assert pdu_depl_nested.parameter_set[0].name.as_str == "pdu_param"
+    assert pdu_depl_nested.parameter_set[0].name.as_str == "para117"
     assert pdu_depl_nested.parameter_set[0].value == '"pdu_param_value"'
 
     assert len(pdu_depl_nested.pdus) == 1
@@ -99,7 +103,7 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     assert isinstance(pdu_depl_nested_nested, PduNestedDeployment)
     assert pdu_depl_nested_nested.container == pdu_depl_nested
     assert pdu_depl_nested_nested.name is None
-    assert pdu_depl_nested_nested.deploy.name.as_str == "pdu1_PDUTUNNEL"
+    assert pdu_depl_nested_nested.deploy.name.as_str == "pdu1_token0"
     assert pdu_depl_nested_nested.deploy.specification == DEPL_SPEC
     assert pdu_depl_nested_nested.deploy.container == frame_depl_transformer_fixture
 
@@ -107,7 +111,7 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     triggering = pdu_depl_nested.triggerings[0]
     assert isinstance(triggering, PduTriggeringDeployment)
     assert triggering.container == pdu_depl_nested
-    assert triggering.name.as_str == "pdu0_PDUTUNNEL_Triggering_nested"
+    assert triggering.name.as_str == "pdu0_token0_Triggering_nested"
 
     assert len(triggering.parameter_set) == 1
 
@@ -118,7 +122,7 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     assert cyclic_nested.name.as_str == "Cyclic_nested"
     assert len(cyclic_nested.parameter_set) == 1
     assert isinstance(cyclic_nested.parameter_set[0], DeploymentParameter)
-    assert cyclic_nested.parameter_set[0].name.as_str == "cyclic_param"
+    assert cyclic_nested.parameter_set[0].name.as_str == "para102"
     assert cyclic_nested.parameter_set[0].value == '"cyclic_param_value"'
 
     assert len(pdu_depl_nested.triggeringrefs) == 2
@@ -127,14 +131,14 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     assert triggering_ref_0 == PDU_TRIGGERING_DEPL
     triggering_ref_1 = pdu_depl_nested.triggeringrefs[1]
     assert isinstance(triggering_ref_1, PduTriggeringDeployment)
-    assert triggering_ref_1.name.as_str == "pdu1_PDUTUNNEL_Triggering"
+    assert triggering_ref_1.name.as_str == "pdu1_token0_Triggering"
     assert triggering_ref_1.specification == DEPL_SPEC
     assert triggering_ref_1.container == frame_depl_transformer_fixture
 
     assert len(pdu_depl_nested.nested) == 1
     signal_nested = pdu_depl_nested.nested[0]
     assert isinstance(signal_nested, SignalNestedDeployment)
-    assert signal_nested.name.as_str == "signal0_PDUTUNNEL_nested"
+    assert signal_nested.name.as_str == "signal0_token0_nested"
     assert signal_nested.container == pdu_depl_nested
 
 

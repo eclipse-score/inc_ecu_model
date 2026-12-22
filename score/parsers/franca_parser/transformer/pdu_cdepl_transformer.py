@@ -55,18 +55,15 @@ from score.parsers.franca_parser.model.cdepl.service_deployment import (
 from score.parsers.franca_parser.model.fdepl.specification import DeploymentSpecification
 from score.parsers.franca_parser.transformer.cdepl_transformer import CDEPLTransformer, _deployment
 from score.parsers.franca_parser.transformer.fsdl_transformer import FSDLTransformer
-from score.parsers.franca_parser.transformer.helpers.cdepl_helpers import (
+from score.parsers.franca_parser.transformer.resolver.cdepl_helpers import (
     resolve_aep_group_and_bind_ports_of_aep_depls,
     resolve_channel_depl_elements,
     resolve_channel_membership_elements,
     resolve_cluster_channels,
     resolve_device_depl_extensions,
 )
-from score.parsers.franca_parser.transformer.helpers.fdepl_helpers import (
-    get_referenced_spec,
-)
-from score.parsers.franca_parser.transformer.helpers.resolver_by_fqn import resolve_imported_element_by_fqn
-from score.parsers.franca_parser.transformer.helpers.util_helpers import (
+from score.parsers.franca_parser.transformer.resolver.resolver_by_fqn import resolve_imported_element_by_fqn
+from score.parsers.franca_parser.transformer.resolver.util_helpers import (
     get_fqn_with_self_name,
 )
 
@@ -118,7 +115,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             # enumerate will not yield any advantage here
             for i in range(len(base_specs)):
                 if isinstance(base_specs[i], FullyQualifiedName):
-                    base_specs[i] = get_referenced_spec(self.transformed_trees, base_specs[i], self.franca_file)
+                    base_specs[i] = self._resolve_base_specification(base_specs[i])
 
         resolve_device_depl_extensions(self.franca_file, self.transformed_trees)
         resolve_aep_group_and_bind_ports_of_aep_depls(self.franca_file, self.transformed_trees)
@@ -165,7 +162,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             ["signals", "crc_signals", "alive_signals", "qualifier_signals"],
             True,
         )
-        signal_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        signal_depl.specification = self._resolve_base_specification(spec)
         if parameters:
             signal_depl.parameter_set.extend(parameters[1])
         signal_depl.activations.extend(activations)
@@ -189,7 +186,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             name=name,
             annotations=annotation,
         )
-        pdu_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        pdu_depl.specification = self._resolve_base_specification(spec)
         pdu_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "pdus", True
         )
@@ -234,7 +231,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             name=name,
             annotations=annotation,
         )
-        pdu_multiplex_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        pdu_multiplex_depl.specification = self._resolve_base_specification(spec)
         pdu_multiplex_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "pdus", True
         )
@@ -269,7 +266,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             name=name,
             annotations=annotation,
         )
-        pdu_secured_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        pdu_secured_depl.specification = self._resolve_base_specification(spec)
         pdu_secured_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "pdus", True
         )
@@ -374,7 +371,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             name=name,
             annotations=annotation,
         )
-        fd_pdu_triggering.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        fd_pdu_triggering.specification = self._resolve_base_specification(spec)
         self.resolve_element_for_types(
             fd_pdu_triggering, "pduref", pduref, ["cdepl"], ["pdu_deployments", "pdu_secured_deployments"]
         )
@@ -474,7 +471,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
         frame_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "frames", True
         )
-        frame_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        frame_depl.specification = self._resolve_base_specification(spec)
         if isinstance(parameters, tuple) and parameters[0] == "parameter_set":
             frame_depl.parameter_set.extend(parameters[1])
         frame_depl.activations.extend(activations)
@@ -501,7 +498,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             annotations=annotation,
             condition=condition_set,
         )
-        bus_depl.specification = get_referenced_spec(self.transformed_trees, spec, self.franca_file)
+        bus_depl.specification = self._resolve_base_specification(spec)
         bus_depl.target = resolve_imported_element_by_fqn(
             bus, self.franca_file, self.transformed_trees, ["fsdl"], "buses", True
         )

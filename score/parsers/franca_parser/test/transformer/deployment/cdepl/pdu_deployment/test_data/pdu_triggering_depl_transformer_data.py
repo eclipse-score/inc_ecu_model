@@ -89,19 +89,19 @@ SIGNAL_DEPL_OUTER_FILE = PduCdeplFile(
     ),
     imported_files=[],
     signal_deployments={
-        "example.sample.signals.SampleConfigurationSignal_PDUTUNNEL": SignalDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleConfigurationSignal_PDUTUNNEL")]),
+        "example.sample.signals.SampleConfigurationSignal_token0": SignalDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleConfigurationSignal_token0")]),
             annotations=[],
         ),
-        "example.sample.signals.SampleLimitSignal_PDUTUNNEL": SignalDeployment(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleLimitSignal_PDUTUNNEL")]),
+        "example.sample.signals.SampleLimitSignal_token0": SignalDeployment(
+            name=FullyQualifiedName(root=[ValidIdentifier(root="SampleLimitSignal_token0")]),
             annotations=[],
         ),
     },
 )
 
 PDU_TIMING_DEPL_FILE = PduCdeplFile(
-    file_path="pdus_triggerings_pduTunnel.cdepl",
+    file_path="pdus_triggerings_token0.cdepl",
     namespace=FullyQualifiedName(
         root=[
             ValidIdentifier(root="example"),
@@ -110,7 +110,7 @@ PDU_TIMING_DEPL_FILE = PduCdeplFile(
         ]
     ),
     imported_files=[
-        ImportedNamespace(file_path="network_pduTunnel_deployment_spec.cdepl", namespace=None),
+        ImportedNamespace(file_path="network_token0_deployment_spec.cdepl", namespace=None),
         ImportedNamespace(file_path="signal_depl.cdepl", namespace=None),
         ImportedNamespace(file_path="pdu_depl.cdepl", namespace=None),
         ImportedNamespace(file_path="pdus.fsdl", namespace=None),
@@ -169,7 +169,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                             [
                                 Token(
                                     "ESCAPED_STRING",
-                                    '"tests/deployment_specifications/network_fieldbus_deployment_spec.cdepl"',
+                                    '"test_deployment_spec.cdepl"',
                                 )
                             ],
                         ),
@@ -202,7 +202,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                             [
                                 Token(
                                     "ESCAPED_STRING",
-                                    '"tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"',
+                                    '"network_token0_deployment_spec.cdepl"',
                                 )
                             ],
                         ),
@@ -250,7 +250,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                         ),
                         Tree(
                             Token("RULE", "f_import_uri"),
-                            [Token("ESCAPED_STRING", '"pdus_pduTunnel.cdepl"')],
+                            [Token("ESCAPED_STRING", '"pdus_token0.cdepl"')],
                         ),
                     ],
                 ),
@@ -299,7 +299,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                             [
                                 Token(
                                     "ESCAPED_STRING",
-                                    '"signals_pduTunnel.cdepl"',
+                                    '"signals_token0.cdepl"',
                                 )
                             ],
                         ),
@@ -378,7 +378,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "pduTunnel",
+                                                            "token0",
                                                         )
                                                     ],
                                                 ),
@@ -392,7 +392,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "SamplePdu_PDUTUNNEL",
+                                                            "SamplePdu_token0",
                                                         )
                                                     ],
                                                 )
@@ -403,7 +403,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "SamplePdu_Triggering_InSampleSystem_PduTunnel",
+                                                    "SamplePdu_Triggering_InSampleSystem_token0",
                                                 )
                                             ],
                                         ),
@@ -427,7 +427,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "param1",
+                                                                    "para115",
                                                                 )
                                                             ],
                                                         ),
@@ -479,7 +479,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                     [
                                                                         Token(
                                                                             "SIMPLE_NAME",
-                                                                            "Cyclic1000100100CyclicStarting40100100",
+                                                                            "TimingA",
                                                                         )
                                                                     ],
                                                                 ),
@@ -503,7 +503,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                                     [
                                                                                         Token(
                                                                                             "SIMPLE_NAME",
-                                                                                            "FieldbusPduTimingCyclicOffsetMs",
+                                                                                            "para06",
                                                                                         )
                                                                                     ],
                                                                                 ),
@@ -567,7 +567,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                                 ),
                                                                                 Token(
                                                                                     "franca_fdepl__franca_com__ANNOTATION_VALUE",
-                                                                                    ": $(ET;3;160)When this event triggers the message, send it 3 times with a repeat cycle of t=160 ms (details in the specification: extended event-triggering conditions).\n\n                      ==========\n\n                      $(ET;3;160) If the message is triggered by this event, for safety reasons it shall be sent 3 times with a repeat cycle of t = 160\xa0ms (details in specification: extension of the event-controlled triggering conditions).\n    ",
+                                                                                    ": for test\n    ",
                                                                                 ),
                                                                             ],
                                                                         )
@@ -581,7 +581,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                     [
                                                                         Token(
                                                                             "SIMPLE_NAME",
-                                                                            "Event_160",
+                                                                            "TimingB",
                                                                         )
                                                                     ],
                                                                 ),
@@ -605,7 +605,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                                     [
                                                                                         Token(
                                                                                             "SIMPLE_NAME",
-                                                                                            "FieldbusPduTimingEventDebounceTimeMs",
+                                                                                            "para07",
                                                                                         )
                                                                                     ],
                                                                                 ),
@@ -653,7 +653,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                                     [
                                                                                         Token(
                                                                                             "SIMPLE_NAME",
-                                                                                            "SampleConfigurationSignal_PDUTUNNEL",
+                                                                                            "SampleConfigurationSignal_token0",
                                                                                         )
                                                                                     ],
                                                                                 )
@@ -673,7 +673,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                                     [
                                                                                         Token(
                                                                                             "SIMPLE_NAME",
-                                                                                            "SampleLimitSignal_PDUTUNNEL",
+                                                                                            "SampleLimitSignal_token0",
                                                                                         )
                                                                                     ],
                                                                                 )
@@ -693,7 +693,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                                     [
                                                                                         Token(
                                                                                             "SIMPLE_NAME",
-                                                                                            "PayloadByte1_PDUTUNNEL",
+                                                                                            "PayloadByte1_token0",
                                                                                         )
                                                                                     ],
                                                                                 )
@@ -823,7 +823,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                                     [
                                                                                         Token(
                                                                                             "SIMPLE_NAME",
-                                                                                            "param2",
+                                                                                            "para116",
                                                                                         )
                                                                                     ],
                                                                                 ),
@@ -890,7 +890,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "pduTunnel",
+                                                            "token0",
                                                         )
                                                     ],
                                                 ),
@@ -904,7 +904,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "OUTER_PDUTUNNEL",
+                                                            "OUTER_token0",
                                                         )
                                                     ],
                                                 )
@@ -915,7 +915,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "OUTER_Triggering_PDUTUNNEL",
+                                                    "OUTER_Triggering_token0",
                                                 )
                                             ],
                                         ),
@@ -951,7 +951,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                                     [
                                                                         Token(
                                                                             "SIMPLE_NAME",
-                                                                            "CyclicConditional1011",
+                                                                            "TimingC",
                                                                         )
                                                                     ],
                                                                 ),
@@ -995,7 +995,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "pduTunnel",
+                                                            "token0",
                                                         )
                                                     ],
                                                 ),
@@ -1020,7 +1020,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "SamplePdu_PDUTUNNEL",
+                                                    "SamplePdu_token0",
                                                 )
                                             ],
                                         ),
@@ -1058,7 +1058,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "pduTunnel",
+                                                            "token0",
                                                         )
                                                     ],
                                                 ),
@@ -1083,7 +1083,7 @@ PDU_TIMING_DEPL_TREE = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "PayloadByte1_PDUTUNNEL",
+                                                    "PayloadByte1_token0",
                                                 )
                                             ],
                                         ),

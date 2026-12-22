@@ -3,19 +3,19 @@ package test.start
 import comp.imports.* from "ComponentImports.fidl"
 
 
-service component BaseServiceComponent {
-    provides MyTestInterface as Test_P fully
+service component SampleServiceComponent {
+    provides MyTestInterface as SampleProvidedPort fully
 }
 
 
-device component ImportedDev {
-    requires comp.imports.MyTestInterface as R_port fully
+device component SampleImportedDevice {
+    requires comp.imports.MyTestInterface as SampleRequiredPort fully
 }
 
-device component TestECUSoftware {
-    requires comp.imports.MyTestInterface as SingleBroadcastInterfaceTestSystemRPort1 fully
+device component SampleDeviceComponent {
+    requires comp.imports.MyTestInterface as SampleSoftwarePort fully
 }
 
-root component TestECUSoftware_Root {
-    contains TestECUSoftware as TestECUSoftware_Instance
+root component SampleSoftwareRoot {
+    contains SampleDeviceComponent as SampleSoftwareInstance
 }

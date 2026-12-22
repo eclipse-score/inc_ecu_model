@@ -40,30 +40,30 @@ SVC_DEPL_FILE = PduCdeplFile(
         ]
     ),
     imported_files=[
-        ImportedNamespace(file_path="network_pduTunnel_deployment_spec.cdepl", namespace=None),
+        ImportedNamespace(file_path="network_token0_deployment_spec.cdepl", namespace=None),
         ImportedNamespace(file_path="dvc_comp.fcdl", namespace=None),
     ],
 )
 
-ARCHITECTURE_SPEC_FILE = FDEPLFileModel(
-    file_path="architecture_deployment_spec.fdepl",
+SPEC_FILE = FDEPLFileModel(
+    file_path="test_deployment_spec.fdepl",
     namespace=FullyQualifiedName(root=[ValidIdentifier(root="system")]),
     imported_files=[],
     specifications=[
         DeploymentSpecification(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="architecture")]),
+            name=FullyQualifiedName(root=[ValidIdentifier(root="test_deployment")]),
             annotations=[],
         )
     ],
 )
 
-PDU_TUNNEL_SPEC_FILE = ComponentDeploymentModel(
-    file_path="network_pduTunnel_deployment_spec.cdepl",
+token0_SPEC_FILE = ComponentDeploymentModel(
+    file_path="network_token0_deployment_spec.cdepl",
     namespace=FullyQualifiedName(root=[ValidIdentifier(root="network")]),
     imported_files=[],
     specifications=[
         DeploymentSpecification(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="pduTunnel")]),
+            name=FullyQualifiedName(root=[ValidIdentifier(root="token0")]),
             annotations=[],
         )
     ],
@@ -74,14 +74,14 @@ DVC_COMP = Component(
     type=ComponentType.DEVICE,
     ports=[
         FCSignalPort(
-            name=ValidIdentifier(root="TestPDU_Tunnel_Tx_01_TxPort"),
+            name=ValidIdentifier(root="Testtoken0_Tx_01_TxPort"),
             type=FCSignalPortType.SENDS,
-            frame=FSigFrame(name=ValidIdentifier(root="PduTunnelDummyFrame_TestPDU_Tunnel_Tx_01")),
+            frame=FSigFrame(name=ValidIdentifier(root="token0DummyFrame_Testtoken0_Tx_01")),
         ),
         FCSignalPort(
-            name=ValidIdentifier(root="TestPDU_Tunnel_Rx_01_RxPort"),
+            name=ValidIdentifier(root="Testtoken0_Rx_01_RxPort"),
             type=FCSignalPortType.RECEIVES,
-            frame=FSigFrame(name=ValidIdentifier(root="PduTunnelDummyFrame_TestPDU_Tunnel_Rx_01")),
+            frame=FSigFrame(name=ValidIdentifier(root="token0DummyFrame_Testtoken0_Rx_01")),
         ),
     ],
 )
@@ -142,7 +142,8 @@ SVC_DEPL_FILE_TREE = Tree(
                                             [
                                                 Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "system")]),
                                                 Tree(
-                                                    Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "architecture")]
+                                                    Token("RULE", "fd_valid_id"),
+                                                    [Token("SIMPLE_NAME", "test_deployment")],
                                                 ),
                                             ],
                                         ),
@@ -175,7 +176,7 @@ SVC_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                                    "TestPDU_Tunnel_Tx_01_TxPort",
+                                                                    "Testtoken0_Tx_01_TxPort",
                                                                 )
                                                             ],
                                                         )
@@ -190,13 +191,13 @@ SVC_DEPL_FILE_TREE = Tree(
                                                         ),
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "pduTunnel")],
+                                                            [Token("SIMPLE_NAME", "token0")],
                                                         ),
                                                     ],
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "TestPDU_Tunnel_Tx_01_TxPort_PDUTUNNEL")],
+                                                    [Token("SIMPLE_NAME", "Testtoken0_Tx_01_TxPort_token0")],
                                                 ),
                                                 None,
                                                 Tree(
@@ -207,7 +208,7 @@ SVC_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "someParameter")],
+                                                                    [Token("SIMPLE_NAME", "para139")],
                                                                 ),
                                                                 Tree(
                                                                     Token("RULE", "fd_value"),
@@ -234,7 +235,7 @@ SVC_DEPL_FILE_TREE = Tree(
                                                                     [
                                                                         Tree(
                                                                             Token("RULE", "fd_valid_id"),
-                                                                            [Token("SIMPLE_NAME", "someParameter")],
+                                                                            [Token("SIMPLE_NAME", "para139")],
                                                                         ),
                                                                         Tree(
                                                                             Token("RULE", "fd_value"),
@@ -271,7 +272,7 @@ SVC_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Token(
                                                                     "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                                    "TestPDU_Tunnel_Rx_01_RxPort",
+                                                                    "Testtoken0_Rx_01_RxPort",
                                                                 )
                                                             ],
                                                         )
@@ -286,13 +287,13 @@ SVC_DEPL_FILE_TREE = Tree(
                                                         ),
                                                         Tree(
                                                             Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "pduTunnel")],
+                                                            [Token("SIMPLE_NAME", "token0")],
                                                         ),
                                                     ],
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "TestPDU_Tunnel_Rx_01_RxPort_PDUTUNNEL")],
+                                                    [Token("SIMPLE_NAME", "Testtoken0_Rx_01_RxPort_token0")],
                                                 ),
                                                 None,
                                                 Tree(
@@ -303,7 +304,7 @@ SVC_DEPL_FILE_TREE = Tree(
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "someParameter")],
+                                                                    [Token("SIMPLE_NAME", "para139")],
                                                                 ),
                                                                 Tree(
                                                                     Token("RULE", "fd_value"),
@@ -330,7 +331,7 @@ SVC_DEPL_FILE_TREE = Tree(
                                                                     [
                                                                         Tree(
                                                                             Token("RULE", "fd_valid_id"),
-                                                                            [Token("SIMPLE_NAME", "someParameter")],
+                                                                            [Token("SIMPLE_NAME", "para139")],
                                                                         ),
                                                                         Tree(
                                                                             Token("RULE", "fd_value"),

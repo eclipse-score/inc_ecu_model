@@ -1,14 +1,14 @@
 package example.sample.signals
 
-import network.* from "tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"
+import network.* from "network_token0_deployment_spec.cdepl"
 import "partialNetworks.cdepl"
 import "signals_a.fsdl"
 
-define network.pduTunnel for signal PayloadByte1 as PayloadByte1_PDUTUNNEL {
-    signal_para="signal_value"
+define network.token0 for signal PayloadByte1 as PayloadByte1_token0 {
+    para126="signal_value"
     activation_by partialNetworks {
         partial_network SAMPLE_READY_ON
-        partial_network BASIC_SAMPLE_ON
-        partial_network BASIC_ANALYSIS_ON
+        partial_network token8
+        partial_network token9
     }
 }

@@ -69,7 +69,6 @@ class FrancaParserTest(unittest.TestCase):
                             "define example.spec for signal example.signals.Speed as Speed {}",
                             encoding="utf-8",
                         )
-                        FrancaParser._grammar_parser_cache.clear()
                         modes = (True, False) if pdu_first else (False, True)
                         for enabled in modes:
                             parser = FrancaParser([deployment], [signals], pdu_enabled=enabled)

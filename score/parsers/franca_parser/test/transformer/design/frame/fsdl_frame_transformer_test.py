@@ -66,28 +66,28 @@ def test_frame_transform_success(frame_fsdl_file_fixture):
     timing_cyclic = frame_0.timings[0]
     assert isinstance(timing_cyclic, PduTimingCyclicDeployment)
     assert id(timing_cyclic.container) == id_frame_0
-    assert timing_cyclic.name.as_str == "Cyclic1000100100CyclicStarting40100100"
+    assert timing_cyclic.name.as_str == "TimingA"
     assert (timing_cyclic_param_set := timing_cyclic.parameter_set) is not None
     assert len(timing_cyclic_param_set) == 1
-    assert timing_cyclic_param_set[0].name.as_str == "FieldbusPduTimingCyclicOffsetMs"
+    assert timing_cyclic_param_set[0].name.as_str == "para06"
     assert timing_cyclic_param_set[0].value == 40
     timing_event = frame_0.timings[1]
     assert isinstance(timing_event, PduTimingEventDeployment)
     assert id(timing_event.container) == id_frame_0
-    assert timing_event.name.as_str == "Event_160"
+    assert timing_event.name.as_str == "TimingB"
     assert (timing_event_param_set := timing_event.parameter_set) is not None
     assert len(timing_event_param_set) == 2
-    assert timing_event_param_set[0].name.as_str == "FieldbusPduTimingEventDebounceTimeMs"
+    assert timing_event_param_set[0].name.as_str == "para07"
     assert timing_event_param_set[0].value == 100
-    assert timing_event_param_set[1].name.as_str == "FieldbusPduTimingEventTriggerActivation"
+    assert timing_event_param_set[1].name.as_str == "para08"
     timing_event_trigger_activation_value = timing_event_param_set[1].value
     assert isinstance(timing_event_trigger_activation_value, list)
     assert len(timing_event_trigger_activation_value) == 2
-    assert timing_event_trigger_activation_value[0].as_str == "configuration_on"
-    assert timing_event_trigger_activation_value[1].as_str == "maintenance_on"
+    assert timing_event_trigger_activation_value[0].as_str == "value_a"
+    assert timing_event_trigger_activation_value[1].as_str == "value_b"
     assert (sigalref_list := timing_event.signal_deployments) is not None
     assert len(sigalref_list) == 1
-    assert sigalref_list[0].name.as_str == "SampleSignal_PDUTUNNEL"
+    assert sigalref_list[0].name.as_str == "SampleSignal_token0"
     assert (triger_list := timing_event.signals) is not None
     assert len(triger_list) == 1
     assert triger_list[0].name.as_str == "PayloadByte1"
@@ -97,7 +97,7 @@ def test_frame_transform_success(frame_fsdl_file_fixture):
     assert timing_request.name.as_str == "Request"
     assert (timing_request_param_set := timing_request.parameter_set) is not None
     assert len(timing_request_param_set) == 1
-    assert timing_request_param_set[0].name.as_str == "param2"
+    assert timing_request_param_set[0].name.as_str == "para116"
     assert timing_request_param_set[0].value == 2
     frame_1 = frames_list[1]
     assert id(frame_1.container) == id(frame_fsdl_file_fixture)
@@ -160,7 +160,7 @@ def test_frame_resolve_signal_deployment_not_found_error():
         fsdl_transformer.transform(FRAME_FILE_TREE)
     expected_error_message = (
         'Error trying to process rule "fs_signalrefs":\n\n'
-        "Referenced signal_deployments SampleSignal_PDUTUNNEL in file "
+        "Referenced signal_deployments SampleSignal_token0 in file "
         f"{fsdl_file.file_path} not found"
     )
     assert expected_error_message in str(excinfo.value)

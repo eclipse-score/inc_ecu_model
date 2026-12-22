@@ -3,8 +3,8 @@ package example.pdu.dvc_comp
 import example.pdu.frame.* from "frame.fsdl"
 
 device component SampleNode  {
-    sends frame PduTunnelDummyFrame_TestPDU_Tunnel_Tx_01 as TestPDU_Tunnel_Tx_01_TxPort fully
-    receives frame PduTunnelDummyFrame_TestPDU_Tunnel_Rx_01 as TestPDU_Tunnel_Rx_01_RxPort fully
+    sends frame token0DummyFrame_Testtoken0_Tx_01 as Testtoken0_Tx_01_TxPort fully
+    receives frame token0DummyFrame_Testtoken0_Rx_01 as Testtoken0_Rx_01_RxPort fully
 }
 
 root component System {

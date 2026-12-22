@@ -50,7 +50,7 @@ SIGNAL_DEPL_FILE = PduCdeplFile(
         ]
     ),
     imported_files=[
-        ImportedNamespace(file_path="network_pduTunnel_deployment_spec.cdepl", namespace=None),
+        ImportedNamespace(file_path="network_token0_deployment_spec.cdepl", namespace=None),
         ImportedNamespace(file_path="signals_a.fsdl", namespace=None),
         ImportedNamespace(file_path="partialNetworks.cdepl", namespace=None),
     ],
@@ -58,9 +58,9 @@ SIGNAL_DEPL_FILE = PduCdeplFile(
 
 HOSTS = {
     "signals": {
-        "signal_para": ParameterDeclaration(
+        "para126": ParameterDeclaration(
             host="signals",
-            name=ValidIdentifier(root="signal_para"),
+            name=ValidIdentifier(root="para126"),
             type_reference=DeploymentPropertyTypeReference(property_type=DeploymentPropertyType.STRING),
             liabilities=[ParameterLiability(property_flag=PropertyFlag.OPTIONAL)],
         )
@@ -68,12 +68,12 @@ HOSTS = {
 }
 
 SPEC_FILE = FDEPLFileModel(
-    file_path="network_pduTunnel_deployment_spec.cdepl",
+    file_path="network_token0_deployment_spec.cdepl",
     namespace=FullyQualifiedName(root=[ValidIdentifier(root="network")]),
     imported_files=[],
     specifications=[
         DeploymentSpecification(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="pduTunnel")]), annotations=[], hosts=HOSTS
+            name=FullyQualifiedName(root=[ValidIdentifier(root="token0")]), annotations=[], hosts=HOSTS
         )
     ],
 )
@@ -167,7 +167,7 @@ SIGNAL_DEPL = Tree(
                             [
                                 Token(
                                     "ESCAPED_STRING",
-                                    '"tests/deployment_specifications/network_pduTunnel_deployment_spec.cdepl"',
+                                    '"network_token0_deployment_spec.cdepl"',
                                 )
                             ],
                         ),
@@ -230,7 +230,7 @@ SIGNAL_DEPL = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "pduTunnel",
+                                                            "token0",
                                                         )
                                                     ],
                                                 ),
@@ -255,7 +255,7 @@ SIGNAL_DEPL = Tree(
                                             [
                                                 Token(
                                                     "SIMPLE_NAME",
-                                                    "PayloadByte1_PDUTUNNEL",
+                                                    "PayloadByte1_token0",
                                                 )
                                             ],
                                         ),
@@ -274,7 +274,7 @@ SIGNAL_DEPL = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "signal_para",
+                                                                    "para126",
                                                                 )
                                                             ],
                                                         ),
@@ -376,7 +376,7 @@ SIGNAL_DEPL = Tree(
                                                                             [
                                                                                 Token(
                                                                                     "SIMPLE_NAME",
-                                                                                    "BASIC_SAMPLE_ON",
+                                                                                    "token8",
                                                                                 )
                                                                             ],
                                                                         )
@@ -406,7 +406,7 @@ SIGNAL_DEPL = Tree(
                                                                             [
                                                                                 Token(
                                                                                     "SIMPLE_NAME",
-                                                                                    "BASIC_ANALYSIS_ON",
+                                                                                    "token9",
                                                                                 )
                                                                             ],
                                                                         )

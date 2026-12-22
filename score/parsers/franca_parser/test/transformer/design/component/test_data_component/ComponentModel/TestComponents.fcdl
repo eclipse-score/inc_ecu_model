@@ -3,48 +3,45 @@ package test.components
 import comp.imports.* from "ComponentImports.fidl"
 import test.start.* from "TestStart.fcdl"
 
-device ADCAM_low {
-    <**
-     @external_id: oid=_029C5C348B7843ED8A15420B460D55FF
-    **>
-	adapter ethernetAdapter
-    adapter ADCAM_lowController
-    switch VirtualSwitchADCAM_low {
-        adapter couplingPort1
-        adapter couplingPort2 wired_to ADCAM_lowController
+device sampleDevice {
+	adapter sampleAdapter
+    adapter sampleController
+    switch sampleSwitch {
+        adapter sampleCouplingPort1
+        adapter sampleCouplingPort2 wired_to sampleController
     }
-	daisy_chain daisy_chain0 {
-        adapter adapter0 wired_to ethernetAdapter
+	daisy_chain sampleDaisyChain {
+        adapter sampleAdapter0 wired_to sampleAdapter
     }
 }
 
-device component TestECUSoftware {
-  requires comp.imports.MyTestInterface as SingleBroadcastInterfaceTestSystemRPort fully
-  provides FullyInterface as FullyInterface_ECURPort
+device component SampleDeviceComponent {
+  requires comp.imports.MyTestInterface as SampleRequiredPort fully
+  provides FullyInterface as SampleProvidedPort
 }
 
 
-component BaseRoot {
-  provides FullyInterface as BasePPort
+component SampleRootComponent {
+  provides FullyInterface as SampleBasePort
 }
 
-root component mockEcu_Blackbox_Root extends BaseRoot{
-  contains ImportedDev as TestECU
-  contains BaseServiceComponent as BaseService
-  connect TestECU.R_port to  BaseService.Test_P
+root component SampleBlackboxRoot extends SampleRootComponent{
+  contains SampleImportedDevice as SampleECU
+  contains SampleServiceComponent as SampleService
+  connect SampleECU.SampleRequiredPort to  SampleService.SampleProvidedPort
 
-  delegate provided BasePPort to BaseService.Test_P
+  delegate provided SampleBasePort to SampleService.SampleProvidedPort
 }
 
-service component TestApplicationBase {
-    requires comp.imports.FullyInterface as SingleBroadcastInterfaceRPort_v2_0 subselect {
+service component SampleApplicationComponent {
+    requires comp.imports.FullyInterface as SampleSubselectedPort subselect {
       exclude MyTestMethod ExampleBroadcast
       unsupported MyTestMethod ExampleBroadcast2
     }
 }
 
-realization TestSystem realizes TestECUSoftware_Root.TestECUSoftware_Instance {
-    contains TestApplicationBase as TestApplicationInstance
+realization SampleRealization realizes SampleSoftwareRoot.SampleSoftwareInstance {
+  contains SampleApplicationComponent as SampleApplicationInstance
 
-    delegate required SingleBroadcastInterfaceTestSystemRPort1 to TestApplicationInstance.SingleBroadcastInterfaceRPort_v2_0
+  delegate required SampleSoftwarePort to SampleApplicationInstance.SampleSubselectedPort
 }

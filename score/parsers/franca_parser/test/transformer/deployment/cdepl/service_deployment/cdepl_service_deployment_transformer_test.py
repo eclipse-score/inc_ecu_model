@@ -14,11 +14,13 @@
 # ruff: noqa: F403, F405
 
 import sys
+from unittest.mock import Mock
 
 import pytest
 
 from score.ecu_model.data_types.identifier import Identifier as ValidIdentifier
 from score.ecu_model.data_types.identifier import QualifiedName as FullyQualifiedName
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.cdepl_file import ComponentDeploymentModel
 from score.parsers.franca_parser.model.cdepl.service_deployment import ServiceDeployment
 from score.parsers.franca_parser.model.fcdl.components import ComponentType
@@ -28,19 +30,19 @@ from score.parsers.franca_parser.model.fdepl.interface_deployment import EventGr
 from score.parsers.franca_parser.model.franca_file import ImportedNamespace
 from score.parsers.franca_parser.test.transformer.deployment.cdepl.service_deployment.test_data.test_data_svc_depl import *  # pylint: disable=wildcard-import, unused-wildcard-import
 from score.parsers.franca_parser.transformer.cdepl_transformer import CDEPLTransformer
-from score.parsers.franca_parser.transformer.helpers.cdepl_helpers import (
+from score.parsers.franca_parser.transformer.resolver.cdepl_helpers import (
     get_referenced_component,
     get_referenced_port,
     resolve_referenced_event_groups,
 )
-from score.parsers.franca_parser.transformer.helpers.fdepl_helpers import resolve_element
+from score.parsers.franca_parser.transformer.resolver.util_helpers import resolve_element
 
 
 @pytest.fixture(scope="function")
 def setup_cdepl_model_fixture():
     valid_test_data = CDeplModelTestData()
     valid_transformer = CDEPLTransformer(
-        ComponentDeploymentModel(
+        franca_file=ComponentDeploymentModel(
             file_path="",
             namespace=None,
             imported_files=[
@@ -48,12 +50,15 @@ def setup_cdepl_model_fixture():
                 ImportedNamespace(file_path=BASE_FDEPL_IMPORT_PATH, namespace=None),
                 ImportedNamespace(file_path=FDEPL_IMPORT_PATH, namespace=None),
             ],
-        )
+        ),
+        transformed_trees={
+            FCDL_IMPORT_PATH: valid_fcdl_import,
+            BASE_FDEPL_IMPORT_PATH: valid_base_spec_import,
+            FDEPL_IMPORT_PATH: valid_spec_import,
+        },
+        _deployment_property_applier=Mock(spec=DeploymentPropertyApplier),
     )
-    valid_transformer.transformed_trees: dict = {}
-    valid_transformer.transformed_trees[FCDL_IMPORT_PATH] = valid_fcdl_import
-    valid_transformer.transformed_trees[BASE_FDEPL_IMPORT_PATH] = valid_base_spec_import
-    valid_transformer.transformed_trees[FDEPL_IMPORT_PATH] = valid_spec_import
+    valid_transformer._resolver.resolve_interface_deployment_elements = Mock()
     return {"valid_test_data": valid_test_data, "valid_transformer": valid_transformer}
 
 
@@ -200,7 +205,7 @@ class TestServiceDeployment:
     def init_service_deployment_test_data(self):
         self.valid_test_data = ValidFdServiceElements()
         self.valid_transformer = CDEPLTransformer(
-            ComponentDeploymentModel(
+            franca_file=ComponentDeploymentModel(
                 file_path="",
                 namespace=None,
                 imported_files=[
@@ -208,12 +213,14 @@ class TestServiceDeployment:
                     ImportedNamespace(file_path=BASE_FDEPL_IMPORT_PATH, namespace=None),
                     ImportedNamespace(file_path=FDEPL_IMPORT_PATH, namespace=None),
                 ],
-            )
+            ),
+            transformed_trees={
+                FCDL_IMPORT_PATH: valid_fcdl_import,
+                BASE_FDEPL_IMPORT_PATH: valid_base_spec_import,
+                FDEPL_IMPORT_PATH: valid_spec_import,
+            },
+            _deployment_property_applier=DeploymentPropertyApplier(),
         )
-        self.valid_transformer.transformed_trees: dict = {}
-        self.valid_transformer.transformed_trees[FCDL_IMPORT_PATH] = valid_fcdl_import
-        self.valid_transformer.transformed_trees[BASE_FDEPL_IMPORT_PATH] = valid_base_spec_import
-        self.valid_transformer.transformed_trees[FDEPL_IMPORT_PATH] = valid_spec_import
 
     def test_service_deployment(self):
         test_data = self.valid_test_data.get_svc_depl_test_data()
@@ -234,7 +241,7 @@ class TestPortDeployment:
     def init_port_deployment_test_data(self):
         self.valid_test_data = ValidFdServiceElements()
         self.valid_transformer = CDEPLTransformer(
-            ComponentDeploymentModel(
+            franca_file=ComponentDeploymentModel(
                 file_path="",
                 namespace=None,
                 imported_files=[
@@ -242,12 +249,14 @@ class TestPortDeployment:
                     ImportedNamespace(file_path=BASE_FDEPL_IMPORT_PATH, namespace=None),
                     ImportedNamespace(file_path=FDEPL_IMPORT_PATH, namespace=None),
                 ],
-            )
+            ),
+            transformed_trees={
+                FCDL_IMPORT_PATH: valid_fcdl_import,
+                BASE_FDEPL_IMPORT_PATH: valid_base_spec_import,
+                FDEPL_IMPORT_PATH: valid_spec_import,
+            },
+            _deployment_property_applier=DeploymentPropertyApplier(),
         )
-        self.valid_transformer.transformed_trees: dict = {}
-        self.valid_transformer.transformed_trees[FCDL_IMPORT_PATH] = valid_fcdl_import
-        self.valid_transformer.transformed_trees[BASE_FDEPL_IMPORT_PATH] = valid_base_spec_import
-        self.valid_transformer.transformed_trees[FDEPL_IMPORT_PATH] = valid_spec_import
 
     def test_p_port_deployment(self):
         test_data = self.valid_test_data.get_p_port_depl_test_data()
@@ -267,13 +276,13 @@ class TestPortDeployment:
             *(
                 (
                     "parameter_set",
-                    [DeploymentParameter(name=ValidIdentifier(root="RequiredSomeIpInstanceID"), value=65123)],
+                    [DeploymentParameter(name=ValidIdentifier(root="para123"), value=65123)],
                 ),
             ),
         )
         expected = EventGroupReference(
             used_event_groups=[ValidIdentifier(root="someEventGroup")],
-            parameter_set=[DeploymentParameter(name=ValidIdentifier(root="RequiredSomeIpInstanceID"), value=65123)],
+            parameter_set=[DeploymentParameter(name=ValidIdentifier(root="para123"), value=65123)],
         )
         result = self.valid_transformer.fd_port_event_group_ref(*test_data)
         assert expected == result

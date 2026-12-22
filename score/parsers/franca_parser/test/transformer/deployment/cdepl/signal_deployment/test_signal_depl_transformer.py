@@ -19,6 +19,7 @@ import sys
 import pytest
 from lark.exceptions import VisitError
 
+from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.cdepl.partial_network_deployment import (
     AbstractPartialNetworkDeployment,
     ActivePartialNetworkDeploymentSet,
@@ -37,7 +38,10 @@ from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCde
 @pytest.fixture(scope="module")
 def signal_deployment_transformer_fixture():
     signal_deployment_file = copy.deepcopy(SIGNAL_DEPL_FILE)
-    pdu_transformer = PduCdeplTransformer(signal_deployment_file)
+    pdu_transformer = PduCdeplTransformer(
+        signal_deployment_file,
+        _deployment_property_applier=DeploymentPropertyApplier(),
+    )
 
     pdu_transformer.transformed_trees[str(SPEC_FILE.file_path)] = SPEC_FILE
 
@@ -58,10 +62,10 @@ def test_signal_depl_transform_success(signal_deployment_transformer_fixture):
 
     signal_deployment = signal_depls_list[0]
     assert isinstance(signal_deployment, SignalDeployment)
-    assert signal_deployment.name.as_str == "PayloadByte1_PDUTUNNEL"
+    assert signal_deployment.name.as_str == "PayloadByte1_token0"
 
     assert isinstance(signal_deployment.specification, DeploymentSpecification)
-    assert signal_deployment.specification.name.as_str == "pduTunnel"
+    assert signal_deployment.specification.name.as_str == "token0"
 
     assert isinstance(signal_deployment.target, FSigSignal)
     assert signal_deployment.target.name.as_str == "PayloadByte1"
@@ -72,7 +76,7 @@ def test_signal_depl_transform_success(signal_deployment_transformer_fixture):
 
     assert len(signal_deployment.parameter_set) == 1
     assert isinstance(signal_deployment.parameter_set[0], DeploymentParameter)
-    assert signal_deployment.parameter_set[0].name.as_str == "signal_para"
+    assert signal_deployment.parameter_set[0].name.as_str == "para126"
     assert signal_deployment.parameter_set[0].value == '"signal_value"'
 
     assert len(signal_deployment.activations) == 1
@@ -80,7 +84,7 @@ def test_signal_depl_transform_success(signal_deployment_transformer_fixture):
     assert isinstance(active_partial_network_set, ActivePartialNetworkDeploymentSet)
 
     assert isinstance(active_partial_network_set.container, SignalDeployment)
-    assert active_partial_network_set.container.name.as_str == "PayloadByte1_PDUTUNNEL"
+    assert active_partial_network_set.container.name.as_str == "PayloadByte1_token0"
 
     assert len(active_partial_network_set.partial_network_refs) == 3
     partial_network_ref = active_partial_network_set.partial_network_refs[0]
@@ -93,17 +97,17 @@ def test_signal_depl_transform_success(signal_deployment_transformer_fixture):
 
     partial_network_ref = active_partial_network_set.partial_network_refs[1]
     assert isinstance(partial_network_ref, PartialNetworkDeploymentRef)
-    assert partial_network_ref.name.as_str == "BASIC_SAMPLE_ON"
+    assert partial_network_ref.name.as_str == "token8"
 
     # assert isinstance(partial_network_ref.partial_network, AbstractPartialNetworkDeployment)
-    # assert partial_network_ref.partial_network.name.as_str == 'BASIC_SAMPLE_ON'
+    # assert partial_network_ref.partial_network.name.as_str == 'token8'
 
     partial_network_ref = active_partial_network_set.partial_network_refs[2]
     assert isinstance(partial_network_ref, PartialNetworkDeploymentRef)
-    assert partial_network_ref.name.as_str == "BASIC_ANALYSIS_ON"
+    assert partial_network_ref.name.as_str == "token9"
 
     # assert isinstance(partial_network_ref.partial_network, AbstractPartialNetworkDeployment)
-    # assert partial_network_ref.partial_network.name.as_str == 'BASIC_ANALYSIS_ON'
+    # assert partial_network_ref.partial_network.name.as_str == 'token9'
 
     partial_network_set = active_partial_network_set.partial_network_set
     assert isinstance(partial_network_set, PartialNetworkDeploymentSet)
@@ -116,7 +120,10 @@ def test_signal_depl_transform_success(signal_deployment_transformer_fixture):
 # pylint: disable=R0915
 def test_signal_depl_partial_net_resolve_fail():
     signal_deployment_file = copy.deepcopy(SIGNAL_DEPL_FILE)
-    pdu_transformer = PduCdeplTransformer(signal_deployment_file)
+    pdu_transformer = PduCdeplTransformer(
+        signal_deployment_file,
+        _deployment_property_applier=DeploymentPropertyApplier(),
+    )
 
     pdu_transformer.transformed_trees[str(SPEC_FILE.file_path)] = SPEC_FILE
 

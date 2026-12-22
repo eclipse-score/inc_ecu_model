@@ -1,57 +1,57 @@
-package ipnext.driving.cv_minion
+package example.sample.deployments
 
-import "someip_deployment_spec.fdepl"
+import "test_deployment_spec.fdepl"
 import "score_type_collection_types.fidl"
 
-define network.someip for typeCollection ipnext.cvdn.cv_minion.v1_0.TypeCollectionSkyLandmarks as TypeCollectionSkyLandmarksSomeipStringDeployment_v1_0 {
+define test.someip for typeCollection example.sample.SampleTypes as SampleTypesSomeipDeployment {
     TypeCollectionMarker = 42
 
-    struct OCRText {
+    struct SampleRecord {
         SomeIpStructLength = 42
-        Character {
+        Content {
             ScoreProperty481 = 42
             # {
                 OverwrittenStringLength = 42
             }
         }
-        Metadata {
+        Details {
             #struct {
-                Source {
+            Origin {
                     OverwrittenStringLength = 42
                 }
             }
         }
-        PayloadValue {
+        Payload {
             #union {
                 ScoreProperty484 = true
             }
         }
     }
 
-    union Payload {
+    union SamplePayload {
         SomeIpUnionLength = 42
-        text {
+        Text {
             ScoreProperty481 = 42
         }
     }
 
-    typedef DisplayText {
+    typedef SampleText {
         ScoreProperty481 = 42
     }
 
-    array byteArray {
+    array SampleBytes {
         ScoreProperty247 = 42,
         ScoreProperty246 = 42
     }
 
-    enumeration SeverityEnum {
+    enumeration SampleLevel {
         ScoreProperty069 = ScoreValue238
-        Info {
+        LevelOne {
             ScoreProperty074 = ScoreValue102
         }
     }
 
-    map MetaInfoType {
+    map SampleMap {
         key {
             MapKeyParam = MapKeyValue
         }

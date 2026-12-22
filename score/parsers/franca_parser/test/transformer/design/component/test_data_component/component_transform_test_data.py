@@ -125,7 +125,7 @@ valid_device_component_tree = Tree(
                     Token("RULE", "fc_component"),
                     [
                         Tree(Token("RULE", "device"), []),
-                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "TestECUSoftware")]),
+                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "SampleDeviceComponent")]),
                         Tree(
                             Token("RULE", "fc_component_element"),
                             [
@@ -142,7 +142,7 @@ valid_device_component_tree = Tree(
                                         ),
                                         Tree(
                                             Token("RULE", "fc_valid_id"),
-                                            [Token("SIMPLE_NAME", "SingleBroadcastInterfaceTestSystemRPort")],
+                                            [Token("SIMPLE_NAME", "SampleRequiredPort")],
                                         ),
                                         Tree(Token("RULE", "fully"), []),
                                     ],
@@ -158,7 +158,7 @@ valid_device_component_tree = Tree(
                                         Tree(Token("RULE", "interface_id"), [Token("SIMPLE_NAME", "FullyInterface")]),
                                         Tree(
                                             Token("RULE", "fc_valid_id"),
-                                            [Token("SIMPLE_NAME", "FullyInterface_ECURPort")],
+                                            [Token("SIMPLE_NAME", "SampleProvidedPort")],
                                         ),
                                     ],
                                 )
@@ -197,7 +197,7 @@ valid_service_component_tree = Tree(
                             [
                                 Tree(
                                     Token("RULE", "fc_valid_id"),
-                                    [Token("SIMPLE_NAME", "BaseServiceComponent")],
+                                    [Token("SIMPLE_NAME", "SampleServiceComponent")],
                                 )
                             ],
                         ),
@@ -419,10 +419,10 @@ valid_root_component_tree = Tree(
                     Token("RULE", "fc_component"),
                     [
                         Tree(Token("RULE", "root"), []),
-                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "mockEcu_Blackbox_Root")]),
+                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "SampleBlackboxRoot")]),
                         Tree(
                             Token("RULE", "fc_fqn"),
-                            [Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "BaseRoot")])],
+                            [Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "SampleRootComponent")])],
                         ),
                         Tree(
                             Token("RULE", "fc_component_element"),
@@ -432,9 +432,14 @@ valid_root_component_tree = Tree(
                                     [
                                         Tree(
                                             Token("RULE", "fc_fqn"),
-                                            [Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "ImportedDev")])],
+                                            [
+                                                Tree(
+                                                    Token("RULE", "fc_valid_id"),
+                                                    [Token("SIMPLE_NAME", "SampleImportedDevice")],
+                                                )
+                                            ],
                                         ),
-                                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "TestECU")]),
+                                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "SampleECU")]),
                                     ],
                                 )
                             ],
@@ -450,11 +455,11 @@ valid_root_component_tree = Tree(
                                             [
                                                 Tree(
                                                     Token("RULE", "fc_valid_id"),
-                                                    [Token("SIMPLE_NAME", "BaseServiceComponent")],
+                                                    [Token("SIMPLE_NAME", "SampleServiceComponent")],
                                                 )
                                             ],
                                         ),
-                                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "BaseService")]),
+                                        Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "SampleService")]),
                                     ],
                                 )
                             ],
@@ -470,13 +475,16 @@ valid_root_component_tree = Tree(
                                             [
                                                 Tree(
                                                     Token("RULE", "fc_source_comp"),
-                                                    [Token("SIMPLE_NAME", "TestECU"), Token("SIMPLE_NAME", "R_port")],
+                                                    [
+                                                        Token("SIMPLE_NAME", "SampleECU"),
+                                                        Token("SIMPLE_NAME", "SampleRequiredPort"),
+                                                    ],
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fc_target_comp"),
                                                     [
-                                                        Token("SIMPLE_NAME", "BaseService"),
-                                                        Token("SIMPLE_NAME", "Test_P"),
+                                                        Token("SIMPLE_NAME", "SampleService"),
+                                                        Token("SIMPLE_NAME", "SampleProvidedPort"),
                                                     ],
                                                 ),
                                             ],
@@ -494,11 +502,19 @@ valid_root_component_tree = Tree(
                                         Tree(Token("RULE", "port_kind"), [Tree(Token("RULE", "port_provided"), [])]),
                                         Tree(
                                             Token("RULE", "fc_outer"),
-                                            [Tree(Token("RULE", "fc_valid_id"), [Token("SIMPLE_NAME", "BasePPort")])],
+                                            [
+                                                Tree(
+                                                    Token("RULE", "fc_valid_id"),
+                                                    [Token("SIMPLE_NAME", "SampleBasePort")],
+                                                )
+                                            ],
                                         ),
                                         Tree(
                                             Token("RULE", "fc_inner"),
-                                            [Token("SIMPLE_NAME", "BaseService"), Token("SIMPLE_NAME", "Test_P")],
+                                            [
+                                                Token("SIMPLE_NAME", "SampleService"),
+                                                Token("SIMPLE_NAME", "SampleProvidedPort"),
+                                            ],
                                         ),
                                     ],
                                 )
@@ -557,7 +573,7 @@ container_of_components = FCDLFile(
             assemblies=[],
         ),
         Component(
-            name=Identifier(root="TestECUSoftware"),
+            name=Identifier(root="SampleDeviceComponent"),
             annotations=[],
             version=None,
             container=...,
@@ -566,7 +582,7 @@ container_of_components = FCDLFile(
             prototypes=[],
             ports=[
                 FCPort(
-                    name=Identifier(root="SingleBroadcastInterfaceTestSystemRPort"),
+                    name=Identifier(root="SampleRequiredPort"),
                     annotations=[],
                     fully_=True,
                     internal_=False,
@@ -601,7 +617,7 @@ container_of_components = FCDLFile(
                     sub_selections_unsupported=[],
                 ),
                 FCPort(
-                    name=Identifier(root="FullyInterface_ECURPort"),
+                    name=Identifier(root="SampleProvidedPort"),
                     annotations=[],
                     fully_=False,
                     internal_=False,
@@ -654,7 +670,7 @@ container_of_components = FCDLFile(
 )
 
 expected_device_component = Component(
-    name=Identifier(root="TestECUSoftware"),
+    name=Identifier(root="SampleDeviceComponent"),
     annotations=[],
     version=None,
     container=container_of_components,
@@ -663,7 +679,7 @@ expected_device_component = Component(
     prototypes=[],
     ports=[
         FCPort(
-            name=Identifier(root="SingleBroadcastInterfaceTestSystemRPort"),
+            name=Identifier(root="SampleRequiredPort"),
             annotations=[],
             fully_=True,
             internal_=False,
@@ -696,7 +712,7 @@ expected_device_component = Component(
             sub_selections_unsupported=[],
         ),
         FCPort(
-            name=Identifier(root="FullyInterface_ECURPort"),
+            name=Identifier(root="SampleProvidedPort"),
             annotations=[],
             fully_=False,
             internal_=False,
@@ -810,7 +826,7 @@ component_interface_2 = InterfaceDefinition(
 )
 
 extend_elem = Component(
-    name=Identifier(root="BaseServiceComponent"),
+    name=Identifier(root="SampleServiceComponent"),
     annotations=[],
     version=None,
     container=None,
@@ -819,7 +835,7 @@ extend_elem = Component(
     prototypes=[],
     ports=[
         FCPort(
-            name=Identifier(root="Test_P"),
+            name=Identifier(root="SampleProvidedPort"),
             annotations=[],
             fully_=True,
             internal_=False,
@@ -910,7 +926,7 @@ expected_service_component = Component(
             ],
         ),
         FCPort(
-            name=Identifier(root="Test_P"),
+            name=Identifier(root="SampleProvidedPort"),
             annotations=[],
             fully_=True,
             internal_=False,
@@ -930,7 +946,7 @@ expected_service_component = Component(
 )
 
 assembly_component = Component(
-    name=Identifier(root="ImportedDev"),
+    name=Identifier(root="SampleImportedDevice"),
     annotations=[],
     version=None,
     container=...,
@@ -939,7 +955,7 @@ assembly_component = Component(
     prototypes=[],
     ports=[
         FCPort(
-            name=Identifier(root="R_port"),
+            name=Identifier(root="SampleRequiredPort"),
             annotations=[],
             fully_=True,
             internal_=False,
@@ -957,24 +973,25 @@ assembly_component = Component(
 
 delegate_element = Delegate(
     port_type="provided",
-    source_port=FCPort(name=Identifier(root="BasePPort"), type=FCPortType.PROVIDES),
-    destination_port=FCPort(name=Identifier(root="Test_P"), type=FCPortType.PROVIDES),
+    source_port=FCPort(name=Identifier(root="SampleBasePort"), type=FCPortType.PROVIDES),
+    destination_port=FCPort(name=Identifier(root="SampleProvidedPort"), type=FCPortType.PROVIDES),
 )
 
 base_root_component = Component(
-    name=Identifier(root="BaseRoot"), ports=[FCPort(name=Identifier(root="BasePPort"), type=FCPortType.PROVIDES)]
+    name=Identifier(root="SampleRootComponent"),
+    ports=[FCPort(name=Identifier(root="SampleBasePort"), type=FCPortType.PROVIDES)],
 )
 
 expected_root_component = Component(
-    name=Identifier(root="mockEcu_Blackbox_Root"),
+    name=Identifier(root="SampleBlackboxRoot"),
     annotations=[],
     version=None,
     container=container_of_components,
     type=ComponentType.ROOT,
     extends=base_root_component,
     prototypes=[
-        Prototype(name=Identifier(root="TestECU"), component_instance=assembly_component, container=...),
-        Prototype(name=Identifier(root="BaseService"), component_instance=extend_elem, container=...),
+        Prototype(name=Identifier(root="SampleECU"), component_instance=assembly_component, container=...),
+        Prototype(name=Identifier(root="SampleService"), component_instance=extend_elem, container=...),
     ],
     ports=[],
     delegates=[delegate_element],
@@ -983,7 +1000,7 @@ expected_root_component = Component(
             interface=False,
             frame=False,
             source=FCPort(
-                name=Identifier(root="R_port"),
+                name=Identifier(root="SampleRequiredPort"),
                 annotations=[],
                 fully_=True,
                 internal_=False,
@@ -997,7 +1014,7 @@ expected_root_component = Component(
                 sub_selections_unsupported=[],
             ),
             destination=FCPort(
-                name=Identifier(root="Test_P"),
+                name=Identifier(root="SampleProvidedPort"),
                 annotations=[],
                 fully_=True,
                 internal_=False,
@@ -1023,7 +1040,7 @@ FCDL_IMPORT_FILE = FCDLFile(
         base_root_component,
         extend_elem,
         Component(
-            name=Identifier(root="ImportedDev"),
+            name=Identifier(root="SampleImportedDevice"),
             annotations=[],
             version=None,
             container=...,
@@ -1032,7 +1049,7 @@ FCDL_IMPORT_FILE = FCDLFile(
             prototypes=[],
             ports=[
                 FCPort(
-                    name=Identifier(root="R_port"),
+                    name=Identifier(root="SampleRequiredPort"),
                     annotations=[],
                     fully_=True,
                     internal_=False,
@@ -1060,27 +1077,27 @@ FCDL_IMPORT_FILE = FCDLFile(
 unresolved_assembly_missing_source = AssemblyConnector(
     interface=False,
     frame=False,
-    source=QualifiedName(root=[Identifier(root="TestECU"), Identifier(root="R_port_missing")]),
-    destination=QualifiedName(root=[Identifier(root="BaseService"), Identifier(root="Test_P")]),
+    source=QualifiedName(root=[Identifier(root="SampleECU"), Identifier(root="SampleRequiredPort_missing")]),
+    destination=QualifiedName(root=[Identifier(root="SampleService"), Identifier(root="SampleProvidedPort")]),
 )
 
 unresolved_assembly_missing_destination = AssemblyConnector(
     interface=False,
     frame=False,
-    source=QualifiedName(root=[Identifier(root="TestECU"), Identifier(root="R_port")]),
-    destination=QualifiedName(root=[Identifier(root="BaseService"), Identifier(root="Test_P_missing")]),
+    source=QualifiedName(root=[Identifier(root="SampleECU"), Identifier(root="SampleRequiredPort")]),
+    destination=QualifiedName(root=[Identifier(root="SampleService"), Identifier(root="SampleProvidedPort_missing")]),
 )
 
 rc_missing_assembly_source = Component(
-    name=Identifier(root="mockEcu_Blackbox_Root"),
+    name=Identifier(root="SampleBlackboxRoot"),
     annotations=[],
     version=None,
     container=container_of_components,
     type=ComponentType.ROOT,
     extends=None,
     prototypes=[
-        Prototype(name=Identifier(root="TestECU"), component_instance=assembly_component, container=...),
-        Prototype(name=Identifier(root="BaseService"), component_instance=extend_elem, container=...),
+        Prototype(name=Identifier(root="SampleECU"), component_instance=assembly_component, container=...),
+        Prototype(name=Identifier(root="SampleService"), component_instance=extend_elem, container=...),
     ],
     ports=[],
     delegates=[],
@@ -1089,15 +1106,15 @@ rc_missing_assembly_source = Component(
 )
 
 rc_missing_assembly_destination = Component(
-    name=Identifier(root="mockEcu_Blackbox_Root"),
+    name=Identifier(root="SampleBlackboxRoot"),
     annotations=[],
     version=None,
     container=container_of_components,
     type=ComponentType.ROOT,
     extends=None,
     prototypes=[
-        Prototype(name=Identifier(root="TestECU"), component_instance=assembly_component, container=...),
-        Prototype(name=Identifier(root="BaseService"), component_instance=extend_elem, container=...),
+        Prototype(name=Identifier(root="SampleECU"), component_instance=assembly_component, container=...),
+        Prototype(name=Identifier(root="SampleService"), component_instance=extend_elem, container=...),
     ],
     ports=[],
     delegates=[],
@@ -1143,7 +1160,6 @@ missing_base_component = Component(
 
 # ========== Condition Set Pass Test Data ==========
 # Source: TestConditionSet_Pass.fcdl
-# Regenerate via: .github/prompts/testing/generate-tree.prompt.md
 # Keep this tree and the .fcdl in sync.
 valid_condition_set_component_tree = Tree(
     Token("RULE", "fc_model"),
@@ -1183,7 +1199,7 @@ valid_condition_set_component_tree = Tree(
                                                 Token("FC_BUILTIN_ANNOTATION_TYPE", "@external_id"),
                                             ],
                                         ),
-                                        Token("ANNOTATION_VALUE", ": oid=_5FBCEC865ACD4F0D94E4EE57CB231E72\n"),
+                                        Token("ANNOTATION_VALUE", ": for test\n"),
                                     ],
                                 ),
                             ],
@@ -1226,7 +1242,7 @@ valid_condition_set_component_tree = Tree(
                                         Tree(
                                             Token("RULE", "fc_valid_id"),
                                             [
-                                                Token("SIMPLE_NAME", "CondRPort"),
+                                                Token("SIMPLE_NAME", "CondPort"),
                                             ],
                                         ),
                                         Tree(Token("RULE", "fully"), []),
@@ -1255,7 +1271,7 @@ valid_condition_set_component_tree = Tree(
                                         Tree(
                                             Token("RULE", "fc_valid_id"),
                                             [
-                                                Token("SIMPLE_NAME", "CondPPort_1"),
+                                                Token("SIMPLE_NAME", "CondPort_1"),
                                             ],
                                         ),
                                     ],
@@ -1277,7 +1293,7 @@ valid_condition_set_component_tree = Tree(
                                         Tree(
                                             Token("RULE", "fc_valid_id"),
                                             [
-                                                Token("SIMPLE_NAME", "CondPPort_2"),
+                                                Token("SIMPLE_NAME", "CondPort_2"),
                                             ],
                                         ),
                                     ],
@@ -1297,20 +1313,20 @@ expected_condition_set_component = Component(
     condition=ConditionSet(conditions={"SAMPLE25", "SAMPLE30"}),
     ports=[
         FCPort(
-            name=Identifier(root="CondRPort"),
+            name=Identifier(root="CondPort"),
             type=FCPortType.REQUIRES,
             fully_=True,
             condition=ConditionSet(conditions={"SAMPLE25", "SAMPLE30"}),
             interface=component_interface_1,
         ),
         FCPort(
-            name=Identifier(root="CondPPort_1"),
+            name=Identifier(root="CondPort_1"),
             type=FCPortType.PROVIDES,
             condition=ConditionSet(conditions={"SAMPLE25"}),
             interface=component_interface_2,
         ),
         FCPort(
-            name=Identifier(root="CondPPort_2"),
+            name=Identifier(root="CondPort_2"),
             type=FCPortType.PROVIDES,
             condition=None,
             interface=component_interface_2,
@@ -1320,7 +1336,6 @@ expected_condition_set_component = Component(
 
 # ========== Condition Set Fail Test Data ==========
 # Source: TestConditionSet_Fail_*.fcdl
-# Regenerate via: .github/prompts/testing/generate-tree.prompt.md
 # Keep these trees and the .fcdl files in sync.
 
 # Scenario: parent no condition, child has (#SAMPLE25) → FAIL

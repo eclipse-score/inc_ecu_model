@@ -20,9 +20,9 @@ from score.parsers.franca_parser.model.cdepl.cdepl_file import ComponentDeployme
 from score.parsers.franca_parser.model.cdepl.port_deployments import ProvidedPortDeployment, RequiredPortDeployment
 from score.parsers.franca_parser.model.cdepl.service_deployment import ServiceDeployment
 from score.parsers.franca_parser.model.fdepl.interface_deployment import EventGroup
-from score.parsers.franca_parser.transformer.helpers.fdepl_helpers import get_referenced_spec
-from score.parsers.franca_parser.transformer.helpers.resolver_by_fqn import resolve_element_by_fqn
-from score.parsers.franca_parser.transformer.helpers.util_helpers import (
+from score.parsers.franca_parser.transformer.resolver.fdepl_resolver import FDEPLResolver
+from score.parsers.franca_parser.transformer.resolver.resolver_by_fqn import resolve_element_by_fqn
+from score.parsers.franca_parser.transformer.resolver.util_helpers import (
     fqn_suffix_match,
     get_device_comp_prototype_reference,
     get_file_from_transformed_trees,
@@ -70,13 +70,13 @@ def resolve_referenced_event_groups(event_group_ref, used_fd_interface, local_fi
             raise ValueError(f"Referenced event group {unresolved_eg} in file {local_file.file_path} not found")
 
 
-def resolve_realization_depl_members(franca_file, transformed_trees):
+def resolve_realization_depl_members(franca_file, transformed_trees, resolver: FDEPLResolver):
     for realization_depl in franca_file.realization_deployments:
         resolve_realization_depl_target(realization_depl, transformed_trees, franca_file)
         resolve_realization_depl_whtbox_comp(realization_depl, transformed_trees, franca_file)
         resolve_realization_depl_blkbox_svc(realization_depl, transformed_trees, franca_file)
         resolve_realization_depl_svcs(realization_depl, transformed_trees, franca_file)
-        resolve_realization_depl_spec(realization_depl, transformed_trees, franca_file)
+        resolve_realization_depl_spec(realization_depl, resolver, franca_file)
 
 
 def resolve_realization_depl_target(realization_depl, transformed_trees, franca_file):
@@ -124,12 +124,12 @@ def resolve_realization_depl_svcs(realization_depl, transformed_trees, franca_fi
         )
 
 
-def resolve_realization_depl_spec(realization_depl, transformed_trees, current_file):
+def resolve_realization_depl_spec(realization_depl, resolver: FDEPLResolver, current_file):
     try:
-        realization_depl.specification = get_referenced_spec(
-            transformed_trees, realization_depl.specification, current_file
+        realization_depl.specification = resolver.resolve_base_specification(
+            realization_depl.specification, current_file
         )
-    except NameError as original_exception:
+    except ValueError as original_exception:
         raise ValueError(
             f"resolve specification of realization deployment: {realization_depl.name.as_str} failed."
         ) from original_exception

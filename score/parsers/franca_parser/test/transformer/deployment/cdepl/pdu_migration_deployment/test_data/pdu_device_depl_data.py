@@ -28,7 +28,7 @@ from score.parsers.franca_parser.model.fdepl.specification import DeploymentSpec
 from score.parsers.franca_parser.model.franca_file import *
 from score.parsers.franca_parser.model.franca_file import ImportedNamespace
 
-# from score.parsers.franca_parser.transformer.helpers.util_helpers import get_relative_file_path
+# from score.parsers.franca_parser.transformer.resolver.util_helpers import get_relative_file_path
 from score.parsers.franca_parser.test.transformer.deployment.cdepl.pdu_specific_service_deployment.test_data.pdu_specific_svc_depl_test_data import (
     DVC_COMP,
     ROOT_COMP,
@@ -45,7 +45,7 @@ FCDL_FILE = FCDLFile(
     namespace=NS,
     devices=[
         NODE(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="theDevice")]),
+            name=FullyQualifiedName(root=[ValidIdentifier(root="sampleDevice")]),
             adapters=[ComAdapter(name=ValidIdentifier(root="adapter0"))],
         )
     ],
@@ -149,7 +149,7 @@ DEPL_TREE = Tree(
                                                     [
                                                         Token(
                                                             "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                            "theDevice",
+                                                            "sampleDevice",
                                                         )
                                                     ],
                                                 )
@@ -245,7 +245,7 @@ DEPL_TREE = Tree(
                                         ),
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "appServerDeployment")],
+                                            [Token("SIMPLE_NAME", "SampleServerAppDeployment")],
                                         ),
                                     ],
                                 )
@@ -369,7 +369,7 @@ SPEC_TREE = Tree(
                             [
                                 Tree(
                                     Token("RULE", "fd_valid_id"),
-                                    [Token("SIMPLE_NAME", "architecture")],
+                                    [Token("SIMPLE_NAME", "test_deployment")],
                                 )
                             ],
                         )
@@ -383,7 +383,7 @@ SPEC_TREE = Tree(
                             [
                                 Tree(
                                     Token("RULE", "fd_valid_id"),
-                                    [Token("SIMPLE_NAME", "app_deployment")],
+                                    [Token("SIMPLE_NAME", "test_application")],
                                 )
                             ],
                         ),
@@ -392,7 +392,7 @@ SPEC_TREE = Tree(
                             [
                                 Tree(
                                     Token("RULE", "fd_valid_id"),
-                                    [Token("SIMPLE_NAME", "architecture")],
+                                    [Token("SIMPLE_NAME", "test_deployment")],
                                 )
                             ],
                         ),

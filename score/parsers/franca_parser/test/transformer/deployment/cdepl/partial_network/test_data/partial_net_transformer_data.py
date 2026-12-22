@@ -93,7 +93,7 @@ PARTIAL_NET_CDEPL = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "BASIC_SAMPLE_ON",
+                                                                    "token8",
                                                                 )
                                                             ],
                                                         ),
@@ -123,7 +123,7 @@ PARTIAL_NET_CDEPL = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "BASIC_ANALYSIS_ON",
+                                                                    "token9",
                                                                 )
                                                             ],
                                                         ),
@@ -153,7 +153,7 @@ PARTIAL_NET_CDEPL = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "FUNCTIONAL_SAMPLE_ON",
+                                                                    "token10",
                                                                 )
                                                             ],
                                                         ),
@@ -183,7 +183,7 @@ PARTIAL_NET_CDEPL = Tree(
                                                             [
                                                                 Token(
                                                                     "SIMPLE_NAME",
-                                                                    "FUNCTIONAL_EXTENDED_ON",
+                                                                    "token11",
                                                                 )
                                                             ],
                                                         ),

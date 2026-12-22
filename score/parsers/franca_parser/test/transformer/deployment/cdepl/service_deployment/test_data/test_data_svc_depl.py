@@ -351,7 +351,7 @@ class ValidFdServiceElements:
     _test_p_port_depl = (
         [],
         None,
-        FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfacePPort")]),
+        FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfaceProvidedPort")]),
         FullyQualifiedName(
             root=[ValidIdentifier(root="base"), ValidIdentifier(root="spec"), ValidIdentifier(root="someSpecification")]
         ),
@@ -368,7 +368,7 @@ class ValidFdServiceElements:
             EventGroupReference(used_event_groups=[ValidIdentifier(root="someEventGroup")], parameter_set=[]),
             (
                 "parameter_set",
-                [DeploymentParameter(name=ValidIdentifier(root="RequiredSomeIpInstanceID"), value=65123)],
+                [DeploymentParameter(name=ValidIdentifier(root="para123"), value=65123)],
             ),
         ),
     )
@@ -381,7 +381,7 @@ class ValidFdServiceElements:
                     name=FullyQualifiedName(root=[ValidIdentifier(root="someSpecification")])
                 ),
                 target=valid_p_port,
-                parameter_set=[DeploymentParameter(name=ValidIdentifier(root="RequiredSomeIpInstanceID"), value=65123)],
+                parameter_set=[DeploymentParameter(name=ValidIdentifier(root="para123"), value=65123)],
                 used_fd_interface=valid_fd_interface,
                 event_group_refs=[
                     EventGroupReference(
@@ -405,7 +405,7 @@ class ValidFdServiceElements:
     _test_r_port_depl = (
         [],
         None,
-        FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfaceRPort")]),
+        FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfaceRequiredPort")]),
         FullyQualifiedName(
             root=[ValidIdentifier(root="base"), ValidIdentifier(root="spec"), ValidIdentifier(root="someSpecification")]
         ),
@@ -422,7 +422,7 @@ class ValidFdServiceElements:
             EventGroupReference(used_event_groups=[ValidIdentifier(root="someEventGroup")], parameter_set=[]),
             (
                 "parameter_set",
-                [DeploymentParameter(name=ValidIdentifier(root="RequiredSomeIpInstanceID"), value=65123)],
+                [DeploymentParameter(name=ValidIdentifier(root="para123"), value=65123)],
             ),
         ),
     )
@@ -435,7 +435,7 @@ class ValidFdServiceElements:
                     name=FullyQualifiedName(root=[ValidIdentifier(root="someSpecification")])
                 ),
                 target=valid_r_port,
-                parameter_set=[DeploymentParameter(name=ValidIdentifier(root="RequiredSomeIpInstanceID"), value=65123)],
+                parameter_set=[DeploymentParameter(name=ValidIdentifier(root="para123"), value=65123)],
                 used_fd_interface=valid_fd_interface,
                 event_group_refs=[
                     EventGroupReference(
@@ -466,9 +466,9 @@ class ValidFdServiceElements:
         FullyQualifiedName(root=[ValidIdentifier(root="TestSystem"), ValidIdentifier(root="TestApplicationInstance")]),
         ValidIdentifier(root="test_application_deployment_on_someip"),
         *(
-            RequiredPortDeployment(target=FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfaceRPort")])),
-            ProvidedPortDeployment(target=FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfacePPort")])),
-            ("parameter_set", [DeploymentParameter(name="someParameter")]),
+            RequiredPortDeployment(target=FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfaceRequiredPort")])),
+            ProvidedPortDeployment(target=FullyQualifiedName(root=[ValidIdentifier(root="SomeInterfaceProvidedPort")])),
+            ("parameter_set", [DeploymentParameter(name="para139")]),
         ),
     )
 
@@ -484,7 +484,7 @@ class ValidFdServiceElements:
                 ),
                 target=valid_service_component,
                 name=ValidIdentifier(root="test_application_deployment_on_someip"),
-                parameter_set=[DeploymentParameter(name="someParameter", value=None)],
+                parameter_set=[DeploymentParameter(name="para139", value=None)],
                 port_deployments=[
                     RequiredPortDeployment(target=valid_r_port),
                     ProvidedPortDeployment(target=valid_p_port),
@@ -511,13 +511,13 @@ valid_fd_interface = InterfaceDeployment(
 )
 
 valid_r_port = FCPort(
-    name=ValidIdentifier(root="SomeInterfaceRPort"),
+    name=ValidIdentifier(root="SomeInterfaceRequiredPort"),
     type=FCPortType.REQUIRES,
     interface=InterfaceDefinition(name=ValidIdentifier(root="SomeInterface"), version=Version()),
 )
 
 valid_p_port = FCPort(
-    name=ValidIdentifier(root="SomeInterfacePPort"),
+    name=ValidIdentifier(root="SomeInterfaceProvidedPort"),
     type=FCPortType.PROVIDES,
     interface=InterfaceDefinition(name=ValidIdentifier(root="SomeInterface"), version=Version()),
 )

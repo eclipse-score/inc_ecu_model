@@ -17,7 +17,7 @@ The interface exercises a representative selection of syntax; it is not an exhau
 combinations.
 */
 
-<** @description: Interface documentation **>
+
 interface Sample extends Base manages Managed, other.Managed {
     // 1. Illustrates `version`
     version { major 1 minor 2 }
@@ -43,9 +43,9 @@ interface Sample extends Base manages Managed, other.Managed {
 
     // 3.2 Illustrates methods
     method request:first {
-        in { <** @description: Input **> Alias input }
+        in {  Alias input }
         out { Items result }
-        <** @description: Failure **>
+        
         error Errors
     }
     method request:second fireAndForget { in { String text } }

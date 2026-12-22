@@ -19,8 +19,8 @@ from score.ecu_model.data_types.identifier import Identifier, QualifiedName, Sel
 from score.parsers.franca_parser.model.fcdl.components import Component, Prototype
 from score.parsers.franca_parser.model.fcdl.device import ECU
 from score.parsers.franca_parser.model.fcdl.realization import Realization
-from score.parsers.franca_parser.transformer.helpers.condition_check import check_condition_subset
-from score.parsers.franca_parser.transformer.helpers.util_helpers import (
+from score.parsers.franca_parser.transformer.resolver.condition_check import check_condition_subset
+from score.parsers.franca_parser.transformer.resolver.util_helpers import (
     get_device_comp_prototype_reference,
     resolve_element,
     resolve_element_from_imported_files,

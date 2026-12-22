@@ -4,12 +4,12 @@ import "spec.cdepl"
 import "deployment.cdepl"
 import "devices.fcdl"
 
-define spec for device theDevice as SampleNode_Device {
+define spec for device sampleDevice as SampleNode_Device {
     adapter adapter0 on spec {
     }
 }
 
-define spec for service System.SampleNode as appServerDeployment {
+define spec for service System.SampleNode as SampleServerAppDeployment {
 }
 
 define spec for channel some_Channel{

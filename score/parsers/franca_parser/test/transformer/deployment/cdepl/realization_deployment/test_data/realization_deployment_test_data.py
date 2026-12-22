@@ -51,7 +51,7 @@ VALID_IMPORTED_SERVICE_DEPLOYMENT = ServiceDeployment(
 )
 
 VALID_REALIZATION = Realization(
-    name=ValidIdentifier(root="TestAppRealization"),
+    name=ValidIdentifier(root="etoken2000"),
 )
 
 VALID_DEVICE_COMPONENT = Component(
@@ -76,7 +76,7 @@ TRANSFORMED_ARCH_SPEC_FILE = FDEPLFileModel(
     imported_files=[],
     specifications=[
         DeploymentSpecification(
-            name=FullyQualifiedName(root=[ValidIdentifier(root="architecture")]),
+            name=FullyQualifiedName(root=[ValidIdentifier(root="test_deployment")]),
             annotations=[],
         )
     ],
@@ -153,7 +153,7 @@ VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE = Tree(
             [
                 Token(
                     "franca_fcdl__SIMPLE_NAME",
-                    "TestAppRealization",
+                    "etoken2000",
                 )
             ],
         ),
@@ -168,7 +168,7 @@ VALID_WHTBOX_WITH_UNQUALIFIED_NAME_TREE = Tree(
             [
                 Token(
                     "franca_fcdl__SIMPLE_NAME",
-                    "TestAppRealization",
+                    "etoken2000",
                 )
             ],
         )
@@ -184,7 +184,7 @@ VALID_SPEC_TREE = Tree(
         ),
         Tree(
             Token("RULE", "fd_valid_id"),
-            [Token("SIMPLE_NAME", "architecture")],
+            [Token("SIMPLE_NAME", "test_deployment")],
         ),
     ],
 )
@@ -198,7 +198,7 @@ INVALID_SPEC_WITH_NO_TARGET_TREE = Tree(
         ),
         Tree(
             Token("RULE", "fd_valid_id"),
-            [Token("SIMPLE_NAME", "architectureFake")],
+            [Token("SIMPLE_NAME", "test_deploymentFake")],
         ),
     ],
 )
@@ -383,7 +383,7 @@ VALID_REALIZATION_DEPL_WITH_UQN_WHTBOX_TREE = Tree(
                                                     [
                                                         Token(
                                                             "SIMPLE_NAME",
-                                                            "architecture",
+                                                            "test_deployment",
                                                         )
                                                     ],
                                                 )

@@ -14,7 +14,7 @@
 """Fully qualified reference resolution without a model registry."""
 
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName
-from score.parsers.franca_parser.transformer.helpers.util_helpers import (
+from score.parsers.franca_parser.transformer.resolver.util_helpers import (
     get_file_from_transformed_trees,
     get_fqn_with_self_name,
 )

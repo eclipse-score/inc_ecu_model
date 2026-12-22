@@ -1,10 +1,7 @@
 package example.platform.test
 
-import system.* from "platform/aas/tools/franca/deployment_specifications/architecture_deployment_spec.fdepl"
-import network.* from "platform/aas/tools/franca/deployment_specifications/network_ethernet_deployment_spec.cdepl"
-import "platform/aas/tools/franca/deployment_specifications/network_SOMEIP_deployment_spec.fdepl"
-import "platform/aas/tools/franca/deployment_specifications/execution_manager_depl_spec.fdepl"
-//import "platform/aas/network/tunneling/generator/resources/clusters_Ethernet4.cdepl"
+import "test_deployment_spec.fdepl"
+//import "token3.cdepl"
 import "interface_deployment.fdepl"
 import "test_devices.fcdl"
 import "pdu_deployment.cdepl"
@@ -15,61 +12,61 @@ import "pdu_deployment.cdepl"
 /*******************************/
 
 
-define architecture for realization serverComponentNodeRootComponent.serverCompNodeDevice as serverDeployment with
+define test_deployment for realization sampleServerRoot.serverCompNodeDevice as serverDeployment with
 whitebox_component application.serverComp blackbox_service someipServerDeployment {
-    service appServerDeployment
+	service SampleServerAppDeployment
 }
 
-define app_deployment for service serverComp.serverInstance as appServerDeployment {
-	FunctionGroupStates = "MachineState{ms0,ms1}"
-	SchedulingPolicyKind = Fifo
-	SchedulingPriority = 111
-	StartupOptions = {"good", "bad"}
-	ApplicationCategory = Application
-	EnvironmentVariable = {"env0", "env1"}
-	EnvironmentVariableValue = {"val0", "val1"}
+define app_deployment for service serverComp.serverInstance as SampleServerAppDeployment {
+	para112 = "token4{ms0,ms1}"
+	para124 = value02
+	para125 = 111
+	para140 = {"good", "bad"}
+	para100 = value03
+	para104 = {"env0", "env1"}
+	para105 = {"val0", "val1"}
 }
 
 //Blackbox sampleNetwork deployment of the Server NODE model
-define network.someip for service serverComponentNodeRootComponent.serverCompNodeDevice as someipServerDeployment {
-	provide serverPort on network.someip as serverPort_Someip {
+define network.token7 for service sampleServerRoot.serverCompNodeDevice as someipServerDeployment {
+	provide serverPort on network.token7 as serverPort_Someip {
 		use application.SomeipServiceInterfaceDeployment
-		SomeIpInstanceID = 191919
-		SomeIpProviderSDOfferTTL = 13
-		SomeIpProviderSDAnnounceCyclicDelay = 14
-		SomeIpProviderSDInitialDelayMin = 15
-		SomeIpProviderSDInitialDelayMax = 16
-		SomeIpProviderSDInitialRepetitionBaseDelay = 17
-		SomeIpProviderSDRepetitionMax = 18
-		SomeIpDefaultErrorCoding =  Header
-		DataId = 19
-		SomeIpProviderSecurityLevel = ipsec
+		para129 = 191919
+		para135 = 13
+		para131 = 14
+		para133 = 15
+		para132 = 16
+		para134 = 17
+		para136 = 18
+		para127 =  value04
+		para103 = 19
+		para137 = value05
 	}
 
-	provide serverPort2 on network.someip as serverPort2_Someip {
+	provide serverPort2 on network.token7 as serverPort2_Someip {
 		use application.SomeipServiceInterfaceDeployment
-		SomeIpInstanceID = 20000
-		SomeIpProviderSDOfferTTL = 13
-		SomeIpProviderSDAnnounceCyclicDelay = 14
-		SomeIpProviderSDInitialDelayMin = 15
-		SomeIpProviderSDInitialDelayMax = 16
-		SomeIpProviderSDInitialRepetitionBaseDelay = 17
-		SomeIpProviderSDRepetitionMax = 18
-		SomeIpDefaultErrorCoding =  Header
-		DataId = 19
+		para129 = 20000
+		para135 = 13
+		para131 = 14
+		para133 = 15
+		para132 = 16
+		para134 = 17
+		para136 = 18
+		para127 =  value04
+		para103 = 19
 	}
 
-	provide serverPort3 on network.someip as serverPort3_Someip {
+	provide serverPort3 on network.token7 as serverPort3_Someip {
 		use application.SomeipServiceInterfaceDeployment
-		SomeIpInstanceID = 20000
-		SomeIpProviderSDOfferTTL = 13
-		SomeIpProviderSDAnnounceCyclicDelay = 14
-		SomeIpProviderSDInitialDelayMin = 15
-		SomeIpProviderSDInitialDelayMax = 16
-		SomeIpProviderSDInitialRepetitionBaseDelay = 17
-		SomeIpProviderSDRepetitionMax = 18
-		SomeIpDefaultErrorCoding =  Header
-		DataId = 19
+		para129 = 20000
+		para135 = 13
+		para131 = 14
+		para133 = 15
+		para132 = 16
+		para134 = 17
+		para136 = 18
+		para127 =  value04
+		para103 = 19
 	}
 }
 
@@ -78,21 +75,21 @@ define network.someip for service serverComponentNodeRootComponent.serverCompNod
 /* client                      */
 /*******************************/
 
-define architecture for realization clientComponentNodeRootComponent.clientCompNodeDevice as clientDeployment with
+define test_deployment for realization clientComponentNodeRootComponent.clientCompNodeDevice as clientDeployment with
 whitebox_component application.clientComp blackbox_service someipClientDeployment {
-    service clientInstanceDepl
+	service SampleClientAppDeployment
 }
 
-define app_deployment for service clientComp.clientInstance as clientInstanceDepl {
-    FunctionGroupStates = "MachineState{ms0}"
+define app_deployment for service clientComp.clientInstance as SampleClientAppDeployment {
+    para112 = "token4{ms0}"
 }
 
-define network.someip for service clientComponentNodeRootComponent.clientCompNodeDevice as someipClientDeployment {
-	require clientPort on network.someip as clientPort_Someip{
+define network.token7 for service clientComponentNodeRootComponent.clientCompNodeDevice as someipClientDeployment {
+	require clientPort on network.token7 as clientPort_Someip{
 		use application.SomeipServiceInterfaceDeployment
-		RequiredSomeIpInstanceID = 11
-        SomeIpEventOrFieldName = {"ev0","ev1"}
-        SomeIpMaxDeltaCounter = {33,44}
+		para123 = 11
+        para128 = {"ev0","ev1"}
+        para130 = {33,44}
 	}
 }
 
@@ -102,8 +99,8 @@ define network.someip for service clientComponentNodeRootComponent.clientCompNod
 
 define network.ethernet for channel some_Channel bus test.BusDepl {
 	adapter SampleNode_Device.Ethernet
-	endpoint SampleNode_Device.Ethernet.Internal_NEP
-    EthernetChannelVLanID = 73
+	endpoint SampleNode_Device.Ethernet.token6
+    para106 = 73
 }
 
 
@@ -112,12 +109,12 @@ define network.ethernet for channel some_Channel bus test.BusDepl {
 /*******************************/
 
 define network.ethernet for cluster some_Cluster {
-	some_param=10
+	para138=10
     channel_list {
         some_Channel
     }
     mac_multicast_groups {
-        SampleDetection address "01:00:5E:40:FF:E2"
+		SampleDetection address "01:02:03:04:05:06"
     }
 }
 
@@ -126,24 +123,24 @@ define network.ethernet for cluster some_Cluster {
 /* device deployment           */
 /*******************************/
 
-define system.architecture for aep_group SampleEndpointGroup {
-    PduTunnelAepGroupCastType = MULTICAST
-    PduTunnelRxIpv4Address = '239.192.255.2'
-    PduTunnelUdpRxPort = 31338
+define system.test_deployment for aep_group SampleEndpointGroup {
+    para119 = value01
+	para120 = '234.234.234.234'
+    para121 = 31338
 }
 
-define system.architecture for device application.theDevice as SampleNode_Device {
+define system.test_deployment for device application.sampleDevice as SampleNode_Device {
 	partition example.platform.test.someipServerDeployment
 	partition example.platform.test.someipClientDeployment
 	adapter Ethernet on network.ethernet {
 		channel_membership for cluster some_Cluster {
         	channel some_Channel priority 7
         }
-		unicast network_endpoint Internal_NEP {
-			EthernetNetworkEndpointUnicastAddressIPv4 = "127.0.0.1"
-			providing application_endpoint UDP_12 on network.someip {
-				EthernetTransportProtocol = UDP
-				EthernetPortNumber = 12
+		unicast network_endpoint token6 {
+			para107 = "1.2.3.4"
+			providing application_endpoint UDP_12 on network.token7 {
+				para109 = value06
+				para108 = 12
 
 				aep_group SampleEndpointGroup
 				bind example.platform.test.someipServerDeployment.serverPort2_Someip
@@ -154,30 +151,30 @@ define system.architecture for device application.theDevice as SampleNode_Device
 				}
 			}
 
-			providing application_endpoint TCP_11 on network.someip {
-				EthernetTransportProtocol = TCP
-				EthernetPortNumber = 11
+			providing application_endpoint TCP_11 on network.token7 {
+				para109 = value07
+				para108 = 11
 				bind someipServerDeployment.serverPort_Someip
 			}
 
-			requiring application_endpoint UDP_98 on network.someip {
-				EthernetTransportProtocol = UDP
-				EthernetPortNumber = 98
-                PollingModeBulkReceivePeriodMicroseconds = 3000
+			requiring application_endpoint UDP_98 on network.token7 {
+				para109 = value06
+				para108 = 98
+                para122 = 3000
 
 				bind someipClientDeployment.clientPort_Someip
 			}
 
-			requiring application_endpoint TCP_99 on network.someip {
-				EthernetTransportProtocol = TCP
-				EthernetPortNumber = 99
+			requiring application_endpoint TCP_99 on network.token7 {
+				para109 = value07
+				para108 = 99
 				bind someipClientDeployment.clientPort_Someip
 			}
 		}
 	}
 }
 
-define app_deployment for device application.theDevice as serverDeviceMachineStates {
-	AvailableFunctionGroups = {"MachineState{ms0,ms1,ms2}"}
-    InitialState = {"MachineState{ms0}"}
+define app_deployment for device application.sampleDevice as SampleDeviceAppDeployment {
+	para101 = {"token4{ms0,ms1,ms2}"}
+    para113 = {"token4{ms0}"}
 }

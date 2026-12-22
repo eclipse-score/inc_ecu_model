@@ -32,8 +32,8 @@ py_library(
 filegroup(
     name = "test_models",
     srcs = [
-        "Pdus_triggerings_pduTunnel.cdepl",
-        "pdus_pduTunnel.cdepl",
+        "Pdus_triggerings_token0.cdepl",
+        "pdus_token0.cdepl",
     ],
     visibility = [
         "//score/parsers/franca_parser/test:__subpackages__",

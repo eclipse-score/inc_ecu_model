@@ -15,16 +15,24 @@
 
 from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.ecu_model_builder import EcuModelBuilder
+from score.parsers.franca_parser.model.cdepl.cdepl_file import ComponentDeploymentModel
+from score.parsers.franca_parser.model.cdepl.pdu.pdu_cdepl_file import PduCdeplFile
+from score.parsers.franca_parser.model.fcdl.fcdl_file import FCDLFile
 from score.parsers.franca_parser.model.franca_file import (
     FrancaFileModel,
 )
+from score.parsers.franca_parser.model.fsdl.fsdl_file import FSDLFile
 from score.parsers.franca_parser.model.parsed_file import ParsedFile
+from score.parsers.franca_parser.transformer.cdepl_transformer import CDEPLTransformer
+from score.parsers.franca_parser.transformer.fcdl_transformer import FCDLTransformer
 from score.parsers.franca_parser.transformer.fdepl_transformer import (
     FDEPLTransformer,
 )
 from score.parsers.franca_parser.transformer.fidl_transformer import (
     FIDLTransformer,
 )
+from score.parsers.franca_parser.transformer.fsdl_transformer import FSDLTransformer
+from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCdeplTransformer
 from score.parsers.franca_parser.transformer.resolver.fdepl_resolver import (
     FDEPLResolver,
     PendingUseDefinition,
@@ -38,8 +46,9 @@ from score.parsers.franca_parser.transformer.resolver.fidl_datatype_resolver imp
 class FrancaFileGraphTransformer:
     """Transform parsed Franca source files in import-first order."""
 
-    def __init__(self, parsed_files: dict[object, ParsedFile]) -> None:
+    def __init__(self, parsed_files: dict[object, ParsedFile], pdu_enabled: bool = False) -> None:
         self._parsed_files = parsed_files
+        self._pdu_enabled = pdu_enabled
         self._transformed_files: dict[object, FrancaFileModel] = {}
         # Files on the current DFS path, used to stop circular imports.
         self._visiting_files: set[object] = set()
@@ -96,7 +105,26 @@ class FrancaFileGraphTransformer:
                 transformer = FIDLTransformer(self._transformed_files, parsed_file)
                 file_model = transformer.transform_file()
                 self._pending_datatype_references.extend(transformer.pending_datatype_references)
-            elif parsed_file.file_path.suffix in {".fdepl", ".cdepl"}:
+            elif parsed_file.file_path.suffix in {".fdepl", ".cdepl"} and self._pdu_enabled:
+                file_model = PduCdeplFile(file_path=parsed_file.file_path, namespace=None)
+                file_model.imported_files = list(parsed_file.imports)
+                transformer = PduCdeplTransformer(
+                    franca_file=file_model,
+                    transformed_trees=self._transformed_files,
+                    _deployment_property_applier=self._deployment_property_applier,
+                )
+                transformer.transform(parsed_file.parse_tree)
+            elif parsed_file.file_path.suffix == ".cdepl":
+                file_model = ComponentDeploymentModel(file_path=parsed_file.file_path, namespace=None)
+                file_model.imported_files = list(parsed_file.imports)
+                transformer = CDEPLTransformer(
+                    franca_file=file_model,
+                    transformed_trees=self._transformed_files,
+                    _deployment_property_applier=self._deployment_property_applier,
+                )
+                file_model = transformer.transform(parsed_file.parse_tree)
+                self._pending_use_definitions.extend(transformer.pending_use_definitions)
+            elif parsed_file.file_path.suffix == ".fdepl":
                 transformer = FDEPLTransformer(
                     self._transformed_files,
                     parsed_file,
@@ -104,6 +132,16 @@ class FrancaFileGraphTransformer:
                 )
                 file_model = transformer.transform_file()
                 self._pending_use_definitions.extend(transformer.pending_use_definitions)
+            elif parsed_file.file_path.suffix in {".fcdl", ".fsdl"}:
+                if parsed_file.file_path.suffix == ".fcdl":
+                    file_model = FCDLFile(file_path=parsed_file.file_path, namespace=None)
+                    transformer = FCDLTransformer(file_model)
+                else:
+                    file_model = FSDLFile(file_path=parsed_file.file_path, namespace=None)
+                    transformer = FSDLTransformer(file_model)
+                file_model.imported_files = list(parsed_file.imports)
+                transformer.transformed_trees = self._transformed_files
+                transformer.transform(parsed_file.parse_tree)
             else:
                 raise ValueError(f"Unsupported Franca source type: {parsed_file.file_path}")
         except Exception as error:
