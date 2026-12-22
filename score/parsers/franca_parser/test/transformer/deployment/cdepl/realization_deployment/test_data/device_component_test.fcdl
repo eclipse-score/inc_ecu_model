@@ -1,0 +1,10 @@
+package example.components
+
+
+root component System {
+	contains IntegrationNodeBlackbox as IntegrationNodeBlackbox
+}
+
+device component IntegrationNodeBlackbox {
+	
+}

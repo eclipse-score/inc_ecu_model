@@ -1,0 +1,8 @@
+package example.SampleNetwork.PartialNetworks
+
+partial_networks partialNetworks {
+    partial_network_basic token8=2
+    partial_network_basic token9
+    partial_network_functional token10
+    partial_network_functional token11=8
+}

@@ -1,0 +1,48 @@
+package example.pdu
+
+pdu pdu0 identifier 1102 alias 'test_alias_str' alias test_alias_id timesync protected crc8h2f with SampleCrc1 offset 8 {
+    contains SampleCounter offset 0
+    qualifier SampleQualifier3 offset 24
+}
+
+pdu pdu1 protected crc8 with SampleCrc offset 0 extension none SampleExtensionCrc offset 12 alive SampleAlive offset 8 bigEndian {}
+
+pdu pdu2 alive SampleAlive offset 8 secured {
+    version {
+        major 1
+        minor 1
+    }
+    static {
+        contains pduStatic offset 20
+    }
+    dynamic offset 10 {
+        contains pduDynamic index 2
+    }
+}
+
+pdu pdu3 {
+    contains local_contains_signal_0 offset 0
+    qualifier local_qualifier_signal_0 offset 24
+}
+
+signal local_contains_signal_0 is string_type_2
+qualifier_signal local_qualifier_signal_0 is string_type_2
+
+pdu pdu4 protected crc8 with local_crc_signal_0 offset 0 extension none local_crc_signal_1 offset 12 alive local_alive_signal_0 offset 8 bigEndian {}
+
+crc_signal local_crc_signal_0 is string_type_2
+crc_signal local_crc_signal_1 is string_type_2
+alive_signal local_alive_signal_0 is string_type_2
+coding string_type_2 is String[0x10..0x20] encoding windows
+
+pdu pdu5 alive SampleAlive offset 8 secured {
+    static {
+        contains local_pduStatic offset 20
+    }
+    dynamic offset 10 {
+        contains local_pduDynamic index 2
+    }
+}
+
+pdu local_pduStatic {}
+pdu local_pduDynamic {}

@@ -21,6 +21,7 @@ from score.ecu_model.data_types.identifier import Identifier, QualifiedName
 from score.parsers.franca_parser.model.fdepl.specification import (
     DeploymentSpecification,
 )
+from score.parsers.franca_parser.model.franca_file import Annotation, ConditionSet
 
 
 @dataclass
@@ -37,6 +38,9 @@ class DeploymentElement:
 
     target: object | None = None
     parameter_set: list[DeploymentParameter] = field(default_factory=list)
+    annotations: list[Annotation] = field(default_factory=list)
+    condition: ConditionSet | None = None
+    container: object | None = None
 
 
 @dataclass
@@ -49,3 +53,6 @@ class DeploymentDefinition:
     use_definitions: list[QualifiedName | DeploymentDefinition] = field(default_factory=list)
     parameter_set: list[DeploymentParameter] = field(default_factory=list)
     deployment_elements: list[DeploymentElement] = field(default_factory=list)
+    annotations: list[Annotation] = field(default_factory=list)
+    condition: ConditionSet | None = None
+    container: object | None = None

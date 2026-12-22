@@ -1,0 +1,39 @@
+package example.sample.Pdus
+
+import network.* from "network_token0_deployment_spec.cdepl"
+import example.sample.Pdus.* from "pdus.fsdl"
+import example.sample.Pdus.* from "pdu_depl.cdepl"
+import example.sample.signals.* from "signal_depl.cdepl"
+import example.sample.signals.* from "signals_a.fsdl"
+
+define network.token0 for pdu Payload as SamplePdu_token0 {
+    para02 = 0x1D // 29
+    para04 = 6
+    para05 = profile_1a
+    signal PayloadByte1_token0 as SignalNestedDepl1 {
+        para1="value1"
+    }
+}
+
+define network.token0 for pdu_secured SampleCounterMessage as SampleCounterMessage_token0 {
+    secoc_payload SamplePdu_token0
+    para09 = other
+    signal PayloadByte1_token0 as SignalNestedDepl2 {
+        para2="value2"
+    }
+}
+
+define network.token0 for pdu_secured SampleCounterMessage as SampleCounterMessage_token02 {
+    secoc_payload OUTER_token0
+    signal local_signal_depl as SignalNestedDepl2 {
+    }
+}
+
+define network.token0 for pdu_multiplex SampleStatusSignal1 as SampleStatusSignal1_token0 {
+    para03 = 64
+    reference SamplePdu_token0
+    reference OUTER_token0
+}
+
+define network.token0 for signal PayloadByte1 as local_signal_depl {
+}

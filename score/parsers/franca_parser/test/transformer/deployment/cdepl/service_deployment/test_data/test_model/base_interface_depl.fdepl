@@ -1,0 +1,13 @@
+package base.interface.depl
+
+import base.interface.* from "base_interface.fidl"
+import base.spec.* from "base_spec.fdepl"
+
+
+define base.spec.someSpecification for interface base.interface.SomeInterface as SomeInterfaceDeployment {
+  SomeIpServiceID = 1000
+  
+  eventgroup someEventGroup {
+        EventGroupIdentifier = 2
+  }
+}

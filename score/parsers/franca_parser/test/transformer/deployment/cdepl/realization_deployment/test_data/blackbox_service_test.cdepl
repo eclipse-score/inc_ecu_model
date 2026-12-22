@@ -1,0 +1,9 @@
+package example.components
+
+import "test_deployment_spec.fdepl"
+
+import example.components.* from "device_component_test.fcdl"
+
+define app_deployment for service System.IntegrationNodeBlackbox as NodeBlackboxDeployment {
+
+}

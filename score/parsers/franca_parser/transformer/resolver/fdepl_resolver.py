@@ -339,6 +339,8 @@ class FDEPLResolver:
         declaration_groups = ["type_collection_deployments"]
         if isinstance(deployment, InterfaceDeployment):
             declaration_groups.append("interface_deployments")
+        # Deduplicate imports by file path, keeping the last declaration for each file.
+        imported_files = {imported.file_path: imported for imported in owning_file.imported_files}
         for group in declaration_groups:
             matches: list[DeploymentDefinition] = resolve_from_local(
                 reference,
@@ -350,7 +352,7 @@ class FDEPLResolver:
             matches.extend(
                 resolve_from_imported(
                     reference,
-                    owning_file.imported_files,
+                    imported_files.values(),
                     self._files,
                     FDEPLFileModel,
                     lambda imported_reference, imported_file, imported_namespace: resolve_from_local(

@@ -1,0 +1,4 @@
+package example.unit
+
+unit sample_unit0
+unit sample_unit1 alias 'sample_unit1_alias' alias sample_unit1_alias_id

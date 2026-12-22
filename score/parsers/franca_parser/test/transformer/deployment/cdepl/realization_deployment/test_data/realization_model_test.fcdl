@@ -1,0 +1,7 @@
+package example.components
+
+import example.components.* from "device_component_test.fcdl"
+
+realization TestAppRealization realizes System.IntegrationNodeBlackbox {
+    
+}

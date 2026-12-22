@@ -13,10 +13,9 @@
 
 from dataclasses import dataclass, field
 
-from franca_classmodel.common.franca_file import FrancaModelElement
-
 from score.parsers.franca_parser.model.fcdl.components import Prototype
 from score.parsers.franca_parser.model.fcdl.delegate import Delegate
+from score.parsers.franca_parser.model.franca_file import FrancaModelElement
 
 
 @dataclass

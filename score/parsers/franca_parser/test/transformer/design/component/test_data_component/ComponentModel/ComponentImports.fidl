@@ -1,0 +1,37 @@
+package comp.imports
+
+
+// Example interface using the datatypes defined
+interface MyTestInterface {
+
+	broadcast MyTestBroadcast {
+		out {
+			Int8 info
+		}
+	}
+	// for sub_selection
+	broadcast MyTestBroadcast2 {
+		out {
+			Int8 info
+		}
+	}
+}
+
+interface FullyInterface {
+	method MyTestMethod {
+		in {
+			Int8 sample_in
+		}
+		out {
+			Int8  payload_out
+		}
+	}
+	method MyTestMethod2 {
+		in {
+			Int8 sample_in
+		}
+		out {
+			Int8  payload_out
+		}
+	}
+}

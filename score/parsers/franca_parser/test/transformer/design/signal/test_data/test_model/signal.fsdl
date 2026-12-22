@@ -1,0 +1,9 @@
+package example.signals
+
+signal token12 is string_type_0
+alive_signal dtoken1000 alias "dtoken1001" is string_type_1
+crc_signal CRC_BYTE alias "crc_byte" alias "crc_byte_type_0" is byte_type_0
+qualifier_signal token13 is float_type_0
+qualifier_signal token14 is float_type_0
+alive_signal ALIV_STRING_2 alias "alive_string_type_2" is string_type_2
+coding string_type_2 is String[0x10..0x20] encoding windows

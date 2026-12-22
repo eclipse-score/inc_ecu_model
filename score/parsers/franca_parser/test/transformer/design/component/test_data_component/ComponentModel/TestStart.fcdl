@@ -1,0 +1,21 @@
+package test.start
+
+import comp.imports.* from "ComponentImports.fidl"
+
+
+service component SampleServiceComponent {
+    provides MyTestInterface as SampleProvidedPort fully
+}
+
+
+device component SampleImportedDevice {
+    requires comp.imports.MyTestInterface as SampleRequiredPort fully
+}
+
+device component SampleDeviceComponent {
+    requires comp.imports.MyTestInterface as SampleSoftwarePort fully
+}
+
+root component SampleSoftwareRoot {
+    contains SampleDeviceComponent as SampleSoftwareInstance
+}

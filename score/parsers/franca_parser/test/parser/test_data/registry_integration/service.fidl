@@ -8,6 +8,7 @@ typeCollection ServiceTypes {
     struct Envelope { Request request integration.events.EventTypes.Event event }
 }
 
+
 <** @description: Integration service **>
 interface Catalog {
     version { major 2 minor 3 }

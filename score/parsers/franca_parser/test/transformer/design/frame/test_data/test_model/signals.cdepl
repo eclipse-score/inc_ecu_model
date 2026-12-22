@@ -1,0 +1,10 @@
+package example.signals
+
+import example.signals.* from "signals.fsdl"
+import example.PartialNetworks.* from "partial_networks.cdepl"
+import network.* from "network_token0_deployment_spec.cdepl"
+
+define network.token0 for signal SampleSignal as SampleSignal_token0 {
+    activation_by partialNetworks {
+    }
+}

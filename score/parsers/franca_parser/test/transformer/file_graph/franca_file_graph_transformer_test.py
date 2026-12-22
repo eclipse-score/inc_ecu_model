@@ -16,6 +16,7 @@
 import os
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from lark import Tree
@@ -23,12 +24,67 @@ from lark import Tree
 from score.ecu_model.data_types.common import DataTypeBase
 from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.model import ModelRegistry
+from score.parsers.franca_parser.model.cdepl.pdu.pdu_cdepl_file import PduCdeplFile
+from score.parsers.franca_parser.model.fcdl.components import ComponentType
+from score.parsers.franca_parser.model.fcdl.fcdl_file import FCDLFile
+from score.parsers.franca_parser.model.fsdl.fsdl_file import FSDLFile
 from score.parsers.franca_parser.model.parsed_file import ParsedFile
+from score.parsers.franca_parser.parser import FrancaParser
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 
 
 class FrancaParserIntegrationTest(unittest.TestCase):
     """Verify Bazel parser actions produce the model-registry contract."""
+
+    def test_parse_and_transform_pdu_deployment_files(self) -> None:
+        for suffix in (".fdepl", ".cdepl"):
+            with self.subTest(suffix=suffix), TemporaryDirectory() as directory:
+                source_path = Path(directory) / f"signals{suffix}"
+                source_path.write_text(
+                    "package example.deployment\n"
+                    "partial_networks SampleNetworks { partial_network_basic SAMPLE_ON=2 }\n",
+                    encoding="utf-8",
+                )
+                parser = FrancaParser(root_files=[source_path], dependency_files=[], pdu_enabled=True)
+                transformer = FrancaFileGraphTransformer(parser.parse_files(), pdu_enabled=True)
+
+                transformer.transform_files()
+
+                model = transformer.transformed_files[source_path.resolve()]
+                self.assertIsInstance(model, PduCdeplFile)
+                self.assertEqual(model.namespace.as_str, "example.deployment")
+                self.assertEqual(len(model.partial_network_sets), 1)
+                deployment = model.partial_network_sets[0]
+                self.assertEqual(deployment.name.as_str, "SampleNetworks")
+                self.assertEqual(deployment.members[0].name.as_str, "SAMPLE_ON")
+                self.assertEqual(deployment.members[0].value, 2)
+                self.assertIs(deployment.container, model)
+
+    def test_parse_and_transform_component_and_unit_files(self) -> None:
+        with TemporaryDirectory() as directory:
+            component_path = Path(directory) / "components.fcdl"
+            unit_path = Path(directory) / "units.fsdl"
+            component_path.write_text(
+                "package example.components\ndevice component SampleComponent {}\n",
+                encoding="utf-8",
+            )
+            unit_path.write_text("package example.units\nunit SampleUnit\n", encoding="utf-8")
+            parser = FrancaParser(root_files=[component_path, unit_path], dependency_files=[])
+            transformer = FrancaFileGraphTransformer(parser.parse_files())
+
+            transformer.transform_files()
+
+            components = transformer.transformed_files[component_path.resolve()]
+            units = transformer.transformed_files[unit_path.resolve()]
+            self.assertIsInstance(components, FCDLFile)
+            self.assertIsInstance(units, FSDLFile)
+            self.assertEqual(components.namespace.as_str, "example.components")
+            self.assertEqual(units.namespace.as_str, "example.units")
+            self.assertEqual(len(components.components), 1)
+            self.assertEqual(components.components[0].name.as_str, "SampleComponent")
+            self.assertEqual(components.components[0].type, ComponentType.DEVICE)
+            self.assertEqual(len(units.units), 1)
+            self.assertEqual(next(iter(units.units.values())).name.as_str, "SampleUnit")
 
     def load_datatypes(self, target_name: str) -> dict[str, DataTypeBase]:
         runfiles_root = Path(os.environ["RUNFILES_DIR"])

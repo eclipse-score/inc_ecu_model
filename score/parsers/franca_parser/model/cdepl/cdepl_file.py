@@ -13,8 +13,6 @@
 
 from dataclasses import dataclass, field
 
-from franca_classmodel.depl.fdepl.fdepl_file import FDeploymentModel
-
 from score.parsers.franca_parser.model.cdepl.component_deployment import ComponentDeployment
 from score.parsers.franca_parser.model.cdepl.device_deployment import (
     AEpGroupDeployment,
@@ -27,10 +25,11 @@ from score.parsers.franca_parser.model.cdepl.partial_network_deployment import (
 )
 from score.parsers.franca_parser.model.cdepl.realization_deployment import RealizationDeployment
 from score.parsers.franca_parser.model.cdepl.service_deployment import ServiceDeployment
+from score.parsers.franca_parser.model.fdepl.fdepl_file import FDEPLFileModel
 
 
 @dataclass
-class ComponentDeploymentModel(FDeploymentModel):
+class ComponentDeploymentModel(FDEPLFileModel):
     component_deployments: list[ComponentDeployment] = field(default_factory=list)
     realization_deployments: list[RealizationDeployment] = field(default_factory=list)
     service_deployments: list[ServiceDeployment] = field(default_factory=list)

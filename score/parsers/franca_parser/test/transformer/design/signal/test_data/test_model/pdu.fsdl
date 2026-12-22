@@ -1,0 +1,7 @@
+package example.pdus
+
+pdu PDU {
+    contains token12 offset 0
+    qualifier token13 offset 8
+    token14 offset 8
+}

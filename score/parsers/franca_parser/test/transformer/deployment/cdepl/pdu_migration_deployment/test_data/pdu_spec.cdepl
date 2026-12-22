@@ -1,0 +1,4 @@
+import system.* from "test_deployment_spec.fdepl"
+
+specification test_deployment {}
+specification test_application extends test_deployment {}

@@ -1,0 +1,24 @@
+package test.component.deployments
+
+import "base_components.fcdl"
+import base.interface.depl.* from "base_interface_depl.fdepl"
+import base.spec.* from "base_spec.fdepl"
+
+
+define base.spec.someSpecification for component TestSystem.TestApplicationInstance as test_application_deployment_on_someip {
+  require SomeInterfaceRequiredPort on base.spec.someSpecification {
+    use base.interface.depl.SomeInterfaceDeployment
+    eventgroup someEventGroup {
+      para123 = 65123
+    }
+    para123 = 65123
+  }
+}
+
+define base.spec.someSpecification for component TestSystem.TestDeviceC_Instance as test_deviceC_deployment_on_someip {
+  provide SomeInterfaceProvidedPort on base.spec.someSpecification {
+    use base.interface.depl.SomeInterfaceDeployment
+    eventgroup someEventGroup
+    para123 = 65123
+  }
+}

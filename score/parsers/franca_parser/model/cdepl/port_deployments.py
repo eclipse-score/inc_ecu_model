@@ -13,9 +13,8 @@
 
 from dataclasses import dataclass, field
 
-from franca_classmodel.common.franca_file import ValidIdentifier
-
 from score.ecu_model.communication.service_interface import Attribute, Broadcast, Method
+from score.ecu_model.data_types.identifier import Identifier
 from score.parsers.franca_parser.model.fdepl.definition import (
     DeploymentElement,
     DeploymentParameter,
@@ -55,7 +54,7 @@ class InterfaceMappingMethod:
 
 @dataclass
 class InterfacePortDeployment(DeploymentElement):
-    name: ValidIdentifier = None
+    name: Identifier = None
     specification: DeploymentSpecification = None
     attributemappings: list[InterfaceMappingAttribute] = field(default_factory=list)
     broadcastmappings: list[InterfaceMappingBroadcast] = field(default_factory=list)
@@ -93,7 +92,7 @@ class PduMapping(DeploymentElement):
 
 @dataclass
 class SignalPortDeployment(DeploymentElement):
-    name: ValidIdentifier = None
+    name: Identifier = None
     specification: DeploymentSpecification = None
     signal_mappings: list[SignalMapping] = field(default_factory=list)
     pdu_mappings: list[PduMapping] = field(default_factory=list)

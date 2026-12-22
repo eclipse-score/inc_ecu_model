@@ -1,32 +1,32 @@
-package ipnext.cvdn.cv_minion.v1_0
+package example.sample
 
-typeCollection TypeCollectionSkyLandmarks {
-    struct TextMetadata {
-        String Source
+typeCollection SampleTypes {
+    struct SampleMetadata {
+        String Origin
     }
 
-    struct OCRText {
-        String Character
-        String ErrorCategory
-        TextMetadata Metadata
-        Payload PayloadValue
+    struct SampleRecord {
+        String Content
+        String Category
+        SampleMetadata Details
+        SamplePayload Payload
     }
 
-    union Payload {
-        String text
+    union SamplePayload {
+        String Text
     }
 
-    typedef DisplayText is String
+    typedef SampleText is String
 
-    array byteArray of UInt8
+    array SampleBytes of UInt8
 
-    map MetaInfoType {
-        DisplayText to OCRText
+    map SampleMap {
+        SampleText to SampleRecord
     }
 
-    enumeration SeverityEnum {
-        Info
-        Warning
-        Error
+    enumeration SampleLevel {
+        LevelOne
+        LevelTwo
+        LevelThree
     }
 }

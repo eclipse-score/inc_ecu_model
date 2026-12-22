@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 from typing import Union as UnionTyping
 
-from franca_classmodel.common.franca_file import (
+from score.parsers.franca_parser.model.franca_file import (
     FrancaModelElement,
 )
 

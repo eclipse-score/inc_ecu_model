@@ -18,6 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from lark import UnexpectedInput
 from lark.exceptions import VisitError
 
 import score.parsers.franca_parser as franca_parser
@@ -33,6 +34,60 @@ TEST_DATA_DIRECTORY = Path(__file__).parent / "test_data"
 
 class FrancaParserTest(unittest.TestCase):
     """Verify parsing and import-discovery behavior."""
+
+    def test_fcdl_fsdl_parse_declarations_and_discover_transitive_imports(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory) / "root.fcdl"
+            signals = Path(directory) / "signals.fsdl"
+            design = Path(directory) / "design.fidl"
+            root.write_text(
+                'package example import example.signals.* from "signals.fsdl" component Vehicle {}',
+                encoding="utf-8",
+            )
+            signals.write_text(
+                'package example.signals import example.types.* from "design.fidl" unit Metres',
+                encoding="utf-8",
+            )
+            design.write_text("package example.types", encoding="utf-8")
+            files = FrancaParser([root], [signals, design]).parse_files()
+            self.assertEqual(set(files), {root.resolve(), signals.resolve(), design.resolve()})
+            self.assertEqual(files[root.resolve()].imports[0].file_path, signals.resolve())
+            self.assertEqual(files[signals.resolve()].imports[0].file_path, design.resolve())
+            self.assertTrue(list(files[root.resolve()].parse_tree.find_data("fc_component")))
+            self.assertTrue(list(files[signals.resolve()].parse_tree.find_data("fs_unit")))
+
+    def test_pdu_grammar_support_and_cache_isolation(self) -> None:
+        with TemporaryDirectory() as directory:
+            signals = Path(directory) / "signals.fsdl"
+            signals.write_text("package example.signals", encoding="utf-8")
+            for suffix in (".fdepl", ".cdepl"):
+                for pdu_first in (False, True):
+                    with self.subTest(suffix=suffix, pdu_first=pdu_first):
+                        deployment = Path(directory) / f"deployment{suffix}"
+                        deployment.write_text(
+                            'package example import example.signals.* from "signals.fsdl" '
+                            "define example.spec for signal example.signals.Speed as Speed {}",
+                            encoding="utf-8",
+                        )
+                        modes = (True, False) if pdu_first else (False, True)
+                        for enabled in modes:
+                            parser = FrancaParser([deployment], [signals], pdu_enabled=enabled)
+                            if enabled:
+                                files = parser.parse_files()
+                                self.assertEqual(set(files), {deployment.resolve(), signals.resolve()})
+                                self.assertEqual(files[deployment.resolve()].imports[0].file_path, signals.resolve())
+                                self.assertEqual(
+                                    str(files[deployment.resolve()].parse_tree.children[0].data), "pdu_fd_model"
+                                )
+                            else:
+                                with self.assertRaises(UnexpectedInput):
+                                    parser.parse_files()
+
+    def test_pdu_mode_keeps_fidl_support(self) -> None:
+        with TemporaryDirectory() as directory:
+            design = Path(directory) / "design.fidl"
+            design.write_text("package example", encoding="utf-8")
+            self.assertIn(design.resolve(), FrancaParser([design], [], pdu_enabled=True).parse_files())
 
     def test_package_exports_public_parser_api(self) -> None:
         self.assertIs(franca_parser.FrancaParser, FrancaParser)

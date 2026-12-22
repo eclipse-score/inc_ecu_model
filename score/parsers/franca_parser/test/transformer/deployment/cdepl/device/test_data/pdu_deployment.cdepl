@@ -1,0 +1,14 @@
+package test
+
+import network.* from "network_token0_deployment_spec.cdepl"
+import token1.token2.example.sample.Pdus.* from "pdu.fsdl"
+
+define network.token0 for triggering pdu SampleSignal1_token0 as triggering1 {}
+
+define network.token0 for triggering pdu SampleSignal2_token0 as triggering2 {}
+
+define network.token0 for pdu SampleSignal1 as SampleSignal1_token0 {}
+
+define network.token0 for pdu SampleSignal2 as SampleSignal2_token0 {}
+
+define network.token0 for bus SampleBus as BusDepl {}

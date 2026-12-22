@@ -1,0 +1,13 @@
+package application
+
+import "test_deployment_spec.fdepl"
+import "interfaces.fidl"
+
+
+define network.token7 for interface application.serviceInterface as SomeipServiceInterfaceDeployment {
+	SomeIpServiceID = 1
+	attribute att { }
+	eventgroup someEventGroup {
+        EventGroupIdentifier = 2
+  	}
+}

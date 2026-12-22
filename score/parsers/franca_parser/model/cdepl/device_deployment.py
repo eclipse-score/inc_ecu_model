@@ -16,16 +16,15 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
-from franca_classmodel.common.franca_file import ConditionSet, ValidIdentifier
-from franca_classmodel.depl.pdu_cdepl.elements.bus_deployment import BusDeployment
-from franca_classmodel.depl.pdu_cdepl.elements.pdu_deployment import (
-    PduTriggeringDeployment,
-)
-from franca_classmodel.depl.pdu_cdepl.elements.signal_deployment import SignalDeployment
-
+from score.ecu_model.data_types.identifier import Identifier
 from score.parsers.franca_parser.model.cdepl.partial_network_deployment import (
     ActivePartialNetworkDeploymentSet,
 )
+from score.parsers.franca_parser.model.cdepl.pdu.bus_deployment import BusDeployment
+from score.parsers.franca_parser.model.cdepl.pdu.pdu_deployment import (
+    PduTriggeringDeployment,
+)
+from score.parsers.franca_parser.model.cdepl.pdu.signal_deployment import SignalDeployment
 from score.parsers.franca_parser.model.cdepl.port_deployments import (
     InterfacePortDeployment,
     SignalPortDeployment,
@@ -40,6 +39,7 @@ from score.parsers.franca_parser.model.fdepl.interface_deployment import (
     EventGroup,
 )
 from score.parsers.franca_parser.model.fdepl.specification import DeploymentSpecification
+from score.parsers.franca_parser.model.franca_file import ConditionSet
 
 
 class NwEpType(Enum):
@@ -75,7 +75,7 @@ class ChannelDeployment(DeploymentDefinition):
 @dataclass
 class MacMulticastGroup:
     condition: ConditionSet | None = None
-    name: ValidIdentifier = None
+    name: Identifier = None
     address: str = None
     container: "ClusterDeployment" = None
 
@@ -107,7 +107,7 @@ class AEpGroupDeployment(DeploymentDefinition):
 
 @dataclass
 class ApplicationEndpointDeployment(DeploymentElement):
-    name: ValidIdentifier = None
+    name: Identifier = None
     specification: DeploymentSpecification = None
     type: AEpType = None
     aep_group: AEpGroupDeployment | None = None

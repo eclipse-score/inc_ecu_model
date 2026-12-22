@@ -1,0 +1,12 @@
+package example.pdu.dvc_comp
+
+import example.pdu.frame.* from "frame.fsdl"
+
+device component SampleNode  {
+    sends frame token0DummyFrame_Testtoken0_Tx_01 as Testtoken0_Tx_01_TxPort fully
+    receives frame token0DummyFrame_Testtoken0_Rx_01 as Testtoken0_Rx_01_RxPort fully
+}
+
+root component System {
+    contains SampleNode as SampleNode
+}

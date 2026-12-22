@@ -1,0 +1,13 @@
+package test.components
+
+import comp.imports.* from "ComponentImports.fidl"
+
+<**
+    @external_id: for test
+**>
+( #SAMPLE25 #SAMPLE30 ) device component ValidConditionSetComponent {
+    ( #SAMPLE25 #SAMPLE30 ) requires comp.imports.MyTestInterface as CondPort fully
+    (#SAMPLE25)
+    provides FullyInterface as CondPort_1
+    provides FullyInterface as CondPort_2
+}

@@ -17,6 +17,13 @@ graph = FrancaFileGraphTransformer(parsed_files)
 graph.transform_files()
 ```
 
+`FrancaParser` supports `.fidl`, `.fcdl`, `.fsdl`, `.fdepl`, and `.cdepl` sources.
+To use the PDU deployment grammar for `.fdepl` and `.cdepl`, enable it explicitly:
+
+```python
+parsed_files = FrancaParser(root_files, dependency_files, pdu_enabled=True).parse_files()
+```
+
 ### Bazel
 
 Add the parser target to the target that runs the code:

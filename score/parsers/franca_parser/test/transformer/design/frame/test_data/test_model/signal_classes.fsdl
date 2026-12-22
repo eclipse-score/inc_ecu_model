@@ -1,0 +1,9 @@
+package example.Datatypes
+
+coding SampleCoding is unsigned Integer bitsize 8 {
+    numerical [0..255] offset 0.0 factor 1.0
+}
+
+coding PayloadCoding is unsigned Integer bitsize 8 {
+    numerical [0..255] offset 0.0 factor 1.0
+}

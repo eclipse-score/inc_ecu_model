@@ -1,0 +1,24 @@
+package example
+
+import "spec.cdepl"
+import "deployment.cdepl"
+import "devices.fcdl"
+
+define spec for device sampleDevice as SampleNode_Device {
+    adapter adapter0 on spec {
+    }
+}
+
+define spec for service System.SampleNode as SampleServerAppDeployment {
+}
+
+define spec for channel some_Channel{
+}
+
+define spec for cluster some_Cluster {
+    channel_list {}
+    mac_multicast_groups {}
+}
+
+define spec for aep_group SampleEndpointGroup {
+}

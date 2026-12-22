@@ -1,0 +1,6 @@
+package example.sample.signals
+
+import "signalclasses_Integer_8.fsdl"
+
+
+signal PayloadByte1 is DataPackageType

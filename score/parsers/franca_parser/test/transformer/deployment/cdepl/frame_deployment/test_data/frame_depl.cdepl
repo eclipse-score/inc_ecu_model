@@ -1,0 +1,28 @@
+import network.* from "network_token0_deployment_spec.cdepl"
+import example.frame.* from "frame.fsdl"
+import example.pdu_depl.* from "pdu_depl.cdepl"
+import "partialNetworks.cdepl"
+
+define network.token0 for frame frame0 as frame0_token0 {
+    para110 = 0
+    para111 = "frame_param_value1"
+    activation_by partialNetworks {
+        partial_network SAMPLE_READY_ON
+    }
+    pdu pdu0_token0 as pdu0_token0_nested {
+        para117 = "pdu_param_value"
+        triggering pdu0_token0_Triggering_nested {
+            para118 = 8
+            timing_cyclic Cyclic_nested {
+                para102 = "cyclic_param_value"
+            }
+        }
+        triggeringref pdu0_token0_Triggering
+        triggeringref pdu1_token0_Triggering
+        pdu pdu1_token0
+        signal signal0_token0 as signal0_token0_nested
+    }
+}
+
+define network.token0 for pdu pdu1 as pdu1_token0 {}
+define network.token0 for triggering pdu pdu1_token0 as pdu1_token0_Triggering

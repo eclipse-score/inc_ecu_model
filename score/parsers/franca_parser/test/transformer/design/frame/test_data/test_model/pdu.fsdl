@@ -1,0 +1,4 @@
+package example.pdu
+
+pdu pdu0 {
+}

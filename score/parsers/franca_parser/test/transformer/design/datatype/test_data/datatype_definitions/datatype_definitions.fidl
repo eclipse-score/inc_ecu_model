@@ -5,7 +5,7 @@ typeCollection Definitions {
 
     enumeration Mode {
         Initial,
-        <** @description: explicitly assigned mode **>
+        
         ExplicitDecimal = 5,
         AfterDecimal,
         Hexadecimal = 0x10,
@@ -15,7 +15,7 @@ typeCollection Definitions {
 
     struct Payload {
         String label
-        <** @description: fixed-size payload bytes **>
+        
         UInt8[8] bytes
     }
 

@@ -1,0 +1,9 @@
+package test.components
+
+import comp.imports.* from "ComponentImports.fidl"
+
+// Scenario: parent no condition, child has condition → FAIL
+device component NoParentCondComponent {
+    (#SAMPLE25)
+    requires comp.imports.MyTestInterface as FailPort fully
+}

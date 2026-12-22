@@ -1,0 +1,68 @@
+package application
+
+import "interfaces.fidl"
+
+
+
+// Device model, on which both server and client app are deployed onto
+
+device sampleDevice {
+	adapter Ethernet
+}
+
+// Server model with specific root component
+
+service component serverService {
+	provides application.serviceInterface as serverPort
+}
+
+service component serverService2 {
+	provides application.serviceInterface as serverPort2
+}
+
+service component serverService3 {
+	provides application.serviceInterface as serverPort3
+}
+
+realization serverComp realizes sampleServerRoot.serverCompNodeDevice{
+	contains serverService as serverInstance
+	contains serverService2 as serverInstance2
+	contains serverService3 as serverInstance3
+
+	delegate provided serverPort to serverInstance.serverPort
+	delegate provided serverPort2 to serverInstance2.serverPort2
+	delegate provided serverPort3 to serverInstance2.serverPort3
+}
+
+device component serverCompNodeDevice {
+	provides application.serviceInterface as serverPort
+	provides application.serviceInterface as serverPort2
+	provides application.serviceInterface as serverPort3
+}
+
+root component sampleServerRoot {
+	contains serverCompNodeDevice
+}
+
+
+
+// Client model, with specific root component
+
+
+service component clientService {
+	requires application.serviceInterface as clientPort fully
+}
+
+realization clientComp realizes clientComponentNodeRootComponent.clientCompNodeDevice {
+	contains clientService as clientInstance
+
+	delegate required clientPort to clientInstance.clientPort
+}
+
+device component clientCompNodeDevice {
+	requires application.serviceInterface as clientPort
+}
+
+root component clientComponentNodeRootComponent {
+	contains clientCompNodeDevice
+}

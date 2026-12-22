@@ -13,8 +13,7 @@
 
 from dataclasses import dataclass, field
 
-from franca_classmodel.common.franca_file import FrancaModel
-
+from score.parsers.franca_parser.model.franca_file import FrancaFileModel
 from score.parsers.franca_parser.model.fsdl.bus import FSigBus
 from score.parsers.franca_parser.model.fsdl.coding import FSigCoding
 from score.parsers.franca_parser.model.fsdl.frame import FSigFrame
@@ -26,7 +25,7 @@ from score.parsers.franca_parser.model.fsdl.unit import FSigUnit
 
 @dataclass
 # pylint: disable=R0902
-class FSDLFile(FrancaModel):
+class FSDLFile(FrancaFileModel):
     # dict to map fqn to element
     tags: dict[str, FSigTagDeclaration] = field(default_factory=dict)
     signals: dict[str, FSigSignal] = field(default_factory=dict)

@@ -1,0 +1,17 @@
+package example.pdu.svc_depl
+
+define system.test_deployment for service System.SampleNode as SampleNode_Service {
+    send Testtoken0_Tx_01_TxPort on network.token0 as Testtoken0_Tx_01_TxPort_token0 {
+        para139 = "someValue"
+        signal test_signal_1 {
+            para139 = "someValue"
+        }
+    }
+
+    receive Testtoken0_Rx_01_RxPort on network.token0 as Testtoken0_Rx_01_RxPort_token0 {
+        para139 = "someValue"
+        pdu test_pdu_1 {
+            para139 = "someValue"
+        }
+    }
+}

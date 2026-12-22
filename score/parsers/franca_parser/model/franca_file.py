@@ -14,9 +14,48 @@
 """Shared parser models for Franca source files."""
 
 from dataclasses import dataclass, field
+from enum import IntFlag
 from pathlib import Path
 
-from score.ecu_model.data_types.identifier import QualifiedName
+from score.ecu_model.common.version import Version
+from score.ecu_model.data_types.identifier import Identifier, QualifiedName, SelectableIdentifier
+
+
+class SpecFlags(IntFlag):
+    IPC_SPEC = 1 << 0
+    SOMEIP_SPEC = 1 << 1
+    PERSISTENCY_SPEC = 1 << 2
+    DIAG_EVENT_SPEC = 1 << 3
+    DIAG_JOB_SPEC = 1 << 4
+    DIAG_MONITOR_SPEC = 1 << 5
+    DIAG_SERVICE_SPEC = 1 << 6
+    DIAG_GENERAL_SPEC = 1 << 7
+
+
+@dataclass
+class Annotation:
+    """Raw text of a Franca annotation."""
+
+    raw_text: str
+
+
+@dataclass
+class ConditionSet:
+    """Named conditions attached to a Franca declaration."""
+
+    conditions: set[str] = field(default_factory=set)
+
+
+@dataclass
+class FrancaModelElement:
+    """Common metadata for a declaration in a Franca source model."""
+
+    name: Identifier | QualifiedName | SelectableIdentifier
+    annotations: list[Annotation] = field(default_factory=list)
+    condition: ConditionSet | None = None
+    version: Version | None = None
+    container: object | None = None
+    explicit_deployment_properties: set[str] = field(default_factory=set)
 
 
 @dataclass(frozen=True)

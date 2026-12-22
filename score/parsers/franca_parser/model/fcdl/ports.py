@@ -15,14 +15,15 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from franca_classmodel.common.franca_file import Annotation, ConditionSet, SpecFlags, ValidIdentifier, Version
-from franca_classmodel.fidl.elements.interface import (
+from score.ecu_model.common.version import Version
+from score.ecu_model.communication.service_interface import (
     Attribute,
     Broadcast,
-    Interface,
+    InterfaceDefinition,
     Method,
 )
-
+from score.ecu_model.data_types.identifier import Identifier
+from score.parsers.franca_parser.model.franca_file import Annotation, ConditionSet, SpecFlags
 from score.parsers.franca_parser.model.fsdl.frame import FSigFrame
 from score.parsers.franca_parser.model.fsdl.pdu import FSigPdu
 from score.parsers.franca_parser.model.fsdl.signal import FSigSignal
@@ -39,7 +40,7 @@ class FCPortType(Enum):
 
 @dataclass
 class Port:
-    name: ValidIdentifier
+    name: Identifier
     annotations: list[Annotation] = field(default_factory=list)
     condition: ConditionSet | None = None
     fully_: bool = False
@@ -51,7 +52,7 @@ class Port:
 @dataclass
 class FCPort(Port):
     type: FCPortType = None  # provided, required
-    interface: Interface = None
+    interface: InterfaceDefinition = None
     cardinality: FCPortCardinality = None
     sub_selections_include: list[Attribute | Method | Broadcast] = field(default_factory=list)
     sub_selections_exclude: list[Attribute | Method | Broadcast] = field(default_factory=list)

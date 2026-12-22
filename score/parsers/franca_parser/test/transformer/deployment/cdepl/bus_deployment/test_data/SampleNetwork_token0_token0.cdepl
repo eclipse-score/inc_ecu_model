@@ -1,0 +1,30 @@
+package example.SampleNetwork.Channels
+
+import network.* from "test_deployment_spec.cdepl"
+import network.* from "network_token0_deployment_spec.cdepl"
+import example.sample.Frames.* from "frames_depl.cdepl"
+import example.sample.Pdus.* from "pdus_depl.cdepl"
+import example.SampleNetwork.Channels.* from "SampleNetwork.fsdl"
+import example.SampleNetwork.Frames.* from "Frames.fsdl"
+
+
+<**
+    @description: [de] Sample_component_group
+**>
+define network.token0 for bus InSampleSystem as InSampleSystem_token0 {
+    para01 = increasing
+    frame SampleFrame_token0 as SampleFrame_token0_nested {
+        pdu SampleFrame_token01 as SampleFrame_token0_nested1 {
+            triggeringref example.sample.Pdus.SampleFrame_Triggering_InSampleSystem_token0
+        }
+    }
+    frame Payload_token0 as Payload_token0_nested {
+        para114=2
+        pdu Payload_token01 as Payload_token0_nested1 {
+            triggeringref example.sample.Pdus.Payload_Triggering_InSampleSystem_token0
+        }
+    }
+    frame local_frame as local_frame_nested {
+    }
+}
+define network.token0 for frame frame0 as local_frame {}

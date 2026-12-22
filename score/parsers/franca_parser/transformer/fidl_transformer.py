@@ -756,6 +756,12 @@ class FIDLTransformer(FrancaFileTransformer):
         return attribute
 
     @staticmethod
+    @v_args(inline=True)
+    def f_annotation(raw_text: object) -> Tree:
+        """Keep FIDL annotation nodes as trees for description collection."""
+        return Tree("f_annotation", [raw_text])
+
+    @staticmethod
     def f_annotation_block(annotations: list[Tree]) -> Tree:
         """Lark callback."""
         description = "".join(str(token) for annotation in annotations for token in annotation.children)

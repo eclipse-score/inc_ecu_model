@@ -1,0 +1,7 @@
+package example.pdu.frame
+
+frame token0DummyFrame_Testtoken0_Tx_01 {
+}
+
+frame token0DummyFrame_Testtoken0_Rx_01 {
+}

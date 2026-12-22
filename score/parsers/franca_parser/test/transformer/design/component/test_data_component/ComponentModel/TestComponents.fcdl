@@ -1,0 +1,47 @@
+package test.components
+
+import comp.imports.* from "ComponentImports.fidl"
+import test.start.* from "TestStart.fcdl"
+
+device sampleDevice {
+	adapter sampleAdapter
+    adapter sampleController
+    switch sampleSwitch {
+        adapter sampleCouplingPort1
+        adapter sampleCouplingPort2 wired_to sampleController
+    }
+	daisy_chain sampleDaisyChain {
+        adapter sampleAdapter0 wired_to sampleAdapter
+    }
+}
+
+device component SampleDeviceComponent {
+  requires comp.imports.MyTestInterface as SampleRequiredPort fully
+  provides FullyInterface as SampleProvidedPort
+}
+
+
+component SampleRootComponent {
+  provides FullyInterface as SampleBasePort
+}
+
+root component SampleBlackboxRoot extends SampleRootComponent{
+  contains SampleImportedDevice as SampleECU
+  contains SampleServiceComponent as SampleService
+  connect SampleECU.SampleRequiredPort to  SampleService.SampleProvidedPort
+
+  delegate provided SampleBasePort to SampleService.SampleProvidedPort
+}
+
+service component SampleApplicationComponent {
+    requires comp.imports.FullyInterface as SampleSubselectedPort subselect {
+      exclude MyTestMethod ExampleBroadcast
+      unsupported MyTestMethod ExampleBroadcast2
+    }
+}
+
+realization SampleRealization realizes SampleSoftwareRoot.SampleSoftwareInstance {
+  contains SampleApplicationComponent as SampleApplicationInstance
+
+  delegate required SampleSoftwarePort to SampleApplicationInstance.SampleSubselectedPort
+}
