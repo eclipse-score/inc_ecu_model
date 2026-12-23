@@ -16,7 +16,7 @@
 import unittest
 from pathlib import Path
 
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.file_graph_transformer import (
     FrancaFileGraphTransformer,
 )
@@ -32,7 +32,7 @@ class ResolveUseTypeCollectionTest(unittest.TestCase):
         root_file = fixture_directory / "local_use.fdepl"
 
         transformer = FrancaFileGraphTransformer(
-            FrancaParser(
+            make_parser(
                 root_files=[root_file],
                 dependency_files=[
                     fixture_directory / "resolve_use_specification.fdepl",
@@ -42,7 +42,7 @@ class ResolveUseTypeCollectionTest(unittest.TestCase):
         )
         transformer.transform_files()
 
-        deployments = transformer.transformed_files[root_file.resolve()].type_collection_deployments
+        deployments = transformer.transformed_files[Path(root_file.name)].type_collection_deployments
         reusable_by_name = {deployment.name.as_str: deployment for deployment in deployments}
 
         for consumer_name in (
@@ -74,7 +74,7 @@ class ResolveUseTypeCollectionTest(unittest.TestCase):
         )
 
         transformer = FrancaFileGraphTransformer(
-            FrancaParser(
+            make_parser(
                 root_files=[fixture_directory / filename for filename in root_filenames],
                 dependency_files=[
                     fixture_directory / "imported_definition.fdepl",
@@ -87,10 +87,10 @@ class ResolveUseTypeCollectionTest(unittest.TestCase):
         transformer.transform_files()
 
         simple_deployment = transformer.transformed_files[
-            (fixture_directory / "imported_definition.fdepl").resolve()
+            Path("imported_definition.fdepl")
         ].type_collection_deployments[0]
         fqn_deployment = transformer.transformed_files[
-            (fixture_directory / "imported_definition_fqn.fdepl").resolve()
+            Path("imported_definition_fqn.fdepl")
         ].type_collection_deployments[0]
         expected_deployments = {
             "imported_use.fdepl": simple_deployment,
@@ -104,7 +104,7 @@ class ResolveUseTypeCollectionTest(unittest.TestCase):
         }
 
         for filename, expected_deployment in expected_deployments.items():
-            actual_deployments = transformer.transformed_files[(fixture_directory / filename).resolve()]
+            actual_deployments = transformer.transformed_files[Path(filename)]
             for deployment in actual_deployments.type_collection_deployments:
                 self.assertTrue(deployment.use_definitions)
                 self.assertTrue(all(definition is expected_deployment for definition in deployment.use_definitions))
@@ -115,7 +115,7 @@ class ResolveUseTypeCollectionTest(unittest.TestCase):
         right_file = fixture_directory / "circular_right.fdepl"
 
         transformer = FrancaFileGraphTransformer(
-            FrancaParser(
+            make_parser(
                 root_files=[left_file],
                 dependency_files=[
                     right_file,
@@ -126,8 +126,8 @@ class ResolveUseTypeCollectionTest(unittest.TestCase):
         )
         transformer.transform_files()
 
-        left_deployment = transformer.transformed_files[left_file.resolve()].type_collection_deployments[0]
-        right_deployment = transformer.transformed_files[right_file.resolve()].type_collection_deployments[0]
+        left_deployment = transformer.transformed_files[Path(left_file.name)].type_collection_deployments[0]
+        right_deployment = transformer.transformed_files[Path(right_file.name)].type_collection_deployments[0]
 
         self.assertIs(left_deployment.use_definitions[0], right_deployment)
         self.assertIs(right_deployment.use_definitions[0], left_deployment)

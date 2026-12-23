@@ -24,7 +24,7 @@ from score.parsers.franca_parser.model.cdepl.cdepl_file import ComponentDeployme
 from score.parsers.franca_parser.model.cdepl.pdu.pdu_cdepl_file import PduCdeplFile
 from score.parsers.franca_parser.model.fdepl.definition import DeploymentParameter
 from score.parsers.franca_parser.model.franca_file import Annotation, ConditionSet
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.cdepl_transformer import CDEPLTransformer
 
 
@@ -33,7 +33,7 @@ class CDEPLTransformerTest(unittest.TestCase):
         from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCdeplTransformer
 
         source = Path(__file__).parent / "partial_network/test_data/partialNetworks.cdepl"
-        parsed = FrancaParser([source], [], pdu_enabled=True).parse_files()[source.resolve()]
+        parsed = make_parser([source], [], pdu_enabled=True).parse_files()[Path(source.name)]
         model = PduCdeplFile(file_path=parsed.file_path, namespace=None, imported_files=parsed.imports)
         transformer = PduCdeplTransformer(franca_file=model, _deployment_property_applier=DeploymentPropertyApplier())
         result = transformer.transform(parsed.parse_tree)

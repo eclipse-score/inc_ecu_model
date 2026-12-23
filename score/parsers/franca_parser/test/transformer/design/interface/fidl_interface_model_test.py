@@ -33,7 +33,7 @@ from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.model import ModelRegistry
 from score.parsers.franca_parser.model.fidl.fidl_file import FIDLFileModel
 from score.parsers.franca_parser.model.fidl.type_collection import TypeCollection
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.fidl_transformer import FIDLTransformer
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 
@@ -45,9 +45,13 @@ class FIDLInterfaceModelTest(unittest.TestCase):
         ModelRegistry.elements.clear()
 
     def transform(self, path: Path) -> object:
-        graph = FrancaFileGraphTransformer(FrancaParser([path], []).parse_files())
+        graph = FrancaFileGraphTransformer(make_parser([path], []).parse_files())
         graph.transform_files()
-        return graph.transformed_files[path.resolve()]
+        try:
+            identity = path.resolve().relative_to(Path.cwd())
+        except ValueError:
+            identity = Path(path.name)
+        return graph.transformed_files[identity]
 
     def test_interface_members_and_datatypes_are_shared_models(self) -> None:
         model = self.transform(TEST_DATA_DIRECTORY / "shared_models.fidl")
@@ -77,7 +81,7 @@ class FIDLInterfaceModelTest(unittest.TestCase):
 
     def test_attribute_references_are_registered_under_attribute_owner(self) -> None:
         source_path = TEST_DATA_DIRECTORY / "shared_models.fidl"
-        parsed_file = FrancaParser([source_path], []).parse_files()[source_path.resolve()]
+        parsed_file = make_parser([source_path], []).parse_files()[Path(source_path.name)]
         for inline_array in (False, True):
             with self.subTest(inline_array=inline_array):
                 transformer = FIDLTransformer({}, parsed_file)
@@ -227,7 +231,7 @@ class FIDLInterfaceModelTest(unittest.TestCase):
 
     def test_callbacks_collect_supported_elements_independently_of_order(self) -> None:
         source_path = TEST_DATA_DIRECTORY / "shared_models.fidl"
-        parsed_file = FrancaParser([source_path], []).parse_files()[source_path.resolve()]
+        parsed_file = make_parser([source_path], []).parse_files()[Path(source_path.name)]
         transformer = FIDLTransformer({}, parsed_file)
         ignored = Tree("unsupported", [])
         input_field = DataTypeField(name="input", data_type=PrimitiveDataType.UINT32)
@@ -418,8 +422,8 @@ class FIDLInterfaceModelTest(unittest.TestCase):
                 "const UInt32 OtherLimit = 7 struct Payload {} }",
                 encoding="utf-8",
             )
-            parsed_files = FrancaParser([path], []).parse_files()
-            original_tree = parsed_files[path.resolve()].parse_tree
+            parsed_files = make_parser([path], []).parse_files()
+            original_tree = parsed_files[Path(path.name)].parse_tree
             with patch.object(
                 FIDLTransformer,
                 "transform",
@@ -428,7 +432,7 @@ class FIDLInterfaceModelTest(unittest.TestCase):
             ) as transform:
                 graph = FrancaFileGraphTransformer(parsed_files)
                 graph.transform_files()
-                model = graph.transformed_files[path.resolve()]
+                model = graph.transformed_files[Path(path.name)]
             transform.assert_called_once()
             tree = transform.call_args.args[1]
             self.assertIs(tree, original_tree)

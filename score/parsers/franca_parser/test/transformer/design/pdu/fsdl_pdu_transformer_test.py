@@ -15,6 +15,7 @@
 
 import copy
 import sys
+from pathlib import Path
 
 import pytest
 from lark.exceptions import VisitError
@@ -30,8 +31,8 @@ def pdu_fsdl_file_fixture():
     fsdl_file = copy.deepcopy(PDU_FSDL_FILE)
     fsdl_transformer = FSDLTransformer(fsdl_file)
     fsdl_transformer.transformed_trees = {
-        PDU_IMPORTED_FILE_PATH: PDU_IMPORTED_FSDL_FILE,
-        SIGNAL_FILE_PATH: SIGNAL_FSDL_FILE,
+        Path(PDU_IMPORTED_FILE_PATH.name): PDU_IMPORTED_FSDL_FILE,
+        Path(SIGNAL_FILE_PATH.name): SIGNAL_FSDL_FILE,
     }
     fsdl_transformer.transform(PDU_FILE_TREE)
     return fsdl_file
@@ -127,8 +128,8 @@ def test_pdu_resolve_crc_not_found_error():
         signal_fsdl_file = copy.deepcopy(SIGNAL_FSDL_FILE)
         signal_fsdl_file.crc_signals.clear()
         fsdl_transformer.transformed_trees = {
-            PDU_IMPORTED_FILE_PATH: PDU_IMPORTED_FSDL_FILE,
-            SIGNAL_FILE_PATH: signal_fsdl_file,
+            Path(PDU_IMPORTED_FILE_PATH.name): PDU_IMPORTED_FSDL_FILE,
+            Path(SIGNAL_FILE_PATH.name): signal_fsdl_file,
         }
         fsdl_transformer.transform(PDU_FILE_TREE)
     assert f"Referenced crc_signals SampleCrc1 in file {fsdl_file.file_path} not found" in str(excinfo.value)
@@ -144,8 +145,8 @@ def test_pdu_resolve_crc2_not_found_error():
             "example.signal.SampleCrc": CRC_SIGNAL_1,
         }
         fsdl_transformer.transformed_trees = {
-            PDU_IMPORTED_FILE_PATH: PDU_IMPORTED_FSDL_FILE,
-            SIGNAL_FILE_PATH: signal_fsdl_file,
+            Path(PDU_IMPORTED_FILE_PATH.name): PDU_IMPORTED_FSDL_FILE,
+            Path(SIGNAL_FILE_PATH.name): signal_fsdl_file,
         }
         fsdl_transformer.transform(PDU_FILE_TREE)
     assert f"Referenced crc_signals SampleExtensionCrc in file {fsdl_file.file_path} not found" in str(excinfo.value)
@@ -158,8 +159,8 @@ def test_pdu_resolve_alive_not_found_error():
         signal_fsdl_file = copy.deepcopy(SIGNAL_FSDL_FILE)
         signal_fsdl_file.alive_signals.clear()
         fsdl_transformer.transformed_trees = {
-            PDU_IMPORTED_FILE_PATH: PDU_IMPORTED_FSDL_FILE,
-            SIGNAL_FILE_PATH: signal_fsdl_file,
+            Path(PDU_IMPORTED_FILE_PATH.name): PDU_IMPORTED_FSDL_FILE,
+            Path(SIGNAL_FILE_PATH.name): signal_fsdl_file,
         }
         fsdl_transformer.transform(PDU_FILE_TREE)
     assert f"Referenced alive_signals SampleAlive in file {fsdl_file.file_path} not found" in str(excinfo.value)
@@ -172,8 +173,8 @@ def test_pdu_resolve_contains_signal_not_found_error():
         signal_fsdl_file = copy.deepcopy(SIGNAL_FSDL_FILE)
         signal_fsdl_file.signals.clear()
         fsdl_transformer.transformed_trees = {
-            PDU_IMPORTED_FILE_PATH: PDU_IMPORTED_FSDL_FILE,
-            SIGNAL_FILE_PATH: signal_fsdl_file,
+            Path(PDU_IMPORTED_FILE_PATH.name): PDU_IMPORTED_FSDL_FILE,
+            Path(SIGNAL_FILE_PATH.name): signal_fsdl_file,
         }
         fsdl_transformer.transform(PDU_FILE_TREE)
     assert f"Referenced signals SampleCounter in file {fsdl_file.file_path} not found" in str(excinfo.value)
@@ -186,8 +187,8 @@ def test_pdu_resolve_qualifier_signal_not_found_error():
         signal_fsdl_file = copy.deepcopy(SIGNAL_FSDL_FILE)
         signal_fsdl_file.qualifier_signals.clear()
         fsdl_transformer.transformed_trees = {
-            PDU_IMPORTED_FILE_PATH: PDU_IMPORTED_FSDL_FILE,
-            SIGNAL_FILE_PATH: signal_fsdl_file,
+            Path(PDU_IMPORTED_FILE_PATH.name): PDU_IMPORTED_FSDL_FILE,
+            Path(SIGNAL_FILE_PATH.name): signal_fsdl_file,
         }
         fsdl_transformer.transform(PDU_FILE_TREE)
     assert f"Referenced qualifier_signals SampleQualifier3 in file {fsdl_file.file_path} not found" in str(
@@ -202,8 +203,8 @@ def test_pdu_resolve_static_pdu_not_found_error():
         pdu_imported_fsdl_file = copy.deepcopy(PDU_IMPORTED_FSDL_FILE)
         pdu_imported_fsdl_file.pdus.clear()
         fsdl_transformer.transformed_trees = {
-            PDU_IMPORTED_FILE_PATH: pdu_imported_fsdl_file,
-            SIGNAL_FILE_PATH: SIGNAL_FSDL_FILE,
+            Path(PDU_IMPORTED_FILE_PATH.name): pdu_imported_fsdl_file,
+            Path(SIGNAL_FILE_PATH.name): SIGNAL_FSDL_FILE,
         }
         fsdl_transformer.transform(PDU_FILE_TREE)
     assert f"Referenced pdus pduStatic in file {fsdl_file.file_path} not found" in str(excinfo.value)
@@ -216,8 +217,8 @@ def test_pdu_resolve_dynamic_pdu_not_found_error():
         pdu_imported_fsdl_file = copy.deepcopy(PDU_IMPORTED_FSDL_FILE)
         pdu_imported_fsdl_file.pdus = {"example.pdu.pduStatic": STATIC_PDU}
         fsdl_transformer.transformed_trees = {
-            PDU_IMPORTED_FILE_PATH: pdu_imported_fsdl_file,
-            SIGNAL_FILE_PATH: SIGNAL_FSDL_FILE,
+            Path(PDU_IMPORTED_FILE_PATH.name): pdu_imported_fsdl_file,
+            Path(SIGNAL_FILE_PATH.name): SIGNAL_FSDL_FILE,
         }
         fsdl_transformer.transform(PDU_FILE_TREE)
     assert f"Referenced pdus pduDynamic in file {fsdl_file.file_path} not found" in str(excinfo.value)

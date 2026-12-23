@@ -26,5 +26,6 @@ py_library(
     deps = [
         "//score/parsers/franca_parser",
         "//score/parsers/franca_parser/model",
+        "//score/parsers/franca_parser/test:input_groups",
     ],
 )

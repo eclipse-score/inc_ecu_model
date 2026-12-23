@@ -70,6 +70,8 @@ def main() -> None:
     argument_parser.add_argument("--text-output")
     argument_parser.add_argument("--validate-model", action="store_true")
     arguments = argument_parser.parse_args()
+    if not arguments.registry_pickle:
+        argument_parser.error("at least one parser input is required")
 
     output_path = Path(arguments.output)
     text_output_path = Path(arguments.text_output) if arguments.text_output else None

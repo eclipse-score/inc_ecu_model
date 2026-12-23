@@ -25,6 +25,7 @@ py_test(
     main = "load_and_merge_test.py",
     deps = [
         "//score/ecu_model",
+        "//score/ecu_model:parsed_file_graph",
         "//score/ecu_model/architecture",
         "//score/ecu_model/communication",
         "//score/ecu_model/data_types",

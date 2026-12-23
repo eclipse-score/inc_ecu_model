@@ -33,6 +33,7 @@ from score.ecu_model.communication.service_interface import (
 from score.ecu_model.data_types.common import DataTypeSource
 from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.model import ModelRegistry, RegisteredModelElement
+from score.ecu_model.parsed_file_graph import ParsedFileGraph, ParsedFileGraphFile
 from score.parsers.runner.load_and_merge import load_and_merge
 from score.parsers.runner.run_load_and_merge import _stringify_keys, main
 
@@ -54,6 +55,12 @@ class TestLoadAndMerge(unittest.TestCase):
         ModelRegistry.elements.clear()
         ModelRegistry.register(element)
         path = self.directory / name
+        path.write_bytes(ModelRegistry.serialize())
+        return str(path)
+
+    def write_empty_registry(self) -> str:
+        ModelRegistry.elements.clear()
+        path = self.directory / "empty-input.pkl"
         path.write_bytes(ModelRegistry.serialize())
         return str(path)
 
@@ -114,6 +121,21 @@ class TestLoadAndMerge(unittest.TestCase):
             {"data_types": {element.id: element}, "service_interfaces": {}},
         )
 
+    def test_graphs_are_preserved_without_merging_files(self) -> None:
+        path = Path("shared.fidl")
+        first = ParsedFileGraph(files={path: ParsedFileGraphFile(file_path=path)})
+        first_input = self.write_registry("first.pkl", first)
+        second = ParsedFileGraph(files={path: ParsedFileGraphFile(file_path=path)})
+        second_input = self.write_registry("second.pkl", second)
+
+        load_and_merge([first_input, second_input], validate_model=True)
+
+        graphs = ModelRegistry.get_all_parsed_file_graphs()
+        self.assertEqual(set(graphs), {first.id, second.id})
+        for graph in graphs.values():
+            self.assertIsInstance(graph, ParsedFileGraph)
+            self.assertEqual(set(graph.files), {path})
+
     def test_empty_list_clears_registry(self) -> None:
         self.datatype("Stale")
 
@@ -167,10 +189,16 @@ class TestLoadAndMerge(unittest.TestCase):
 
         self.assertEqual(load_and_merge([str(output)]), pickle.loads(output.read_bytes()))
 
-    def test_cli_empty_list_writes_empty_result(self) -> None:
-        output = self.run_merge([], "empty.pkl")
+    def test_cli_rejects_empty_list(self) -> None:
+        arguments = [
+            os.environ["MERGE_RUNNER"],
+            "--output",
+            str(self.directory / "empty.pkl"),
+        ]
+        completed = subprocess.run(arguments, capture_output=True, text=True, check=False)
 
-        self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}, "service_interfaces": {}})
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("at least one parser input is required", completed.stderr)
 
     def invoke_main(self, arguments: list[str], workspace: str = "") -> None:
         with (
@@ -215,14 +243,21 @@ class TestLoadAndMerge(unittest.TestCase):
     def test_main_without_text_output_writes_only_pickle(self) -> None:
         output = self.directory / "binary" / "empty.pkl"
 
-        self.invoke_main(["--output", str(output)])
+        self.invoke_main(["--registry-pickle", self.write_empty_registry(), "--output", str(output)])
 
         self.assertEqual(pickle.loads(output.read_bytes()), {"data_types": {}, "service_interfaces": {}})
         self.assertEqual(list(output.parent.iterdir()), [output])
 
     def test_main_resolves_relative_outputs_against_workspace(self) -> None:
         self.invoke_main(
-            ["--output", "binary/merged.pkl", "--text-output", "text/merged.json"],
+            [
+                "--registry-pickle",
+                self.write_empty_registry(),
+                "--output",
+                "binary/merged.pkl",
+                "--text-output",
+                "text/merged.json",
+            ],
             workspace=str(self.directory),
         )
 
@@ -241,7 +276,14 @@ class TestLoadAndMerge(unittest.TestCase):
         workspace = self.directory / "workspace"
 
         self.invoke_main(
-            ["--output", str(output), "--text-output", str(text_output)],
+            [
+                "--registry-pickle",
+                self.write_empty_registry(),
+                "--output",
+                str(output),
+                "--text-output",
+                str(text_output),
+            ],
             workspace=str(workspace),
         )
 
@@ -250,7 +292,10 @@ class TestLoadAndMerge(unittest.TestCase):
         self.assertFalse(workspace.exists())
 
     def test_main_workspace_without_text_output(self) -> None:
-        self.invoke_main(["--output", "merged.pkl"], workspace=str(self.directory))
+        self.invoke_main(
+            ["--registry-pickle", self.write_empty_registry(), "--output", "merged.pkl"],
+            workspace=str(self.directory),
+        )
 
         self.assertEqual(
             pickle.loads((self.directory / "merged.pkl").read_bytes()),
@@ -277,7 +322,10 @@ class TestLoadAndMerge(unittest.TestCase):
 
         with (
             patch.dict(os.environ, {"BUILD_WORKSPACE_DIRECTORY": ""}),
-            patch("sys.argv", [str(script), "--output", str(output)]),
+            patch(
+                "sys.argv",
+                [str(script), "--registry-pickle", self.write_empty_registry(), "--output", str(output)],
+            ),
         ):
             run_path(str(script), run_name="__main__")
 

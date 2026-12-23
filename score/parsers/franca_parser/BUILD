@@ -61,6 +61,7 @@ py_library(
         "parser.py",
     ],
     data = glob(["grammar/*.lark"]),
+    visibility = ["//score/parsers/franca_parser:__subpackages__"],
     deps = [
         "//score/parsers/franca_parser/model",
         "//score/parsers/franca_parser/preprocessor",
@@ -73,9 +74,10 @@ py_binary(
     name = "franca_model_parser_runner",
     srcs = ["franca_model_parser_runner.py"],
     main = "franca_model_parser_runner.py",
-    visibility = ["//visibility:public"],
+    visibility = ["//score/parsers/franca_parser:__subpackages__"],
     deps = [
         ":franca_parser",
         "//score/ecu_model",
+        "//score/ecu_model:parsed_file_graph",
     ],
 )

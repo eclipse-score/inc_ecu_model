@@ -33,6 +33,7 @@ py_library(
     ],
     deps = [
         "//score/ecu_model:common",
+        "//score/ecu_model:parsed_file_graph",
         "//score/ecu_model/communication",
         "//score/ecu_model/data_types",
         "//score/parsers/franca_parser:deployment_property_applier",

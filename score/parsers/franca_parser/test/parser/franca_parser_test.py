@@ -25,6 +25,7 @@ import score.parsers.franca_parser as franca_parser
 from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.model.parsed_file import ParsedFile
 from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.fdepl_transformer import FDEPLTransformer
 from score.parsers.franca_parser.transformer.fidl_transformer import FIDLTransformer
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
@@ -49,12 +50,12 @@ class FrancaParserTest(unittest.TestCase):
                 encoding="utf-8",
             )
             design.write_text("package example.types", encoding="utf-8")
-            files = FrancaParser([root], [signals, design]).parse_files()
-            self.assertEqual(set(files), {root.resolve(), signals.resolve(), design.resolve()})
-            self.assertEqual(files[root.resolve()].imports[0].file_path, signals.resolve())
-            self.assertEqual(files[signals.resolve()].imports[0].file_path, design.resolve())
-            self.assertTrue(list(files[root.resolve()].parse_tree.find_data("fc_component")))
-            self.assertTrue(list(files[signals.resolve()].parse_tree.find_data("fs_unit")))
+            files = make_parser([root], [signals, design]).parse_files()
+            self.assertEqual(set(files), {Path("root.fcdl"), Path("signals.fsdl"), Path("design.fidl")})
+            self.assertEqual(files[Path("root.fcdl")].imports[0].file_path, Path("signals.fsdl"))
+            self.assertEqual(files[Path("signals.fsdl")].imports[0].file_path, Path("design.fidl"))
+            self.assertTrue(list(files[Path("root.fcdl")].parse_tree.find_data("fc_component")))
+            self.assertTrue(list(files[Path("signals.fsdl")].parse_tree.find_data("fs_unit")))
 
     def test_pdu_grammar_support_and_cache_isolation(self) -> None:
         with TemporaryDirectory() as directory:
@@ -71,13 +72,15 @@ class FrancaParserTest(unittest.TestCase):
                         )
                         modes = (True, False) if pdu_first else (False, True)
                         for enabled in modes:
-                            parser = FrancaParser([deployment], [signals], pdu_enabled=enabled)
+                            parser = make_parser([deployment], [signals], pdu_enabled=enabled)
                             if enabled:
                                 files = parser.parse_files()
-                                self.assertEqual(set(files), {deployment.resolve(), signals.resolve()})
-                                self.assertEqual(files[deployment.resolve()].imports[0].file_path, signals.resolve())
+                                deployment_identity = Path(deployment.name)
+                                signals_identity = Path(signals.name)
+                                self.assertEqual(set(files), {deployment_identity, signals_identity})
+                                self.assertEqual(files[deployment_identity].imports[0].file_path, signals_identity)
                                 self.assertEqual(
-                                    str(files[deployment.resolve()].parse_tree.children[0].data), "pdu_fd_model"
+                                    str(files[deployment_identity].parse_tree.children[0].data), "pdu_fd_model"
                                 )
                             else:
                                 with self.assertRaises(UnexpectedInput):
@@ -87,7 +90,7 @@ class FrancaParserTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             design = Path(directory) / "design.fidl"
             design.write_text("package example", encoding="utf-8")
-            self.assertIn(design.resolve(), FrancaParser([design], [], pdu_enabled=True).parse_files())
+            self.assertIn(Path(design.name), make_parser([design], [], pdu_enabled=True).parse_files())
 
     def test_package_exports_public_parser_api(self) -> None:
         self.assertIs(franca_parser.FrancaParser, FrancaParser)
@@ -113,26 +116,23 @@ class FrancaParserTest(unittest.TestCase):
             ),
         ]
         with TemporaryDirectory() as directory:
-            parsers = {
-                suffix: FrancaParser([Path(directory) / f"invalid{suffix}"], [])
-                for suffix in (".fidl", ".fdepl", ".cdepl")
-            }
             for suffix, template, rule, keyword in cases:
                 for separator in (" ", "\n", "/* comment */"):
                     with self.subTest(suffix=suffix, rule=rule, separator=separator):
                         path = Path(directory) / f"invalid{suffix}"
                         path.write_text(template.format(separator=separator), encoding="utf-8")
+                        parser = make_parser([path], [])
                         with self.assertRaises(VisitError) as raised:
-                            parsers[suffix].parse_files()
+                            parser.parse_files()
                         error = raised.exception
                         self.assertEqual(error.rule, rule)
                         self.assertIsInstance(error.orig_exc, ValueError)
                         self.assertIn(f"'{keyword}'", str(error.orig_exc))
                         self.assertIn("immediately follow '^'", str(error.orig_exc))
-                        self.assertIn(str(path.resolve()), " ".join(getattr(error, "__notes__", [])))
+                        self.assertIn(path.name, " ".join(getattr(error, "__notes__", [])))
 
-                        tree = parsers[suffix]._parser_for(path).parse(path.read_text(encoding="utf-8"))
-                        parsed_file = ParsedFile(path, tree)
+                        tree = parser._parser_for(path).parse(path.read_text(encoding="utf-8"))
+                        parsed_file = ParsedFile(Path(path.name), tree)
                         if suffix == ".fidl":
                             transformer = FIDLTransformer({}, parsed_file)
                         else:
@@ -149,8 +149,8 @@ class FrancaParserTest(unittest.TestCase):
             root.write_text('package example import model "dependency.fidl"', encoding="utf-8")
             dependency.write_text("package example interface ^ interface {}", encoding="utf-8")
             with self.assertRaises(VisitError) as raised:
-                FrancaParser([root], [dependency]).parse_files()
-            self.assertIn(str(dependency.resolve()), " ".join(getattr(raised.exception, "__notes__", [])))
+                make_parser([root], [dependency]).parse_files()
+            self.assertIn(dependency.name, " ".join(getattr(raised.exception, "__notes__", [])))
 
     def test_adjacent_escaped_keywords_remain_valid(self) -> None:
         with TemporaryDirectory() as directory:
@@ -161,15 +161,15 @@ class FrancaParserTest(unittest.TestCase):
                         "package ^package specification ^interface { for interfaces { ^method: String (optional); } }",
                         encoding="utf-8",
                     )
-                    graph = FrancaFileGraphTransformer(FrancaParser([path], []).parse_files())
+                    graph = FrancaFileGraphTransformer(make_parser([path], []).parse_files())
                     graph.transform_files()
-                    model = graph.transformed_files[path.resolve()]
+                    model = graph.transformed_files[Path(path.name)]
                     self.assertEqual(model.namespace.as_str, "package")
                     self.assertEqual(model.specifications[0].name.as_str, "interface")
                     self.assertEqual(model.specifications[0].hosts["interfaces"]["method"].name.as_str, "method")
 
     def test_parse_files_given_transitive_imports_expect_each_file_parsed_once(self) -> None:
-        parser = FrancaParser(
+        parser = make_parser(
             root_files=[
                 TEST_DATA_DIRECTORY / "first_root_imports_shared.fidl",
                 TEST_DATA_DIRECTORY / "second_root_imports_shared.fidl",
@@ -181,16 +181,94 @@ class FrancaParserTest(unittest.TestCase):
 
         self.assertEqual(len(parsed_files), 3)
         self.assertEqual(
-            parsed_files[(TEST_DATA_DIRECTORY / "shared_types.fidl").resolve()].imports,
+            parsed_files[Path("shared_types.fidl")].imports,
             [],
         )
 
+    def test_fidl_imports_ignore_non_fidl_uris_before_resolving(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "service.fidl"
+            types = root / "types.fidl"
+            source.write_text(
+                'package example import example.deployment.* from "missing.fdepl" '
+                'import example.types.* from "types.fidl"',
+                encoding="utf-8",
+            )
+            types.write_text("package example.types", encoding="utf-8")
+
+            parsed_files = make_parser([source], [types]).parse_files()
+
+            self.assertEqual(set(parsed_files), {Path("service.fidl"), Path("types.fidl")})
+            self.assertEqual(
+                [item.file_path for item in parsed_files[Path("service.fidl")].imports],
+                [Path("types.fidl")],
+            )
+
+    def test_same_repository_relative_path_across_prefixes_is_parsed_once(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            first_prefix = root / "first"
+            second_prefix = root / "second"
+            relative_path = Path("system_description/shared.fidl")
+            for prefix, namespace in ((first_prefix, "first"), (second_prefix, "second")):
+                source = prefix / relative_path
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text(f"package {namespace}\n", encoding="utf-8")
+
+            parser = FrancaParser(
+                {str(first_prefix): [relative_path.as_posix()], str(second_prefix): [relative_path.as_posix()]},
+                {},
+            )
+            parsed_files = parser.parse_files()
+
+            self.assertEqual(list(parsed_files), [relative_path])
+            self.assertEqual(parsed_files[relative_path].file_path, relative_path)
+            self.assertIn("first", parsed_files[relative_path].parse_tree.pretty())
+            self.assertEqual(parser._physical_paths_by_identity, {})
+
     def test_parse_files_given_missing_declared_import_expect_contextual_error(self) -> None:
         missing_import_file = TEST_DATA_DIRECTORY / "missing_import.fidl"
-        parser = FrancaParser(root_files=[missing_import_file], dependency_files=[])
+        parser = make_parser(root_files=[missing_import_file], dependency_files=[])
 
         with self.assertRaisesRegex(FileNotFoundError, "missing_types.fidl.*missing_import.fidl"):
             parser.parse_files()
+
+    def test_fidl_ignores_non_fidl_imports_but_resolves_fidl_imports(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.fidl"
+            dependency = root / "dependency.fidl"
+            deployment = root / "deployment.fdepl"
+            source.write_text(
+                'package demo\nimport model "dependency.fidl"\n'
+                'import network.* from "deployment.fdepl"\n'
+                'import "missing.cdepl"\nimport "missing.txt"\n',
+                encoding="utf-8",
+            )
+            dependency.write_text("package demo\n", encoding="utf-8")
+            deployment.write_text("package deployment\n", encoding="utf-8")
+
+            parsed_files = make_parser([source], [dependency, deployment]).parse_files()
+
+            self.assertEqual(set(parsed_files), {Path("source.fidl"), Path("dependency.fidl")})
+            self.assertEqual(
+                [item.file_path for item in parsed_files[Path("source.fidl")].imports],
+                [Path("dependency.fidl")],
+            )
+
+    def test_deployment_imports_still_resolve_non_fidl_files(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.cdepl"
+            dependency = root / "dependency.fdepl"
+            source.write_text('package demo\nimport "dependency.fdepl"\n', encoding="utf-8")
+            dependency.write_text("package deployment\n", encoding="utf-8")
+
+            parsed_files = make_parser([source], [dependency]).parse_files()
+            self.assertEqual(parsed_files[Path("source.cdepl")].imports[0].file_path, Path("dependency.fdepl"))
+            with self.assertRaisesRegex(FileNotFoundError, "dependency.fdepl"):
+                make_parser([source], []).parse_files()
 
     def test_import_roots_resolve_configured_uri_prefixes(self) -> None:
         with TemporaryDirectory() as temp_directory:
@@ -209,19 +287,21 @@ class FrancaParserTest(unittest.TestCase):
                         f'package deployment\nimport "{uri_prefix}{prefix}foo/service.fidl"\n',
                         encoding="utf-8",
                     )
-                    parser = FrancaParser(
+                    parser = make_parser(
                         [source],
                         [dependency],
-                        import_roots=[root],
                         import_uri_prefixes=prefixes,
                     )
                     parsed_files = parser.parse_files()
-                    self.assertEqual(parsed_files[source.resolve()].imports[0].file_path, dependency.resolve())
+                    self.assertEqual(
+                        parsed_files[Path("bar/deployment.cdepl")].imports[0].file_path,
+                        Path("foo/service.fidl"),
+                    )
 
             with self.assertRaisesRegex(FileNotFoundError, "Could not resolve declared Franca import"):
-                FrancaParser([source], [dependency], import_roots=[root]).parse_files()
+                make_parser([source], [dependency]).parse_files()
             with self.assertRaisesRegex(FileNotFoundError, "Could not resolve declared Franca import"):
-                FrancaParser([source], [], import_roots=[root], import_uri_prefixes=prefixes).parse_files()
+                make_parser([source], [], import_uri_prefixes=prefixes).parse_files()
 
     def test_import_uri_prefixes_stop_at_first_match(self) -> None:
         with TemporaryDirectory() as directory:
@@ -240,14 +320,17 @@ class FrancaParserTest(unittest.TestCase):
                 (["pkg/common/", "pkg/"], incorrect_dependency),
             ):
                 with self.subTest(prefixes=prefixes):
-                    parser = FrancaParser([source], [dependency, incorrect_dependency], import_uri_prefixes=prefixes)
+                    parser = make_parser([source], [dependency, incorrect_dependency], import_uri_prefixes=prefixes)
                     parsed_files = parser.parse_files()
-                    self.assertEqual(parsed_files[source.resolve()].imports[0].file_path, expected.resolve())
+                    self.assertEqual(
+                        parsed_files[Path("source.fidl")].imports[0].file_path,
+                        expected.relative_to(root),
+                    )
 
     def test_import_uri_prefixes_require_trailing_slash(self) -> None:
         for prefix in ("", "test", "foo:/path_root/ExampleProject"):
             with self.subTest(prefix=prefix), self.assertRaisesRegex(ValueError, "Import URI prefix must end with '/'"):
-                FrancaParser([], [], import_uri_prefixes=[prefix])
+                make_parser([], [], import_uri_prefixes=[prefix])
 
     def test_import_uri_prefix_does_not_match_partial_path_component(self) -> None:
         with TemporaryDirectory() as directory:
@@ -258,11 +341,14 @@ class FrancaParserTest(unittest.TestCase):
             source.write_text('package demo\nimport "testable/service.fidl"\n', encoding="utf-8")
             dependency.write_text("package demo\n", encoding="utf-8")
 
-            parser = FrancaParser([source], [dependency], import_uri_prefixes=["test/"])
+            parser = make_parser([source], [dependency], import_uri_prefixes=["test/"])
             parsed_files = parser.parse_files()
-            self.assertEqual(parsed_files[source.resolve()].imports[0].file_path, dependency.resolve())
+            self.assertEqual(
+                parsed_files[Path("source.fidl")].imports[0].file_path,
+                Path("testable/service.fidl"),
+            )
 
-    def test_import_roots_preserve_relative_priority_and_declared_inputs(self) -> None:
+    def test_imports_resolve_by_repository_relative_identity(self) -> None:
         with TemporaryDirectory() as temp_directory:
             root = Path(temp_directory)
             source = root / "nested" / "source.fidl"
@@ -273,17 +359,17 @@ class FrancaParserTest(unittest.TestCase):
             for dependency in (local, rooted):
                 dependency.write_text("package demo\n", encoding="utf-8")
 
-            parser = FrancaParser([source], [local, rooted], import_roots=[root])
-            self.assertEqual(parser.parse_files()[source.resolve()].imports[0].file_path, local.resolve())
-            parser = FrancaParser([source], [rooted], import_roots=[root])
-            self.assertEqual(parser.parse_files()[source.resolve()].imports[0].file_path, rooted.resolve())
-            generated_root = root / "generated"
-            generated_root.mkdir()
-            generated = generated_root / "service.fidl"
-            generated.write_text("package generated\n", encoding="utf-8")
-            parser = FrancaParser([source], [rooted, generated], import_roots=[generated_root, root])
-            self.assertEqual(parser.parse_files()[source.resolve()].imports[0].file_path, generated.resolve())
-            parser = FrancaParser([source], [], import_roots=[root])
+            parser = make_parser([source], [local, rooted])
+            self.assertEqual(
+                parser.parse_files()[Path("nested/source.fidl")].imports[0].file_path,
+                Path("nested/service.fidl"),
+            )
+            parser = make_parser([source], [rooted])
+            self.assertEqual(
+                parser.parse_files()[Path("nested/source.fidl")].imports[0].file_path,
+                Path("service.fidl"),
+            )
+            parser = make_parser([source], [])
             with self.assertRaisesRegex(FileNotFoundError, "service.fidl"):
                 parser.parse_files()
 
@@ -311,14 +397,14 @@ class FrancaParserTest(unittest.TestCase):
                         "}\n",
                         encoding="utf-8",
                     )
-                    parser = FrancaParser(root_files=[deployment_file], dependency_files=[design_file])
+                    parser = make_parser(root_files=[deployment_file], dependency_files=[design_file])
                     parsed_files = parser.parse_files()
-                    parse_tree = parsed_files[deployment_file.resolve()].parse_tree
+                    parse_tree = parsed_files[Path(deployment_file.name)].parse_tree
                     self.assertEqual(len(list(parse_tree.find_data("fd_general"))), 2)
 
                     transformer = FrancaFileGraphTransformer(parsed_files)
                     transformer.transform_files()
-                    model = transformer.transformed_files[deployment_file.resolve()]
+                    model = transformer.transformed_files[Path(deployment_file.name)]
                     collection = model.type_collection_deployments[0]
                     interface = model.interface_deployments[0]
                     self.assertEqual(collection.specification.name.as_str, "example")
@@ -335,7 +421,7 @@ class FrancaParserTest(unittest.TestCase):
 
     def test_preprocess_files_when_preprocessor_not_needed_reads_original_content(self) -> None:
         content = "#if defined(FEATURE)\nkept\n#else\nexcluded\n#endif\n"
-        parser = FrancaParser(root_files=[], dependency_files=[])
+        parser = make_parser(root_files=[], dependency_files=[])
 
         with TemporaryDirectory() as temp_directory:
             file_path = Path(temp_directory) / "condition.fidl"
@@ -346,7 +432,7 @@ class FrancaParserTest(unittest.TestCase):
         self.assertEqual(result, {str(file_path.resolve()): content})
 
     def test_preprocess_files_when_preprocessor_needed_uses_batch_runner(self) -> None:
-        parser = FrancaParser(root_files=[], dependency_files=[])
+        parser = make_parser(root_files=[], dependency_files=[])
         expected = {"condition.fidl": "processed content"}
 
         with patch("score.parsers.franca_parser.parser.BatchRunner") as batch_runner_type:

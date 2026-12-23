@@ -27,6 +27,7 @@ def load_and_merge(
     seen_ids: set[UUID] = set()
     merged_datatypes: dict[UUID, RegisteredModelElement] = {}
     merged_service_interfaces: dict[UUID, RegisteredModelElement] = {}
+    merged_parsed_file_graphs: dict[UUID, RegisteredModelElement] = {}
 
     for registry_path in registry_pickle_files:
         registry_file = Path(registry_path)
@@ -37,7 +38,8 @@ def load_and_merge(
             ModelRegistry.deserialize(registry_file.read_bytes(), validate_model=validate_model)
             parser_datatypes = ModelRegistry.get_all_datatypes()
             parser_service_interfaces = ModelRegistry.get_all_service_interfaces()
-            parser_elements = {**parser_datatypes, **parser_service_interfaces}
+            parser_graphs = ModelRegistry.get_all_parsed_file_graphs()
+            parser_elements = {**parser_datatypes, **parser_service_interfaces, **parser_graphs}
         except Exception as error:
             raise RuntimeError(f"Failed to load registry pickle {registry_file}: {error}") from error
 
@@ -48,8 +50,11 @@ def load_and_merge(
         seen_ids.update(parser_elements)
         merged_datatypes.update(parser_datatypes)
         merged_service_interfaces.update(parser_service_interfaces)
+        merged_parsed_file_graphs.update(parser_graphs)
 
     ModelRegistry.elements.clear()
     ModelRegistry.elements[ModelRegistry.Category.DATA_TYPES.value] = merged_datatypes
     ModelRegistry.elements[ModelRegistry.Category.SERVICE_INTERFACES.value] = merged_service_interfaces
+    if merged_parsed_file_graphs:
+        ModelRegistry.elements[ModelRegistry.Category.PARSED_FILE_GRAPHS.value] = merged_parsed_file_graphs
     return ModelRegistry.elements

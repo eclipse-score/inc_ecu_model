@@ -13,6 +13,8 @@
 
 """Lark transformer for FDEPL deployment specifications."""
 
+from pathlib import Path
+
 from lark import v_args
 
 from score.ecu_model.common.version import Version
@@ -72,7 +74,7 @@ class FDEPLTransformer(FrancaFileTransformer):
 
     def __init__(
         self,
-        transformed_files: dict[object, FrancaFileModel],
+        transformed_files: dict[Path, FrancaFileModel],
         parsed_file: ParsedFile,
         deployment_property_applier: DeploymentPropertyApplier,
     ) -> None:

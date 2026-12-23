@@ -271,7 +271,11 @@ class FDEPLResolver:
         }
         imported_datatype = select_single_match(
             resolve_from_imported(
-                reference, imports_by_path.values(), self._files, FIDLFileModel, find_dt_from_anonymous_tc
+                reference,
+                imports_by_path.values(),
+                self._files,
+                FIDLFileModel,
+                find_dt_from_anonymous_tc,
             ),
             not_found_message=f"Could not resolve FIDL datatype {reference.as_str} in {owning_file.file_path}",
             ambiguous_message=f"Ambiguous FIDL datatype {reference.as_str} in {owning_file.file_path}",

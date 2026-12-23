@@ -17,5 +17,8 @@ py_test(
     name = "resolve_use_type_collection_test",
     srcs = ["resolve_use_type_collection_test.py"],
     data = glob(["test_data/**/*"]),
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )

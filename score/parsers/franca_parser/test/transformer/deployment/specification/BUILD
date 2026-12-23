@@ -17,5 +17,8 @@ py_test(
     name = "fdepl_specification_transformer_test",
     srcs = ["fdepl_specification_transformer_test.py"],
     data = ["//score/parsers/franca_parser/test/spec_files:ipc"],
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )

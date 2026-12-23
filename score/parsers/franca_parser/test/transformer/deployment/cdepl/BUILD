@@ -18,7 +18,10 @@ py_test(
     srcs = ["cdepl_transformer_test.py"],
     data = ["//score/parsers/franca_parser/test/transformer/deployment/cdepl/partial_network/test_data:test_models"],
     main = "cdepl_transformer_test.py",
-    deps = ["//score/parsers/franca_parser"],
+    deps = [
+        "//score/parsers/franca_parser",
+        "//score/parsers/franca_parser/test:input_groups",
+    ],
 )
 
 test_suite(

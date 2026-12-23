@@ -29,7 +29,7 @@ from score.parsers.franca_parser.model.fcdl.components import ComponentType
 from score.parsers.franca_parser.model.fcdl.fcdl_file import FCDLFile
 from score.parsers.franca_parser.model.fsdl.fsdl_file import FSDLFile
 from score.parsers.franca_parser.model.parsed_file import ParsedFile
-from score.parsers.franca_parser.parser import FrancaParser
+from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
 
 
@@ -45,12 +45,12 @@ class FrancaParserIntegrationTest(unittest.TestCase):
                     "partial_networks SampleNetworks { partial_network_basic SAMPLE_ON=2 }\n",
                     encoding="utf-8",
                 )
-                parser = FrancaParser(root_files=[source_path], dependency_files=[], pdu_enabled=True)
+                parser = make_parser(root_files=[source_path], dependency_files=[], pdu_enabled=True)
                 transformer = FrancaFileGraphTransformer(parser.parse_files(), pdu_enabled=True)
 
                 transformer.transform_files()
 
-                model = transformer.transformed_files[source_path.resolve()]
+                model = transformer.transformed_files[Path(source_path.name)]
                 self.assertIsInstance(model, PduCdeplFile)
                 self.assertEqual(model.namespace.as_str, "example.deployment")
                 self.assertEqual(len(model.partial_network_sets), 1)
@@ -69,13 +69,13 @@ class FrancaParserIntegrationTest(unittest.TestCase):
                 encoding="utf-8",
             )
             unit_path.write_text("package example.units\nunit SampleUnit\n", encoding="utf-8")
-            parser = FrancaParser(root_files=[component_path, unit_path], dependency_files=[])
+            parser = make_parser(root_files=[component_path, unit_path], dependency_files=[])
             transformer = FrancaFileGraphTransformer(parser.parse_files())
 
             transformer.transform_files()
 
-            components = transformer.transformed_files[component_path.resolve()]
-            units = transformer.transformed_files[unit_path.resolve()]
+            components = transformer.transformed_files[Path(component_path.name)]
+            units = transformer.transformed_files[Path(unit_path.name)]
             self.assertIsInstance(components, FCDLFile)
             self.assertIsInstance(units, FSDLFile)
             self.assertEqual(components.namespace.as_str, "example.components")

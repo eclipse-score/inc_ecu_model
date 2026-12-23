@@ -15,6 +15,7 @@
 
 import copy
 import sys
+from pathlib import Path
 
 import pytest
 from lark.exceptions import VisitError
@@ -30,7 +31,9 @@ from score.parsers.franca_parser.transformer.fsdl_transformer import FSDLTransfo
 def signal_transformer_fixture():
     fsdl_file = copy.deepcopy(SIGNAL_FSDL_FILE)
     fsdl_transformer = FSDLTransformer(fsdl_file)
-    fsdl_transformer.transformed_trees = {SIGNAL_CODING_FILE_PATH: CODING_FSDL_FILE}
+    fsdl_transformer.transformed_trees = {
+        Path(SIGNAL_CODING_FILE_PATH.name): CODING_FSDL_FILE,
+    }
     fsdl_transformer.transform(SIGNAL_FILE_TREE)
     return fsdl_file
 
@@ -39,7 +42,7 @@ def signal_transformer_fixture():
 def pdu_transformer_fixture(signal_transformer_fixture):
     fsdl_file = copy.deepcopy(PDU_FSDL_FILE)
     fsdl_transformer = FSDLTransformer(fsdl_file)
-    fsdl_transformer.transformed_trees = {SIGNAL_FILE_PATH: signal_transformer_fixture}
+    fsdl_transformer.transformed_trees = {Path(SIGNAL_FILE_PATH.name): signal_transformer_fixture}
     fsdl_transformer.transform(PDU_FILE_TREE)
     return fsdl_file
 

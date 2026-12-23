@@ -30,7 +30,7 @@ from score.parsers.franca_parser.transformer.base_transformer import (
 class FrancaImportTransformer(FrancaFileTransformer):
     """Extract import declarations and resolve their source paths."""
 
-    def __init__(self, resolve_path: Callable[[str], Path]) -> None:
+    def __init__(self, resolve_path: Callable[[str], Path | None]) -> None:
         super().__init__()
         self._resolve_path = resolve_path
         self.imported_namespaces: list[ImportedNamespace] = []
@@ -41,9 +41,12 @@ class FrancaImportTransformer(FrancaFileTransformer):
         namespace = next((element for element in elements if isinstance(element, QualifiedName)), None)
         import_uri = next((element for element in elements if isinstance(element, str)), None)
         if import_uri is not None:
+            file_path = self._resolve_path(import_uri)
+            if file_path is None:
+                return
             self.imported_namespaces.append(
                 ImportedNamespace(
-                    file_path=self._resolve_path(import_uri),
+                    file_path=file_path,
                     namespace=namespace,
                     is_wildcard=namespace is not None,
                 )
