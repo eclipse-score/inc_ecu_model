@@ -92,6 +92,7 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
 
         service_interface = builder.service_Interface_map[("demo.API", NetworkKind.SOMEIP)]
         self.assertEqual(service_interface.service_id, 40)
+        self.assertEqual(target.explicit_deployment_properties, {"SomeIpServiceID"})
 
     def test_apply_interface_deployment_requires_mandatory_service_id(self) -> None:
         property_name = Identifier("SomeIpServiceID")
@@ -145,6 +146,7 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
 
         service_interface = builder.service_Interface_map[("demo.API", NetworkKind.IPC)]
         self.assertIsNone(service_interface.service_id)
+        self.assertEqual(target.explicit_deployment_properties, set())
 
     def test_enum_deployment_rejects_a_non_enum_target_before_resolution(self) -> None:
         target = self._typedef_target()
@@ -176,6 +178,7 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
             specification,
         )
         self.assertEqual(enumeration.deployment_properties, {"property": 1})
+        self.assertEqual(enumeration.explicit_deployment_properties, {"property"})
 
     def test_apply_enum_backing_type_updates_enum_storage(self) -> None:
         backing_types = {
@@ -223,7 +226,9 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
 
     def test_apply_enum_backing_type_defaults_to_uint8(self) -> None:
         enumeration = EnumDataType(name="Enumeration", source_kind=DataTypeSource.FRANCA)
-        specification = DeploymentSpecification(name=QualifiedName((Identifier("specification"),)))
+        specification = DeploymentSpecification(
+            name=QualifiedName((Identifier("specification"),)), hosts={"enumerations": {}}
+        )
 
         DeploymentPropertyApplier().apply(EnumerationDeployment(target=enumeration), specification)
 
@@ -231,7 +236,9 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         self.assertFalse(enumeration.signed)
 
     def test_apply_someip_enum_width_when_backing_type_is_not_deployed(self) -> None:
-        specification = DeploymentSpecification(name=QualifiedName((Identifier("specification"),)))
+        specification = DeploymentSpecification(
+            name=QualifiedName((Identifier("specification"),)), hosts={"enumerations": {}}
+        )
         for width, expected_size in ((1, 8), (2, 16), (4, 32), (0, 64), (3, 64), (8, 64)):
             with self.subTest(width=width):
                 enumeration = EnumDataType(
@@ -249,7 +256,9 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
                 self.assertFalse(enumeration.signed)
 
     def test_apply_enum_storage_rejects_invalid_property_values(self) -> None:
-        specification = DeploymentSpecification(name=QualifiedName((Identifier("specification"),)))
+        specification = DeploymentSpecification(
+            name=QualifiedName((Identifier("specification"),)), hosts={"enumerations": {}}
+        )
         for property_name, value in (
             ("EnumBackingType", "Float"),
             ("EnumBackingType", 8),
@@ -286,6 +295,7 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
                 specification,
             )
         self.assertIn("Ignoring undeclared deployment property unknown", logs.output[0])
+        self.assertEqual(target.explicit_deployment_properties, {"property"})
 
     def test_apply_rejects_missing_required_property(self) -> None:
         with self.assertRaisesRegex(ValueError, "Required deployment property property is not set"):

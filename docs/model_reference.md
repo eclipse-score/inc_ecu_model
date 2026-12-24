@@ -494,6 +494,7 @@ Reusable design-time declaration of an interface.
 | `attributes` | dict[[`Identifier`](#identifier), [`Attribute`](#attribute)] | `dict()` |  |
 | `methods` | dict[[`SelectableIdentifier`](#selectableidentifier), [`Method`](#method)] | `dict()` |  |
 | `datatypes` | list[[`DataTypeBase`](#datatypebase)] | `list()` |  |
+| `explicit_deployment_properties` | `set[str]` | `set()` | Names of explicitly assigned deployment properties, independent of communication binding |
 
 **Validators**
 
@@ -694,6 +695,7 @@ Shared metadata for data types that are declared in a source language.
 | `namespace` | [`QualifiedName`](#qualifiedname) | `QualifiedName()` | Enclosing namespace segments, outer-to-inner |
 | `source_uri` | `str \| None` | `None` | Optional source file path which this data type definition was imported from |
 | `deployment_properties` | `dict[str, object]` | `dict()` | Deployment properties aggregated from all communication bindings using this data type |
+| `explicit_deployment_properties` | `set[str]` | `set()` | Names of explicitly assigned deployment properties, independent of communication binding |
 
 **Validators**
 
@@ -847,12 +849,6 @@ A single identifier, syntactically independent of the source IDL that declared i
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `root` | `str` | _required_ | Identifier text, e.g. LaneInfo, speed_limit, uint32_t |
-
-**Validators**
-
-| Validator | Kind | Applies to | Description |
-| --- | --- | --- | --- |
-| `_validate_root_is_an_identifier` | field, after | `root` | Validate the identifier independently of any source IDL. |
 
 #### `as_str`
 

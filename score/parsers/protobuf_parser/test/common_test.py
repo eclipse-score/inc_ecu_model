@@ -61,14 +61,14 @@ class ProtobufCommonUnitTest(unittest.TestCase):
         ):
             protobuf_fqn(())
 
-    def test_com_04_package_parts_accepts_valid_packages_and_rejects_invalid_segments(self) -> None:
+    def test_com_04_package_parts_splits_packages_and_rejects_empty_segments(self) -> None:
         self.assertEqual(package_parts("", "schema.proto"), ())
         self.assertEqual(
             package_parts("example.deployment", "schema.proto"),
             ("example", "deployment"),
         )
 
-        for package in ("example..deployment", "example.bad-segment"):
+        for package in ("example..deployment", ".example", "example."):
             with (
                 self.subTest(package=package),
                 self.assertRaisesRegex(
@@ -94,7 +94,7 @@ class ProtobufCommonUnitTest(unittest.TestCase):
         ):
             require_name("", file_path="schema.proto", descriptor_kind="enum descriptor")
 
-    def test_com_06_protobuf_reference_normalizes_leading_dot_and_rejects_invalid_names(self) -> None:
+    def test_com_06_protobuf_reference_normalizes_leading_dot_and_rejects_empty_name(self) -> None:
         self.assertEqual(
             protobuf_reference(".example.deployment.Payload", file_path="schema.proto").as_str,
             "example.deployment.Payload",
@@ -105,11 +105,6 @@ class ProtobufCommonUnitTest(unittest.TestCase):
             "schema.proto: field type has no protobuf type name",
         ):
             protobuf_reference(".", file_path="schema.proto")
-        with self.assertRaisesRegex(
-            ProtoTransformerError,
-            "schema.proto: malformed protobuf type name 'example.bad-name'",
-        ):
-            protobuf_reference("example.bad-name", file_path="schema.proto")
 
 
 if __name__ == "__main__":

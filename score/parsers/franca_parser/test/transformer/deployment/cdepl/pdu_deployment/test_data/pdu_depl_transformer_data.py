@@ -485,23 +485,18 @@ PDU_DEPL_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_pdu"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "network")],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "token0")],
-                                                ),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -695,7 +690,7 @@ PDU_DEPL_TREE = Tree(
                                             ],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -706,23 +701,18 @@ PDU_DEPL_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_pdu_secured"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "network")],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "token0")],
-                                                ),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -868,7 +858,7 @@ PDU_DEPL_TREE = Tree(
                                             ],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -879,23 +869,18 @@ PDU_DEPL_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_pdu_secured"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "network")],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "token0")],
-                                                ),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -965,7 +950,7 @@ PDU_DEPL_TREE = Tree(
                                             ],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -976,23 +961,18 @@ PDU_DEPL_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_pdu_multiplex"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "network")],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "token0")],
-                                                ),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -1076,7 +1056,7 @@ PDU_DEPL_TREE = Tree(
                                             ],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -1087,23 +1067,18 @@ PDU_DEPL_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_signal"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "network")],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "token0")],
-                                                ),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -1126,7 +1101,7 @@ PDU_DEPL_TREE = Tree(
                                         None,
                                         Tree(Token("RULE", "fd_activations"), []),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],

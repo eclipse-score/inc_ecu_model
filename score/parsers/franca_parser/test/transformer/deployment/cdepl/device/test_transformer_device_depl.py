@@ -294,12 +294,16 @@ class TestCdeplHelpers:
 class TestDeviceDeployment:
     def test_device_depl(self, setup_transformer, get_device_depl_test_data):
         test_data = get_device_depl_test_data
-        result = setup_transformer.fd_device(*test_data.input)
+        annotation, condition, specification, *device_elements = test_data.input
+        device = setup_transformer.fd_device(*device_elements)
+        result = setup_transformer.fd_general(annotation, condition, specification, device)
         assert_instances_equal(test_data.expected_result, result)
 
     def test_device_without_param_set_depl(self, setup_transformer, get_device_depl_without_param_set_test_data):
         test_data = get_device_depl_without_param_set_test_data
-        result = setup_transformer.fd_device(*test_data.input)
+        annotation, condition, specification, *device_elements = test_data.input
+        device = setup_transformer.fd_device(*device_elements)
+        result = setup_transformer.fd_general(annotation, condition, specification, device)
         assert_instances_equal(test_data.expected_result, result)
 
 
@@ -382,20 +386,26 @@ class TestBindPortDeployment:
 class TestApplicationEndpointGroup:
     def test_aep_group_deployment(self, setup_transformer):
         test_data = get_aep_group_depl_test_data()
-        result = setup_transformer.fd_aep_group(*test_data.input)
+        annotation, specification, *elements = test_data.input
+        deployment = setup_transformer.fd_aep_group(*elements)
+        result = setup_transformer.fd_general(annotation, None, specification, deployment)
         assert_instances_equal(test_data.expected_result, result)
 
 
 class TestClusterDeployment:
     def test_cluster_deployment(self, setup_transformer):
         test_data = get_cluster_depl_test_data()
-        result = setup_transformer.fd_cluster(*test_data.input)
+        annotation, condition, specification, *elements = test_data.input
+        deployment = setup_transformer.fd_cluster(*elements)
+        result = setup_transformer.fd_general(annotation, condition, specification, deployment)
         assert_instances_equal(test_data.expected_result, result)
         assert id(MAC_MULTICAST_GROUP.container) == id(result)
 
     def test_cluster_without_param_set_deployment(self, setup_transformer):
         test_data = get_cluster_depl_test_data_without_param_set()
-        result = setup_transformer.fd_cluster(*test_data.input)
+        annotation, condition, specification, *elements = test_data.input
+        deployment = setup_transformer.fd_cluster(*elements)
+        result = setup_transformer.fd_general(annotation, condition, specification, deployment)
         assert_instances_equal(test_data.expected_result, result)
 
     def test_mac_multicast_group(self, setup_transformer):
@@ -407,7 +417,9 @@ class TestClusterDeployment:
 class TestChannelDeployment:
     def test_channel_deployment(self, setup_transformer):
         test_data = get_channel_depl_test_data()
-        result = setup_transformer.fd_channel(*test_data.input)
+        annotation, condition, specification, *elements = test_data.input
+        deployment = setup_transformer.fd_channel(*elements)
+        result = setup_transformer.fd_general(annotation, condition, specification, deployment)
         assert_instances_equal(test_data.expected_result, result)
 
     def test_resolve_channel_depl_elements_not_found_adapter(self, cdepl_file_not_resolved):

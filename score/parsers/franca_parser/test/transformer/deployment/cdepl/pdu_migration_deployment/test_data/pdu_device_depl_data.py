@@ -125,48 +125,25 @@ DEPL_TREE = Tree(
                     Token("RULE", "fd_pdu_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
                                 Tree(
-                                    Token("RULE", "fd_device"),
+                                    Token("RULE", "fd_fqn"),
                                     [
-                                        None,
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "spec")],
-                                                )
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fc_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fc_valid_id"),
-                                                    [
-                                                        Token(
-                                                            "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                            "sampleDevice",
-                                                        )
-                                                    ],
-                                                )
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "SampleNode_Device")],
-                                        ),
-                                        None,
-                                        None,
-                                        None,
+                                            [Token("SIMPLE_NAME", "spec")],
+                                        )
+                                    ],
+                                ),
+                                Tree(
+                                    Token("RULE", "fd_overwritable_root_element"),
+                                    [
                                         Tree(
-                                            Token("RULE", "fd_com_adapter"),
+                                            Token("RULE", "fd_device"),
                                             [
-                                                None,
-                                                None,
                                                 Tree(
                                                     Token("RULE", "fc_fqn"),
                                                     [
@@ -174,81 +151,116 @@ DEPL_TREE = Tree(
                                                             Token("RULE", "fc_valid_id"),
                                                             [
                                                                 Token(
-                                                                    "franca_fdepl__franca_fcdl__SIMPLE_NAME", "adapter0"
+                                                                    "franca_fdepl__franca_fcdl__SIMPLE_NAME",
+                                                                    "sampleDevice",
                                                                 )
                                                             ],
                                                         )
                                                     ],
                                                 ),
                                                 Tree(
-                                                    Token("RULE", "fd_fqn"),
+                                                    Token("RULE", "fd_valid_id"),
+                                                    [Token("SIMPLE_NAME", "SampleNode_Device")],
+                                                ),
+                                                None,
+                                                None,
+                                                None,
+                                                Tree(
+                                                    Token("RULE", "fd_com_adapter"),
+                                                    [
+                                                        None,
+                                                        None,
+                                                        Tree(
+                                                            Token("RULE", "fc_fqn"),
+                                                            [
+                                                                Tree(
+                                                                    Token("RULE", "fc_valid_id"),
+                                                                    [
+                                                                        Token(
+                                                                            "franca_fdepl__franca_fcdl__SIMPLE_NAME",
+                                                                            "adapter0",
+                                                                        )
+                                                                    ],
+                                                                )
+                                                            ],
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fd_fqn"),
+                                                            [
+                                                                Tree(
+                                                                    Token("RULE", "fd_valid_id"),
+                                                                    [Token("SIMPLE_NAME", "spec")],
+                                                                )
+                                                            ],
+                                                        ),
+                                                        None,
+                                                        None,
+                                                        None,
+                                                        Tree(Token("RULE", "fd_com_elements"), []),
+                                                    ],
+                                                ),
+                                            ],
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        )
+                    ],
+                ),
+                Tree(
+                    Token("RULE", "fd_pdu_definition"),
+                    [
+                        Tree(
+                            Token("RULE", "fd_pdu_related_root_element"),
+                            [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(
+                                            Token("RULE", "fd_valid_id"),
+                                            [Token("SIMPLE_NAME", "spec")],
+                                        )
+                                    ],
+                                ),
+                                Tree(
+                                    Token("RULE", "fd_overwritable_root_element"),
+                                    [
+                                        Tree(
+                                            Token("RULE", "fd_service"),
+                                            [
+                                                Tree(
+                                                    Token("RULE", "fc_fqn"),
                                                     [
                                                         Tree(
-                                                            Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "spec")]
-                                                        )
-                                                    ],
-                                                ),
-                                                None,
-                                                None,
-                                                None,
-                                                Tree(Token("RULE", "fd_com_elements"), []),
-                                            ],
-                                        ),
-                                    ],
-                                )
-                            ],
-                        )
-                    ],
-                ),
-                Tree(
-                    Token("RULE", "fd_pdu_definition"),
-                    [
-                        Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
-                            [
-                                Tree(
-                                    Token("RULE", "fd_service"),
-                                    [
-                                        None,
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "spec")],
-                                                )
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fc_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fc_valid_id"),
-                                                    [
-                                                        Token(
-                                                            "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                            "System",
-                                                        )
+                                                            Token("RULE", "fc_valid_id"),
+                                                            [
+                                                                Token(
+                                                                    "franca_fdepl__franca_fcdl__SIMPLE_NAME",
+                                                                    "System",
+                                                                )
+                                                            ],
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fc_valid_id"),
+                                                            [
+                                                                Token(
+                                                                    "franca_fdepl__franca_fcdl__SIMPLE_NAME",
+                                                                    "SampleNode",
+                                                                )
+                                                            ],
+                                                        ),
                                                     ],
                                                 ),
                                                 Tree(
-                                                    Token("RULE", "fc_valid_id"),
-                                                    [
-                                                        Token(
-                                                            "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                            "SampleNode",
-                                                        )
-                                                    ],
+                                                    Token("RULE", "fd_valid_id"),
+                                                    [Token("SIMPLE_NAME", "SampleServerAppDeployment")],
                                                 ),
                                             ],
                                         ),
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "SampleServerAppDeployment")],
-                                        ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -257,31 +269,36 @@ DEPL_TREE = Tree(
                     Token("RULE", "fd_pdu_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
                                 Tree(
-                                    Token("RULE", "fd_channel"),
+                                    Token("RULE", "fd_fqn"),
                                     [
-                                        None,
-                                        None,
                                         Tree(
-                                            Token("RULE", "fd_fqn"),
+                                            Token("RULE", "fd_valid_id"),
+                                            [Token("SIMPLE_NAME", "spec")],
+                                        )
+                                    ],
+                                ),
+                                Tree(
+                                    Token("RULE", "fd_overwritable_root_element"),
+                                    [
+                                        Tree(
+                                            Token("RULE", "fd_channel"),
                                             [
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "spec")],
-                                                )
+                                                    [Token("SIMPLE_NAME", "some_Channel")],
+                                                ),
+                                                None,
+                                                Tree("fd_adapter_or_endpoint", []),
+                                                None,
                                             ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "some_Channel")],
-                                        ),
-                                        None,
-                                        Tree("fd_adapter_or_endpoint", []),
-                                        None,
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -290,31 +307,36 @@ DEPL_TREE = Tree(
                     Token("RULE", "fd_pdu_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
                                 Tree(
-                                    Token("RULE", "fd_cluster"),
+                                    Token("RULE", "fd_fqn"),
                                     [
-                                        None,
-                                        None,
                                         Tree(
-                                            Token("RULE", "fd_fqn"),
+                                            Token("RULE", "fd_valid_id"),
+                                            [Token("SIMPLE_NAME", "spec")],
+                                        )
+                                    ],
+                                ),
+                                Tree(
+                                    Token("RULE", "fd_overwritable_root_element"),
+                                    [
+                                        Tree(
+                                            Token("RULE", "fd_cluster"),
                                             [
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "spec")],
-                                                )
+                                                    [Token("SIMPLE_NAME", "some_Cluster")],
+                                                ),
+                                                None,
+                                                Tree(Token("RULE", "fd_channel_list"), []),
+                                                Tree(Token("RULE", "fd_mac_multicast_groups"), []),
                                             ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "some_Cluster")],
-                                        ),
-                                        None,
-                                        Tree(Token("RULE", "fd_channel_list"), []),
-                                        Tree(Token("RULE", "fd_mac_multicast_groups"), []),
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -323,28 +345,34 @@ DEPL_TREE = Tree(
                     Token("RULE", "fd_pdu_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
                                 Tree(
-                                    Token("RULE", "fd_aep_group"),
+                                    Token("RULE", "fd_fqn"),
                                     [
-                                        None,
                                         Tree(
-                                            Token("RULE", "fd_fqn"),
+                                            Token("RULE", "fd_valid_id"),
+                                            [Token("SIMPLE_NAME", "spec")],
+                                        )
+                                    ],
+                                ),
+                                Tree(
+                                    Token("RULE", "fd_overwritable_root_element"),
+                                    [
+                                        Tree(
+                                            Token("RULE", "fd_aep_group"),
                                             [
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "spec")],
-                                                )
+                                                    [Token("SIMPLE_NAME", "SampleEndpointGroup")],
+                                                ),
+                                                None,
                                             ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [Token("SIMPLE_NAME", "SampleEndpointGroup")],
-                                        ),
-                                        None,
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],

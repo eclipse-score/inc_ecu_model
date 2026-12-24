@@ -18,6 +18,12 @@ filegroup(
 )
 
 filegroup(
+    name = "pdu_circular_files",
+    srcs = glob(["pdu_circular_*.cdepl"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
     name = "direct_import_root",
     srcs = ["root_imports_types.fidl"],
     visibility = ["//visibility:public"],

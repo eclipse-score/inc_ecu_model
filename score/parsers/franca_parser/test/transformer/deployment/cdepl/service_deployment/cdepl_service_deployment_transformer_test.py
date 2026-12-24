@@ -224,7 +224,9 @@ class TestServiceDeployment:
 
     def test_service_deployment(self):
         test_data = self.valid_test_data.get_svc_depl_test_data()
-        result = self.valid_transformer.fd_service(*test_data.input)
+        annotation, condition, specification, *service_elements = test_data.input
+        service = self.valid_transformer.fd_service(*service_elements)
+        result = self.valid_transformer.fd_general(annotation, condition, specification, service)
         assert_instances_equal(test_data.expected_result, result)
 
     def test_overwritable_root_element(self):

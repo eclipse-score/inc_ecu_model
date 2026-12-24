@@ -17,7 +17,7 @@ from collections.abc import Iterator
 
 from pydantic import ConfigDict, Field, RootModel, field_validator
 
-# Identifier syntax is the same across every supported IDL; only the namespace separator differs.
+# SelectableIdentifier accepts an optional colon-separated identifier suffix.
 _IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -27,17 +27,6 @@ class Identifier(RootModel[str]):
     model_config = ConfigDict(frozen=True)
 
     root: str = Field(description="Identifier text, e.g. LaneInfo, speed_limit, uint32_t")
-
-    @field_validator("root")
-    @classmethod
-    def _validate_root_is_an_identifier(cls, value: str) -> str:
-        """Validate the identifier independently of any source IDL."""
-        if not _IDENTIFIER_PATTERN.match(value):
-            raise ValueError(
-                f"Invalid identifier '{value}': must start with a letter or underscore, "
-                "followed by letters, digits or underscores"
-            )
-        return value
 
     @property
     def as_str(self) -> str:

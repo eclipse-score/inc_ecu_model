@@ -209,33 +209,18 @@ SIGNAL_DEPL = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_signal"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [
-                                                        Token(
-                                                            "SIMPLE_NAME",
-                                                            "network",
-                                                        )
-                                                    ],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [
-                                                        Token(
-                                                            "SIMPLE_NAME",
-                                                            "token0",
-                                                        )
-                                                    ],
-                                                ),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -419,7 +404,7 @@ SIGNAL_DEPL = Tree(
                                             ],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],

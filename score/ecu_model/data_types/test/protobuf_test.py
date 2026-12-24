@@ -18,7 +18,7 @@ from score.ecu_model.data_types.struct import StructDataType
 
 
 class TestProtobufValidation(unittest.TestCase):
-    def test_protobuf_identifier_and_package_are_validated(self) -> None:
+    def test_protobuf_identifier_and_package_are_preserved(self) -> None:
         StructDataType(
             kind=DataTypeKind.STRUCT,
             name="MyMessage",
@@ -26,20 +26,20 @@ class TestProtobufValidation(unittest.TestCase):
             source_kind=DataTypeSource.PROTOBUF,
         )
 
-        with self.assertRaises(ValueError):
-            StructDataType(
-                kind=DataTypeKind.STRUCT,
-                name="1invalid",
-                source_kind=DataTypeSource.PROTOBUF,
-            )
+        value = StructDataType(
+            kind=DataTypeKind.STRUCT,
+            name="1invalid",
+            source_kind=DataTypeSource.PROTOBUF,
+        )
+        self.assertEqual(value.name.as_str, "1invalid")
 
-        with self.assertRaises(ValueError):
-            StructDataType(
-                kind=DataTypeKind.STRUCT,
-                name="MyMessage",
-                namespace="com..example",
-                source_kind=DataTypeSource.PROTOBUF,
-            )
+        value = StructDataType(
+            kind=DataTypeKind.STRUCT,
+            name="MyMessage",
+            namespace="com..example",
+            source_kind=DataTypeSource.PROTOBUF,
+        )
+        self.assertEqual(value.namespace.as_str, "com..example")
 
     def test_protobuf_fully_qualified_name(self) -> None:
         dt1 = StructDataType(

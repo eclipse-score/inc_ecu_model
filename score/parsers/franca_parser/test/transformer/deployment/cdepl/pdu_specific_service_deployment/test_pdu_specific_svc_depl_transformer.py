@@ -63,12 +63,12 @@ def test_svc_depl_with_signal_port_transform_success(svc_depl_transformer_fixtur
     assert send_port_depl.container.name.as_str == "SampleNode_Service"
     assert len(send_port_depl.parameter_set) == 1
     assert send_port_depl.parameter_set[0].name.as_str == "para139"
-    assert send_port_depl.parameter_set[0].value == '"someValue"'
+    assert send_port_depl.parameter_set[0].value == "someValue"
     assert len(send_port_depl.signal_mappings) == 1
     assert send_port_depl.signal_mappings[0].signal == "test_signal_1"
     assert len(send_port_depl.signal_mappings[0].parameter_set) == 1
     assert send_port_depl.signal_mappings[0].parameter_set[0].name.as_str == "para139"
-    assert send_port_depl.signal_mappings[0].parameter_set[0].value == '"someValue"'
+    assert send_port_depl.signal_mappings[0].parameter_set[0].value == "someValue"
 
     receive_port_depl = svc_depl.port_deployments[1]
     assert isinstance(receive_port_depl, SignalReceivePortDeployment)
@@ -77,12 +77,12 @@ def test_svc_depl_with_signal_port_transform_success(svc_depl_transformer_fixtur
     assert receive_port_depl.container.name.as_str == "SampleNode_Service"
     assert len(receive_port_depl.parameter_set) == 1
     assert receive_port_depl.parameter_set[0].name.as_str == "para139"
-    assert receive_port_depl.parameter_set[0].value == '"someValue"'
+    assert receive_port_depl.parameter_set[0].value == "someValue"
     assert len(receive_port_depl.pdu_mappings) == 1
     assert receive_port_depl.pdu_mappings[0].pdu == "test_pdu_1"
     assert len(receive_port_depl.pdu_mappings[0].parameter_set) == 1
     assert receive_port_depl.pdu_mappings[0].parameter_set[0].name.as_str == "para139"
-    assert receive_port_depl.pdu_mappings[0].parameter_set[0].value == '"someValue"'
+    assert receive_port_depl.pdu_mappings[0].parameter_set[0].value == "someValue"
 
 
 def test_signal_port_depl_target_resolve_error():

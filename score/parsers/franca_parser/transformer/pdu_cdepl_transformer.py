@@ -129,6 +129,25 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
 
         self._local_resolve_referenced_elements()
 
+        for deployment in (*self.franca_file.device_deployments, *self.franca_file.service_deployments):
+            self._deployment_property_applier.apply(deployment)
+            if isinstance(deployment, DeviceDeployment):
+                for adapter in deployment.adapter_deployments:
+                    self._deployment_property_applier.apply(adapter)
+
+        for deployment in (
+            *self.franca_file.cluster_deployments,
+            *self.franca_file.channel_deployments,
+            *self.franca_file.bus_deployments.values(),
+            *self.franca_file.frame_deployments.values(),
+            *self.franca_file.pdu_deployments.values(),
+            *self.franca_file.pdu_multiplex_deployments.values(),
+            *self.franca_file.pdu_secured_deployments.values(),
+            *self.franca_file.pdu_triggering_deployments.values(),
+            *self.franca_file.signal_deployments.values(),
+        ):
+            self._deployment_property_applier.apply_pdu(deployment)
+
         return self.franca_file
 
     @staticmethod
@@ -136,16 +155,27 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
     def fd_pdu_definition(element):
         return element
 
-    @staticmethod
     @v_args(inline=True)
-    def fd_pdu_related_root_element(element):
-        return element
+    def fd_pdu_related_root_element(self, annotation, condition_set, specification, deployment):
+        deployment = self.fd_general(annotation, condition_set, specification, deployment)
+        if isinstance(
+            deployment,
+            (
+                SignalDeployment,
+                PduDeployment,
+                PduMultiplexDeployment,
+                PduSecuredDeployment,
+                FrameDeployment,
+                BusDeployment,
+                PduTriggeringDeployment,
+            ),
+        ):
+            deployment.specification = self._resolve_base_specification(specification)
+        return deployment
 
     @v_args(inline=True)
     def fd_signal(
         self,
-        annotation,
-        spec: FullyQualifiedName,
         target: FullyQualifiedName,
         name: ValidIdentifier,
         overwrite,
@@ -153,7 +183,6 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
         activations,
     ):
         signal_depl = SignalDeployment(name=name)
-        signal_depl.annotations = annotation
         self.resolve_element_for_types(
             signal_depl,
             "target",
@@ -162,7 +191,6 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
             ["signals", "crc_signals", "alive_signals", "qualifier_signals"],
             True,
         )
-        signal_depl.specification = self._resolve_base_specification(spec)
         if parameters:
             signal_depl.parameter_set.extend(parameters[1])
         signal_depl.activations.extend(activations)
@@ -174,8 +202,6 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
     @v_args(inline=True)
     def fd_pdu(
         self,
-        annotation,
-        spec: FullyQualifiedName,
         target: FullyQualifiedName,
         name: ValidIdentifier,
         parameters,
@@ -184,9 +210,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
         pdu_depl = _deployment(
             PduDeployment,
             name=name,
-            annotations=annotation,
         )
-        pdu_depl.specification = self._resolve_base_specification(spec)
         pdu_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "pdus", True
         )
@@ -219,8 +243,6 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
     @v_args(inline=True)
     def fd_pdu_multiplex(
         self,
-        annotation,
-        spec: FullyQualifiedName,
         target: FullyQualifiedName,
         name: ValidIdentifier,
         parameters,
@@ -229,9 +251,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
         pdu_multiplex_depl = _deployment(
             PduMultiplexDeployment,
             name=name,
-            annotations=annotation,
         )
-        pdu_multiplex_depl.specification = self._resolve_base_specification(spec)
         pdu_multiplex_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "pdus", True
         )
@@ -253,8 +273,6 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
     @v_args(inline=True)
     def fd_pdu_secured(
         self,
-        annotation,
-        spec: FullyQualifiedName,
         target: FullyQualifiedName,
         name: ValidIdentifier,
         secoc_payload: FullyQualifiedName,
@@ -264,9 +282,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
         pdu_secured_depl = _deployment(
             PduSecuredDeployment,
             name=name,
-            annotations=annotation,
         )
-        pdu_secured_depl.specification = self._resolve_base_specification(spec)
         pdu_secured_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "pdus", True
         )
@@ -363,15 +379,11 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
         return pdu_timing_request_depl
 
     @v_args(inline=True)
-    def fd_pdu_triggering(
-        self, annotation, spec: FullyQualifiedName, pduref: FullyQualifiedName, name: ValidIdentifier, *elements
-    ):
+    def fd_pdu_triggering(self, pduref: FullyQualifiedName, name: ValidIdentifier, *elements):
         fd_pdu_triggering = _deployment(
             PduTriggeringDeployment,
             name=name,
-            annotations=annotation,
         )
-        fd_pdu_triggering.specification = self._resolve_base_specification(spec)
         self.resolve_element_for_types(
             fd_pdu_triggering, "pduref", pduref, ["cdepl"], ["pdu_deployments", "pdu_secured_deployments"]
         )
@@ -459,19 +471,16 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
     @v_args(inline=True)
     def fd_frame(
         self,
-        annotation,
-        spec: FullyQualifiedName,
         target: FullyQualifiedName,
         name: ValidIdentifier,
         parameters,
         activations,
         *nested_pdu_depls,
     ):
-        frame_depl = _deployment(FrameDeployment, name=name, annotations=annotation)
+        frame_depl = _deployment(FrameDeployment, name=name)
         frame_depl.target = resolve_imported_element_by_fqn(
             target, self.franca_file, self.transformed_trees, ["fsdl"], "frames", True
         )
-        frame_depl.specification = self._resolve_base_specification(spec)
         if isinstance(parameters, tuple) and parameters[0] == "parameter_set":
             frame_depl.parameter_set.extend(parameters[1])
         frame_depl.activations.extend(activations)
@@ -485,9 +494,6 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
     @v_args(inline=True)
     def fd_bus(
         self,
-        annotation,
-        condition_set,
-        spec: FullyQualifiedName,
         bus: FullyQualifiedName,
         name: ValidIdentifier,
         *elements,
@@ -495,10 +501,7 @@ class PduCdeplTransformer(CDEPLTransformer, FSDLTransformer):
         bus_depl = _deployment(
             BusDeployment,
             name=name,
-            annotations=annotation,
-            condition=condition_set,
         )
-        bus_depl.specification = self._resolve_base_specification(spec)
         bus_depl.target = resolve_imported_element_by_fqn(
             bus, self.franca_file, self.transformed_trees, ["fsdl"], "buses", True
         )

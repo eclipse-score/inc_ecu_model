@@ -36,6 +36,27 @@ from score.parsers.franca_parser.transformer.file_graph_transformer import Franc
 class FrancaParserIntegrationTest(unittest.TestCase):
     """Verify Bazel parser actions produce the model-registry contract."""
 
+    def test_pdu_circular_import_resolves_cluster_channel_after_all_files(self) -> None:
+        data_directory = Path(__file__).parent / "test_data"
+        parser = make_parser(
+            root_files=[data_directory / "pdu_circular_root.cdepl"],
+            dependency_files=[
+                data_directory / "pdu_circular_cluster.cdepl",
+                data_directory / "pdu_circular_spec.cdepl",
+            ],
+            pdu_enabled=True,
+        )
+        transformer = FrancaFileGraphTransformer(parser.parse_files(), pdu_enabled=True)
+
+        transformer.transform_files()
+
+        models = {path.name: model for path, model in transformer.transformed_files.items()}
+        root = models["pdu_circular_root.cdepl"]
+        imported = models["pdu_circular_cluster.cdepl"]
+        self.assertIsInstance(root, PduCdeplFile)
+        self.assertIsInstance(imported, PduCdeplFile)
+        self.assertIs(imported.cluster_deployments[0].channel_list[0], root.channel_deployments[0])
+
     def test_parse_and_transform_pdu_deployment_files(self) -> None:
         for suffix in (".fdepl", ".cdepl"):
             with self.subTest(suffix=suffix), TemporaryDirectory() as directory:
@@ -68,7 +89,11 @@ class FrancaParserIntegrationTest(unittest.TestCase):
                 "package example.components\ndevice component SampleComponent {}\n",
                 encoding="utf-8",
             )
-            unit_path.write_text("package example.units\nunit SampleUnit\n", encoding="utf-8")
+            unit_path.write_text(
+                'package example.units\nunit SampleUnit alias "sample-unit" alias "sample_#2" '
+                'alias "Group/Part_Unit/Value_name"\n',
+                encoding="utf-8",
+            )
             parser = make_parser(root_files=[component_path, unit_path], dependency_files=[])
             transformer = FrancaFileGraphTransformer(parser.parse_files())
 
@@ -85,6 +110,9 @@ class FrancaParserIntegrationTest(unittest.TestCase):
             self.assertEqual(components.components[0].type, ComponentType.DEVICE)
             self.assertEqual(len(units.units), 1)
             self.assertEqual(next(iter(units.units.values())).name.as_str, "SampleUnit")
+            self.assertEqual(next(iter(units.units.values())).aliases[0].as_str, "sample-unit")
+            self.assertEqual(next(iter(units.units.values())).aliases[1].as_str, "sample_#2")
+            self.assertEqual(next(iter(units.units.values())).aliases[2].as_str, "Group/Part_Unit/Value_name")
 
     def load_datatypes(self, target_name: str) -> dict[str, DataTypeBase]:
         runfiles_root = Path(os.environ["RUNFILES_DIR"])
@@ -110,6 +138,11 @@ class FrancaParserIntegrationTest(unittest.TestCase):
 
         self.assertIn("FeatureValue", datatypes)
         self.assertNotIn("FallbackValue", datatypes)
+
+    def test_bazel_pdu_model_registry_is_readable(self) -> None:
+        runfiles_root = Path(os.environ["RUNFILES_DIR"])
+        output_path = next(runfiles_root.rglob("franca_pdu_model_registry.pkl"))
+        ModelRegistry.deserialize(output_path.read_bytes())
 
     def test_transform_files_given_transform_error_expect_source_path_in_exception_note(self) -> None:
         file_path = Path("/workspace/interfaces/broken.fdepl")

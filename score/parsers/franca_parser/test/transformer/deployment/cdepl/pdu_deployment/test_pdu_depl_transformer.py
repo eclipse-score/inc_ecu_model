@@ -106,7 +106,7 @@ def test_pdu_depl_transform_success(pdu_deployment_transformer_fixture):
 
     assert len(signal_nested_depl.parameter_set) == 1
     assert signal_nested_depl.parameter_set[0].name.as_str == "para1"
-    assert signal_nested_depl.parameter_set[0].value == '"value1"'
+    assert signal_nested_depl.parameter_set[0].value == "value1"
 
     assert isinstance(signal_nested_depl.deploy, SignalDeployment)
     assert signal_nested_depl.deploy.name.as_str == "PayloadByte1_token0"
@@ -167,7 +167,7 @@ def test_pdu_secured_depl_transform_success(pdu_deployment_transformer_fixture):
 
     assert len(signal_nested_depl.parameter_set) == 1
     assert signal_nested_depl.parameter_set[0].name.as_str == "para2"
-    assert signal_nested_depl.parameter_set[0].value == '"value2"'
+    assert signal_nested_depl.parameter_set[0].value == "value2"
 
     assert isinstance(signal_nested_depl.deploy, SignalDeployment)
     assert signal_nested_depl.deploy.name.as_str == "PayloadByte1_token0"

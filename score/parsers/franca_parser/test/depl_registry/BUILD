@@ -13,6 +13,24 @@
 
 load("@rules_python//python:defs.bzl", "py_test")
 
+py_test(
+    name = "pdu_deployment_property_applier_test",
+    srcs = [
+        "pdu_deployment_property_applier_test.py",
+        "test_data/pdu_deployment_test_data.py",
+    ],
+    deps = ["//score/parsers/franca_parser"],
+)
+
+py_test(
+    name = "architecture_deployment_property_applier_test",
+    srcs = [
+        "architecture_deployment_property_applier_test.py",
+        "test_data/architecture_deployment_test_data.py",
+    ],
+    deps = ["//score/parsers/franca_parser"],
+)
+
 filegroup(
     name = "test_data",
     srcs = glob([

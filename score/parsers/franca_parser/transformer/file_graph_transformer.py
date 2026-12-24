@@ -40,6 +40,7 @@ from score.parsers.franca_parser.transformer.fidl_transformer import (
 )
 from score.parsers.franca_parser.transformer.fsdl_transformer import FSDLTransformer
 from score.parsers.franca_parser.transformer.pdu_cdepl_transformer import PduCdeplTransformer
+from score.parsers.franca_parser.transformer.resolver.cdepl_helpers import resolve_unresolved_pdu_cdepl_elements
 from score.parsers.franca_parser.transformer.resolver.fdepl_resolver import (
     FDEPLResolver,
     PendingUseDefinition,
@@ -90,6 +91,7 @@ class FrancaFileGraphTransformer:
         self._pending_datatype_references: list[PendingDatatypeReference] = []
         self._pending_design_enums: list[EnumDataType] = []
         self._pending_use_definitions: list[PendingUseDefinition] = []
+        self._unresolved_pdu_cdepl_elements: dict[Path, dict[str, list[object]]] = {}
         self._deployment_property_applier = DeploymentPropertyApplier()
         self._ecu_model_builder = EcuModelBuilder(self._deployment_property_applier)
 
@@ -112,6 +114,8 @@ class FrancaFileGraphTransformer:
         if self._pending_use_definitions:
             resolver = FDEPLResolver(self._transformed_files)
             resolver.resolve_pending_use_definitions(self._pending_use_definitions)
+        if self._unresolved_pdu_cdepl_elements:
+            resolve_unresolved_pdu_cdepl_elements(self._unresolved_pdu_cdepl_elements, self._transformed_files)
 
         for enum in self._pending_design_enums:
             if not infer_design_enum_backing_type(enum):
@@ -179,6 +183,7 @@ class FrancaFileGraphTransformer:
                     _deployment_property_applier=self._deployment_property_applier,
                 )
                 transformer.transform(parsed_file.parse_tree)
+                self._unresolved_pdu_cdepl_elements[identity] = transformer.unresolved_pdu_cdepl_elements
             elif parsed_file.file_path.suffix == ".cdepl":
                 file_model = ComponentDeploymentModel(file_path=identity, namespace=None)
                 file_model.imported_files = imported_files

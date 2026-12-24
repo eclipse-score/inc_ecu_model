@@ -125,6 +125,28 @@ class CDEPLTransformer(FDEPLTransformer):
         return self._resolver.resolve_base_specification(reference, self.franca_file)
 
     @v_args(inline=True)
+    def fd_general(self, annotation, condition_set, specification, deployment):
+        """Attach outer declaration metadata to a CDEPL root deployment."""
+        deployment.annotations = annotation
+        deployment.condition = condition_set
+        deployment.specification = specification
+        if isinstance(
+            deployment,
+            (ServiceDeployment, DeviceDeployment, ChannelDeployment, ClusterDeployment, AEpGroupDeployment),
+        ):
+            deployment.specification = self._resolve_base_specification(specification)
+        children = ()
+        if isinstance(deployment, ServiceDeployment):
+            children = deployment.port_deployments
+        elif isinstance(deployment, DeviceDeployment):
+            children = deployment.adapter_deployments
+        elif isinstance(deployment, ClusterDeployment):
+            children = deployment.mac_multicast_groups
+        for child in children:
+            check_condition_subset(deployment, child, self.franca_file.file_path)
+        return deployment
+
+    @v_args(inline=True)
     def fd_model(self, namespace, *elements):
         self.franca_file.namespace = namespace
         for elem in elements:
@@ -182,6 +204,12 @@ class CDEPLTransformer(FDEPLTransformer):
         for deployment in (*self.franca_file.type_collection_deployments, *self.franca_file.interface_deployments):
             self._deployment_property_applier.apply(deployment)
 
+        for deployment in (*self.franca_file.device_deployments, *self.franca_file.service_deployments):
+            self._deployment_property_applier.apply(deployment)
+            if isinstance(deployment, DeviceDeployment):
+                for adapter in deployment.adapter_deployments:
+                    self._deployment_property_applier.apply(adapter)
+
         return self.franca_file
 
     def fc_fqn(self, valid_ids):
@@ -191,11 +219,6 @@ class CDEPLTransformer(FDEPLTransformer):
     @v_args(inline=True)
     def fd_definition(element):
         return element
-
-    @staticmethod
-    @v_args(inline=True)
-    def string(value):
-        return str(value)
 
     @v_args(inline=True)
     def fc_valid_id(self, name):
@@ -213,17 +236,11 @@ class CDEPLTransformer(FDEPLTransformer):
     @v_args(inline=True)
     def fd_service(
         self,
-        annotation,
-        condition_set,
-        spec: FullyQualifiedName,
         target: FullyQualifiedName,
         name: ValidIdentifier,
         *svc_depl_elements,
     ):
         svc_depl = ServiceDeployment(name=name)
-        svc_depl.specification = self._resolve_base_specification(spec)
-        svc_depl.annotations = annotation
-        svc_depl.condition = condition_set
         svc_depl.prototype = get_referenced_component(self.transformed_trees, target, self.franca_file)
         svc_depl.target = svc_depl.prototype.component_instance
         for elem in svc_depl_elements:
@@ -233,7 +250,6 @@ class CDEPLTransformer(FDEPLTransformer):
             ):
                 elem.target = get_referenced_port(elem.target, svc_depl.target)
                 elem.container = svc_depl
-                check_condition_subset(svc_depl, elem, self.franca_file.file_path)
                 svc_depl.port_deployments.append(elem)
             if isinstance(elem, tuple) and elem[0] == "parameter_set":
                 svc_depl.parameter_set.extend(elem[1])
@@ -417,11 +433,11 @@ class CDEPLTransformer(FDEPLTransformer):
     @v_args(inline=True)
     # pylint: disable=W0613
     # NOTE: Grammar 'for component' in .cdepl file has been deprecated in Franca++. Use 'for service' instead.
-    def fd_component(annotation, spec, target, name, *component_depl_elements):
+    def fd_component(target, name, *component_depl_elements):
         logging.error(
             f"{name}: Grammar 'for component' in .cdepl file has been deprecated in Franca++. Use 'for service' instead."
         )
-        return _deployment(ComponentDeployment, name=name, annotations=annotation)
+        return ComponentDeployment(name=name)
 
     #################################################################################################################
     #########################  FD REALIZATION TRANSFORMER  ##########################################################
@@ -430,10 +446,8 @@ class CDEPLTransformer(FDEPLTransformer):
     @staticmethod
     @v_args(inline=True)
     # pylint: disable=W0613
-    def fd_realization(annotations, spec, target, depl_name, whtbox_comp, blkbox_comp, *services):
+    def fd_realization(target, depl_name, whtbox_comp, blkbox_comp, *services):
         realization_depl = RealizationDeployment(name=depl_name)
-        realization_depl.annotations = annotations
-        realization_depl.specification = spec
         realization_depl.target = target
         realization_depl.whitebox_component = whtbox_comp
         realization_depl.blackbox_service = blkbox_comp
@@ -460,9 +474,8 @@ class CDEPLTransformer(FDEPLTransformer):
     #########################  FD CHANNEL ###########################################################
     #################################################################################################################
     @v_args(inline=True)
-    def fd_channel(self, annotation, condition_set, spec_fqn, name, fd_bus, fd_adapters_or_endpoints_fqn, params):
-        channel_depl = _deployment(ChannelDeployment, annotations=annotation, condition=condition_set, name=name)
-        channel_depl.specification = self._resolve_base_specification(spec_fqn)
+    def fd_channel(self, name, fd_bus, fd_adapters_or_endpoints_fqn, params):
+        channel_depl = ChannelDeployment(name=name)
         channel_depl.target = fd_bus
         if fd_adapters_or_endpoints_fqn:
             for fqn in fd_adapters_or_endpoints_fqn:
@@ -494,9 +507,8 @@ class CDEPLTransformer(FDEPLTransformer):
     #########################  FD CLUSTER ###########################################################
     #################################################################################################################
     @v_args(inline=True)
-    def fd_cluster(self, annotation, condition_set, spec_fqn, name, params, *channel_and_multicast_group_lists):
-        cluster_depl = _deployment(ClusterDeployment, annotations=annotation, condition=condition_set, name=name)
-        cluster_depl.specification = self._resolve_base_specification(spec_fqn)
+    def fd_cluster(self, name, params, *channel_and_multicast_group_lists):
+        cluster_depl = ClusterDeployment(name=name)
         if isinstance(params, tuple) and params[0] == "parameter_set":
             cluster_depl.parameter_set.extend(params[1])
         for elem in channel_and_multicast_group_lists:
@@ -506,7 +518,6 @@ class CDEPLTransformer(FDEPLTransformer):
             if mac_multicast_groups := elem.get("mac_multicast_groups"):
                 for mac_multicast_group in mac_multicast_groups:
                     mac_multicast_group.container = cluster_depl
-                    check_condition_subset(cluster_depl, mac_multicast_group, self.franca_file.file_path)
                     cluster_depl.mac_multicast_groups.append(mac_multicast_group)
         return cluster_depl
 
@@ -529,9 +540,8 @@ class CDEPLTransformer(FDEPLTransformer):
     #########################  FD APPLICATION_ENDPOINT GROUP ###########################################################
     #################################################################################################################
     @v_args(inline=True)
-    def fd_aep_group(self, annotation, spec_fqn, name, params):
-        aep_group_depl = _deployment(AEpGroupDeployment, annotations=annotation, name=name)
-        aep_group_depl.specification = self._resolve_base_specification(spec_fqn)
+    def fd_aep_group(self, name, params):
+        aep_group_depl = AEpGroupDeployment(name=name)
         if isinstance(params, tuple) and params[0] == "parameter_set":
             aep_group_depl.parameter_set.extend(params[1])
         return aep_group_depl
@@ -541,11 +551,8 @@ class CDEPLTransformer(FDEPLTransformer):
     #################################################################################################################
 
     @v_args(inline=True)
-    def fd_device(
-        self, annotations, condition_set, spec, target, depl_name, base_depl, extensions, params, *adapter_depls
-    ):
-        device_depl = _deployment(DeviceDeployment, annotations=annotations, condition=condition_set, name=depl_name)
-        device_depl.specification = self._resolve_base_specification(spec)
+    def fd_device(self, target, depl_name, base_depl, extensions, params, *adapter_depls):
+        device_depl = DeviceDeployment(name=depl_name)
         device_depl.target = resolve_imported_element(
             target, self.franca_file, self.transformed_trees, ["fcdl"], "devices", True
         )
@@ -558,7 +565,6 @@ class CDEPLTransformer(FDEPLTransformer):
         for adapter_depl in adapter_depls:
             resolve_adapter_depl_target(adapter_depl, device_depl.target)
             adapter_depl.container = device_depl
-            check_condition_subset(device_depl, adapter_depl, self.franca_file.file_path)
             device_depl.adapter_deployments.append(adapter_depl)
 
         return device_depl

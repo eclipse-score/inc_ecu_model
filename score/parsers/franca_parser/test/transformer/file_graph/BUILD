@@ -19,8 +19,10 @@ py_test(
     srcs = ["franca_file_graph_transformer_test.py"],
     data = [
         ":franca_file_graph_model_registry",
+        ":franca_pdu_model_registry",
         ":franca_preprocessor_model_registry",
         "//score/parsers/franca_parser/test/transformer/file_graph/test_data:fidl_files",
+        "//score/parsers/franca_parser/test/transformer/file_graph/test_data:pdu_circular_files",
     ],
     deps = [
         "//score/ecu_model",
@@ -40,4 +42,14 @@ franca_parse(
     srcs = ["//score/parsers/franca_parser/test/transformer/file_graph/test_data:conditional_source"],
     defined = ["FRANCA_FEATURE"],
     need_preprocessor = True,
+)
+
+franca_parse(
+    name = "franca_pdu_model_registry",
+    srcs = [
+        "pdu_component.fcdl",
+        "pdu_networks.cdepl",
+    ],
+    pdu_enabled = True,
+    deps = ["pdu_units.fsdl"],
 )

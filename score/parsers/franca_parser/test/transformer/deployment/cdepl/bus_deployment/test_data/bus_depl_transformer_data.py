@@ -236,40 +236,30 @@ BUS_DEPL_TREE = Tree(
                     Token("RULE", "fd_pdu_related_root_element"),
                     [
                         Tree(
-                            Token("RULE", "fd_bus"),
+                            Token("RULE", "f_annotation_block"),
                             [
                                 Tree(
-                                    Token("RULE", "f_annotation_block"),
+                                    Token("RULE", "f_annotation"),
                                     [
-                                        Tree(
-                                            Token("RULE", "f_annotation"),
-                                            [
-                                                Token(
-                                                    "franca_fdepl__franca_com__ANNOTATION_STRING",
-                                                    "@description: [de] Sample_component_group\n",
-                                                ),
-                                            ],
+                                        Token(
+                                            "franca_fdepl__franca_com__ANNOTATION_STRING",
+                                            "@description: [de] Sample_component_group\n",
                                         ),
                                     ],
                                 ),
-                                None,
-                                Tree(
-                                    Token("RULE", "fd_fqn"),
-                                    [
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [
-                                                Token("SIMPLE_NAME", "network"),
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [
-                                                Token("SIMPLE_NAME", "token0"),
-                                            ],
-                                        ),
-                                    ],
-                                ),
+                            ],
+                        ),
+                        None,
+                        Tree(
+                            Token("RULE", "fd_fqn"),
+                            [
+                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                            ],
+                        ),
+                        Tree(
+                            Token("RULE", "fd_bus"),
+                            [
                                 Tree(
                                     Token("RULE", "fs_fqn"),
                                     [
@@ -544,27 +534,18 @@ BUS_DEPL_TREE = Tree(
                 Tree(
                     Token("RULE", "fd_pdu_related_root_element"),
                     [
+                        None,
+                        None,
+                        Tree(
+                            Token("RULE", "fd_fqn"),
+                            [
+                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                            ],
+                        ),
                         Tree(
                             Token("RULE", "fd_frame"),
                             [
-                                None,
-                                Tree(
-                                    Token("RULE", "fd_fqn"),
-                                    [
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [
-                                                Token("SIMPLE_NAME", "network"),
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"),
-                                            [
-                                                Token("SIMPLE_NAME", "token0"),
-                                            ],
-                                        ),
-                                    ],
-                                ),
                                 Tree(
                                     Token("RULE", "fs_fqn"),
                                     [

@@ -21,14 +21,16 @@ from score.ecu_model.data_types.identifier import Identifier, QualifiedName, Sel
 class TestIdentifier(unittest.TestCase):
     def test_accepts_a_valid_identifier(self) -> None:
         self.assertEqual(str(Identifier("_value2")), "_value2")
+        self.assertEqual(str(Identifier("with-dash")), "with-dash")
+        self.assertEqual(str(Identifier("value_#2")), "value_#2")
 
-    def test_rejects_an_invalid_identifier(self) -> None:
-        with self.assertRaisesRegex(ValidationError, "Invalid identifier 'with-dash'"):
-            Identifier("with-dash")
+    def test_preserves_identifier_text_without_format_validation(self) -> None:
+        for value in ("1value", "", "Example/Group_Mäß/Value_name"):
+            with self.subTest(value=value):
+                self.assertEqual(Identifier(value).as_str, value)
 
-    def test_rejects_a_qualified_name_as_an_identifier(self) -> None:
-        with self.assertRaisesRegex(ValidationError, "Invalid identifier 'Customer.FullyQualifiedName'"):
-            Identifier("Customer.FullyQualifiedName")
+    def test_preserves_a_qualified_name_as_identifier_text(self) -> None:
+        self.assertEqual(Identifier("Customer.FullyQualifiedName").as_str, "Customer.FullyQualifiedName")
 
     def test_is_hashable_and_comparable_by_value(self) -> None:
         self.assertEqual(Identifier("Position"), Identifier("Position"))
@@ -50,6 +52,7 @@ class TestSelectableIdentifier(unittest.TestCase):
             "query:",
             "query::first",
             "query:a:b",
+            "query:first#2",
             "query:1",
             "1query",
             "with-dash",
@@ -62,8 +65,7 @@ class TestSelectableIdentifier(unittest.TestCase):
     def test_is_independent_of_identifier(self) -> None:
         self.assertFalse(issubclass(SelectableIdentifier, Identifier))
         self.assertNotEqual(SelectableIdentifier("query"), Identifier("query"))
-        with self.assertRaises(ValidationError):
-            Identifier("query:first")
+        self.assertEqual(Identifier("query:first").as_str, "query:first")
 
     def test_is_frozen_hashable_and_comparable_by_value(self) -> None:
         identifier = SelectableIdentifier("query:first")

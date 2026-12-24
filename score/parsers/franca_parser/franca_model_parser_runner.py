@@ -60,6 +60,7 @@ def main(arguments: Sequence[str] | None = None) -> None:
         default=[],
         help="One existing model registry pickle required by --interface-depl-only.",
     )
+    argument_parser.add_argument("--pdu_enabled", action="store_true")
     parsed_arguments = argument_parser.parse_args(arguments)
 
     try:
@@ -164,10 +165,12 @@ def main(arguments: Sequence[str] | None = None) -> None:
         need_preprocessor=parsed_arguments.need_preprocessor,
         import_uri_prefixes=parsed_arguments.import_uri_prefix,
         design_files=list(design_files),
+        pdu_enabled=parsed_arguments.pdu_enabled,
     )
     parsed_files = parser.parse_files()
     graph = FrancaFileGraphTransformer(
         parsed_files,
+        pdu_enabled=parsed_arguments.pdu_enabled,
         design_files=design_files,
         interface_design_only=parsed_arguments.interface_design_only,
     )
