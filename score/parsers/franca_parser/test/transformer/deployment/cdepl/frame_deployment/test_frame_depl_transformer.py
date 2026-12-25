@@ -74,7 +74,7 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     assert frame_depl.parameter_set[0].value == 0
     assert isinstance(frame_depl.parameter_set[1], DeploymentParameter)
     assert frame_depl.parameter_set[1].name.as_str == "para111"
-    assert frame_depl.parameter_set[1].value == '"frame_param_value1"'
+    assert frame_depl.parameter_set[1].value == "frame_param_value1"
 
     assert len(frame_depl.activations) == 1
     active_partial_network_set = frame_depl.activations[0]
@@ -96,7 +96,7 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     assert len(pdu_depl_nested.parameter_set) == 1
     assert isinstance(pdu_depl_nested.parameter_set[0], DeploymentParameter)
     assert pdu_depl_nested.parameter_set[0].name.as_str == "para117"
-    assert pdu_depl_nested.parameter_set[0].value == '"pdu_param_value"'
+    assert pdu_depl_nested.parameter_set[0].value == "pdu_param_value"
 
     assert len(pdu_depl_nested.pdus) == 1
     pdu_depl_nested_nested = pdu_depl_nested.pdus[0]
@@ -123,7 +123,7 @@ def test_frame_depl_transform_success(frame_depl_transformer_fixture):
     assert len(cyclic_nested.parameter_set) == 1
     assert isinstance(cyclic_nested.parameter_set[0], DeploymentParameter)
     assert cyclic_nested.parameter_set[0].name.as_str == "para102"
-    assert cyclic_nested.parameter_set[0].value == '"cyclic_param_value"'
+    assert cyclic_nested.parameter_set[0].value == "cyclic_param_value"
 
     assert len(pdu_depl_nested.triggeringrefs) == 2
     triggering_ref_0 = pdu_depl_nested.triggeringrefs[0]

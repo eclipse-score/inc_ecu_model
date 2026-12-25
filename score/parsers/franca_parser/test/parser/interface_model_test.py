@@ -32,6 +32,7 @@ from score.ecu_model.model import ModelRegistry
 from score.parsers.franca_parser.deployment_property_applier import DeploymentPropertyApplier
 from score.parsers.franca_parser.ecu_model_builder import EcuModelBuilder
 from score.parsers.franca_parser.franca_model_parser_runner import main as _main
+from score.parsers.franca_parser.model.cdepl.pdu.pdu_cdepl_file import PduCdeplFile
 from score.parsers.franca_parser.model.fdepl.fdepl_file import FDEPLFileModel
 from score.parsers.franca_parser.model.fdepl.interface_deployment import (
     AttributeDeployment,
@@ -363,7 +364,8 @@ class InterfaceModelRunnerTest(unittest.TestCase):
             deployment.write_text(
                 'package deployment\nimport "service.fidl"\n'
                 "specification ipc { for interfaces { IpcServiceId: Integer; } for event_groups { "
-                "Marker: Integer (optional); DefaultId: Integer (default: 10); Extra: Integer (optional); } }\n"
+                "Marker: Integer (optional); DefaultId: Integer (default: 10); Extra: Integer (optional); } "
+                "for attributes {} for broadcasts {} }\n"
                 "define ipc for interface demo.API {\n"
                 "IpcServiceId = 80\n"
                 "eventgroup Events { Marker = 1 DefaultId = 20 }\n"
@@ -771,6 +773,32 @@ class InterfaceModelRunnerTest(unittest.TestCase):
         self.assertEqual(interfaces[0].deployment_binding.network, NetworkKind.SOMEIP)
         self.assertEqual(interfaces[0].service_id, 40)
 
+    def test_runner_parses_and_transforms_pdu_deployment(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            source = path / "networks.cdepl"
+            source.write_text(
+                "package example.deployment\npartial_networks SampleNetworks { partial_network_basic SAMPLE_ON=2 }\n",
+                encoding="utf-8",
+            )
+            graphs = []
+
+            def create_graph(parsed_files, **kwargs):
+                graph = FrancaFileGraphTransformer(parsed_files, **kwargs)
+                graphs.append(graph)
+                return graph
+
+            with patch(
+                "score.parsers.franca_parser.franca_model_parser_runner.FrancaFileGraphTransformer",
+                side_effect=create_graph,
+            ):
+                main(["--src", str(source), "--output", str(path / "model.pkl"), "--pdu_enabled"])
+
+            model = graphs[0].transformed_files[Path(source.name)]
+            self.assertIsInstance(model, PduCdeplFile)
+            self.assertEqual(model.partial_network_sets[0].members[0].name.as_str, "SAMPLE_ON")
+            self.assertEqual(model.partial_network_sets[0].members[0].value, 2)
+
     def test_runner_reads_large_prefix_grouped_manifest(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory)
@@ -813,6 +841,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                 need_preprocessor=True,
                 import_uri_prefixes=["workspace:/", "alt_path_root/example_dependency/"],
                 design_files=[],
+                pdu_enabled=False,
             )
 
     def test_runner_rejects_invalid_manifests_and_missing_sources(self) -> None:
@@ -846,6 +875,7 @@ class InterfaceModelRunnerTest(unittest.TestCase):
                     "specification architecture {\n"
                     "for interfaces { SharedMarker: Integer (optional); SharedDefault: Integer (default: 10); }\n"
                     "for attributes { AttributeMarker: Integer (optional); }\n"
+                    "for methods {}\n"
                     "for integers { ArgumentMarker: Integer (optional); }\n"
                     "for event_groups { GroupMarker: Integer (optional); }\n}\n"
                     "define architecture for interface demo.API { SharedMarker = 1\n"

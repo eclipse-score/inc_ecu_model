@@ -1,0 +1,5 @@
+package example.deployment
+import "pdu_circular_cluster.cdepl"
+import "pdu_circular_spec.cdepl"
+
+define example.spec for channel SharedChannel {}

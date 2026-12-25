@@ -41,6 +41,8 @@ def encode_value(value: object) -> object:
         return {name: encode_value(getattr(value, name)) for name in type(value).model_fields}
     if isinstance(value, dict):
         return {str(key): encode_value(item) for key, item in value.items()}
+    if isinstance(value, (set, frozenset)):
+        return [encode_value(item) for item in sorted(value)]
     if isinstance(value, (list, tuple)):
         return [encode_value(item) for item in value]
     if value is None or isinstance(value, (str, int, float, bool)):

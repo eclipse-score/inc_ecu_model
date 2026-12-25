@@ -82,15 +82,21 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         interface = self._interface()
         payload = StructDataType(name=Identifier("Payload"), namespace="demo.API", source_kind=DataTypeSource.FRANCA)
         interface.datatypes.append(payload)
-        self._apply_and_build(
+        applier = self._apply_and_build(
             InterfaceDeployment(
                 target=interface,
                 specification=architecture,
-                deployment_elements=[StructDeployment(target=payload)],
+                deployment_elements=[
+                    StructDeployment(target=payload),
+                    AttributeDeployment(target=interface.attributes[Identifier("status")]),
+                    EventGroup(name=Identifier("Events")),
+                ],
             )
         )
 
         self.assertEqual(interface.datatypes[0].deployment_properties, {"Marker": 10})
+        for target_fqn in ("demo.API", "demo.API.status", "demo.API.event_groups.Events"):
+            self.assertEqual(applier.properties_for(target_fqn), {"Marker": 10})
         self.assertFalse(
             any(isinstance(element, ServiceInterface) for element in ModelRegistry.get_all_elements().values())
         )
@@ -189,7 +195,13 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
                     ],
                 )
             )
-        self._apply_and_build(*deployments)
+        applier = self._apply_and_build(*deployments)
+        for namespace, marker in (("left", 4), ("right", 22)):
+            self.assertEqual(
+                applier.properties_for(f"{namespace}.API"),
+                {"SomeIpServiceID": 40, "IpcServiceId": 80, "Marker": marker},
+            )
+            self.assertEqual(applier.properties_for(f"{namespace}.API.status"), {"Marker": marker + 100})
 
         for namespace, network, marker in (
             ("left", NetworkKind.SOMEIP, 3),
@@ -470,6 +482,15 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
                 "in specification someip: 1 -> 1",
                 "Overwriting deployment property Marker for demo.API.event_groups.Events "
                 "in interface demo.API (SOMEIP) in specification someip: 1 -> 2",
+                "Overwriting deployment property SomeIpServiceID for demo.API in specification someip: 40 -> 40",
+                "Overwriting deployment property SomeIpServiceID for demo.API in specification someip: 40 -> 40",
+                "Overwriting deployment property Marker for demo.API in specification someip: 10 -> 20",
+                "Overwriting deployment property Marker for demo.API.status in specification someip: 1 -> 1",
+                "Overwriting deployment property Marker for demo.API.event_groups.Events "
+                "in specification someip: 1 -> 2",
+                "Overwriting deployment property Marker for demo.API in specification ipc: 20 -> 80",
+                "Overwriting deployment property Marker for demo.API.status in specification ipc: 1 -> 80",
+                "Overwriting deployment property Marker for demo.API.event_groups.Events in specification ipc: 2 -> 80",
             ],
         )
         self.assertEqual(design.datatypes[0].deployment_properties, {"Marker": 20})
@@ -577,12 +598,13 @@ class DeploymentPropertyApplierTest(unittest.TestCase):
         return [DeploymentParameter(name=Identifier(name), value=value) for name, value in values.items()]
 
     @staticmethod
-    def _apply_and_build(*deployments: DeploymentDefinition) -> None:
+    def _apply_and_build(*deployments: DeploymentDefinition) -> DeploymentPropertyApplier:
         applier = DeploymentPropertyApplier()
         for deployment in deployments:
             applier.apply(deployment)
         applier.apply_interface_deployments()
         EcuModelBuilder(applier).create_service_interfaces()
+        return applier
 
     @staticmethod
     def _service(namespace: str = "demo", network: NetworkKind = NetworkKind.SOMEIP) -> ServiceInterface:

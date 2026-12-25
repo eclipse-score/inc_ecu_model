@@ -130,103 +130,82 @@ SVC_DEPL_FILE_TREE = Tree(
                     Token("RULE", "fd_pdu_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
                                 Tree(
-                                    Token("RULE", "fd_service"),
+                                    Token("RULE", "fd_fqn"),
                                     [
-                                        None,
-                                        None,
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "system")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "test_deployment")]),
+                                    ],
+                                ),
+                                Tree(
+                                    Token("RULE", "fd_overwritable_root_element"),
+                                    [
                                         Tree(
-                                            Token("RULE", "fd_fqn"),
+                                            Token("RULE", "fd_service"),
                                             [
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "system")]),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "test_deployment")],
-                                                ),
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fc_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fc_valid_id"),
-                                                    [Token("franca_fdepl__franca_fcdl__SIMPLE_NAME", "System")],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fc_valid_id"),
-                                                    [Token("franca_fdepl__franca_fcdl__SIMPLE_NAME", "SampleNode")],
-                                                ),
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "SampleNode_Service")]
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_signal_send_port"),
-                                            [
-                                                None,
-                                                None,
                                                 Tree(
                                                     Token("RULE", "fc_fqn"),
                                                     [
                                                         Tree(
                                                             Token("RULE", "fc_valid_id"),
+                                                            [Token("franca_fdepl__franca_fcdl__SIMPLE_NAME", "System")],
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fc_valid_id"),
                                                             [
                                                                 Token(
                                                                     "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                                    "Testtoken0_Tx_01_TxPort",
+                                                                    "SampleNode",
                                                                 )
                                                             ],
-                                                        )
-                                                    ],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_fqn"),
-                                                    [
-                                                        Tree(
-                                                            Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "network")],
-                                                        ),
-                                                        Tree(
-                                                            Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "token0")],
                                                         ),
                                                     ],
                                                 ),
                                                 Tree(
                                                     Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "Testtoken0_Tx_01_TxPort_token0")],
+                                                    [Token("SIMPLE_NAME", "SampleNode_Service")],
                                                 ),
-                                                None,
                                                 Tree(
-                                                    Token("RULE", "fd_parameter_set"),
+                                                    Token("RULE", "fd_signal_send_port"),
                                                     [
+                                                        None,
+                                                        None,
                                                         Tree(
-                                                            Token("RULE", "fd_parameter"),
+                                                            Token("RULE", "fc_fqn"),
+                                                            [
+                                                                Tree(
+                                                                    Token("RULE", "fc_valid_id"),
+                                                                    [
+                                                                        Token(
+                                                                            "franca_fdepl__franca_fcdl__SIMPLE_NAME",
+                                                                            "Testtoken0_Tx_01_TxPort",
+                                                                        )
+                                                                    ],
+                                                                )
+                                                            ],
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fd_fqn"),
                                                             [
                                                                 Tree(
                                                                     Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "para139")],
+                                                                    [Token("SIMPLE_NAME", "network")],
                                                                 ),
                                                                 Tree(
-                                                                    Token("RULE", "fd_value"),
-                                                                    [
-                                                                        Tree(
-                                                                            Token("RULE", "string"),
-                                                                            [Token("ESCAPED_STRING", '"someValue"')],
-                                                                        )
-                                                                    ],
+                                                                    Token("RULE", "fd_valid_id"),
+                                                                    [Token("SIMPLE_NAME", "token0")],
                                                                 ),
                                                             ],
-                                                        )
-                                                    ],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_signal_mapping"),
-                                                    [
-                                                        Token("SIMPLE_NAME", "test_signal_1"),
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fd_valid_id"),
+                                                            [Token("SIMPLE_NAME", "Testtoken0_Tx_01_TxPort_token0")],
+                                                        ),
+                                                        None,
                                                         Tree(
                                                             Token("RULE", "fd_parameter_set"),
                                                             [
@@ -255,74 +234,79 @@ SVC_DEPL_FILE_TREE = Tree(
                                                                 )
                                                             ],
                                                         ),
-                                                    ],
-                                                ),
-                                            ],
-                                        ),
-                                        Tree(
-                                            Token("RULE", "fd_signal_receive_port"),
-                                            [
-                                                None,
-                                                None,
-                                                Tree(
-                                                    Token("RULE", "fc_fqn"),
-                                                    [
                                                         Tree(
-                                                            Token("RULE", "fc_valid_id"),
+                                                            Token("RULE", "fd_signal_mapping"),
                                                             [
-                                                                Token(
-                                                                    "franca_fdepl__franca_fcdl__SIMPLE_NAME",
-                                                                    "Testtoken0_Rx_01_RxPort",
-                                                                )
-                                                            ],
-                                                        )
-                                                    ],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_fqn"),
-                                                    [
-                                                        Tree(
-                                                            Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "network")],
-                                                        ),
-                                                        Tree(
-                                                            Token("RULE", "fd_valid_id"),
-                                                            [Token("SIMPLE_NAME", "token0")],
-                                                        ),
-                                                    ],
-                                                ),
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [Token("SIMPLE_NAME", "Testtoken0_Rx_01_RxPort_token0")],
-                                                ),
-                                                None,
-                                                Tree(
-                                                    Token("RULE", "fd_parameter_set"),
-                                                    [
-                                                        Tree(
-                                                            Token("RULE", "fd_parameter"),
-                                                            [
+                                                                Token("SIMPLE_NAME", "test_signal_1"),
                                                                 Tree(
-                                                                    Token("RULE", "fd_valid_id"),
-                                                                    [Token("SIMPLE_NAME", "para139")],
-                                                                ),
-                                                                Tree(
-                                                                    Token("RULE", "fd_value"),
+                                                                    Token("RULE", "fd_parameter_set"),
                                                                     [
                                                                         Tree(
-                                                                            Token("RULE", "string"),
-                                                                            [Token("ESCAPED_STRING", '"someValue"')],
+                                                                            Token("RULE", "fd_parameter"),
+                                                                            [
+                                                                                Tree(
+                                                                                    Token("RULE", "fd_valid_id"),
+                                                                                    [Token("SIMPLE_NAME", "para139")],
+                                                                                ),
+                                                                                Tree(
+                                                                                    Token("RULE", "fd_value"),
+                                                                                    [
+                                                                                        Tree(
+                                                                                            Token("RULE", "string"),
+                                                                                            [
+                                                                                                Token(
+                                                                                                    "ESCAPED_STRING",
+                                                                                                    '"someValue"',
+                                                                                                )
+                                                                                            ],
+                                                                                        )
+                                                                                    ],
+                                                                                ),
+                                                                            ],
                                                                         )
                                                                     ],
                                                                 ),
                                                             ],
-                                                        )
+                                                        ),
                                                     ],
                                                 ),
                                                 Tree(
-                                                    Token("RULE", "fd_pdu_mapping"),
+                                                    Token("RULE", "fd_signal_receive_port"),
                                                     [
-                                                        Token("SIMPLE_NAME", "test_pdu_1"),
+                                                        None,
+                                                        None,
+                                                        Tree(
+                                                            Token("RULE", "fc_fqn"),
+                                                            [
+                                                                Tree(
+                                                                    Token("RULE", "fc_valid_id"),
+                                                                    [
+                                                                        Token(
+                                                                            "franca_fdepl__franca_fcdl__SIMPLE_NAME",
+                                                                            "Testtoken0_Rx_01_RxPort",
+                                                                        )
+                                                                    ],
+                                                                )
+                                                            ],
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fd_fqn"),
+                                                            [
+                                                                Tree(
+                                                                    Token("RULE", "fd_valid_id"),
+                                                                    [Token("SIMPLE_NAME", "network")],
+                                                                ),
+                                                                Tree(
+                                                                    Token("RULE", "fd_valid_id"),
+                                                                    [Token("SIMPLE_NAME", "token0")],
+                                                                ),
+                                                            ],
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fd_valid_id"),
+                                                            [Token("SIMPLE_NAME", "Testtoken0_Rx_01_RxPort_token0")],
+                                                        ),
+                                                        None,
                                                         Tree(
                                                             Token("RULE", "fd_parameter_set"),
                                                             [
@@ -349,6 +333,40 @@ SVC_DEPL_FILE_TREE = Tree(
                                                                         ),
                                                                     ],
                                                                 )
+                                                            ],
+                                                        ),
+                                                        Tree(
+                                                            Token("RULE", "fd_pdu_mapping"),
+                                                            [
+                                                                Token("SIMPLE_NAME", "test_pdu_1"),
+                                                                Tree(
+                                                                    Token("RULE", "fd_parameter_set"),
+                                                                    [
+                                                                        Tree(
+                                                                            Token("RULE", "fd_parameter"),
+                                                                            [
+                                                                                Tree(
+                                                                                    Token("RULE", "fd_valid_id"),
+                                                                                    [Token("SIMPLE_NAME", "para139")],
+                                                                                ),
+                                                                                Tree(
+                                                                                    Token("RULE", "fd_value"),
+                                                                                    [
+                                                                                        Tree(
+                                                                                            Token("RULE", "string"),
+                                                                                            [
+                                                                                                Token(
+                                                                                                    "ESCAPED_STRING",
+                                                                                                    '"someValue"',
+                                                                                                )
+                                                                                            ],
+                                                                                        )
+                                                                                    ],
+                                                                                ),
+                                                                            ],
+                                                                        )
+                                                                    ],
+                                                                ),
                                                             ],
                                                         ),
                                                     ],
@@ -356,7 +374,7 @@ SVC_DEPL_FILE_TREE = Tree(
                                             ],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],

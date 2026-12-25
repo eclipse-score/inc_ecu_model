@@ -182,17 +182,18 @@ FRAME_DEPL_FILE_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_frame"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -509,7 +510,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                             ],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -520,17 +521,18 @@ FRAME_DEPL_FILE_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_pdu"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fs_fqn"),
                                             [
@@ -543,7 +545,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                         Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "pdu1_token0")]),
                                         None,
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -554,17 +556,18 @@ FRAME_DEPL_FILE_TREE = Tree(
                         Tree(
                             Token("RULE", "fd_pdu_related_root_element"),
                             [
+                                None,
+                                None,
+                                Tree(
+                                    Token("RULE", "fd_fqn"),
+                                    [
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
+                                        Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
+                                    ],
+                                ),
                                 Tree(
                                     Token("RULE", "fd_pdu_triggering"),
                                     [
-                                        None,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "network")]),
-                                                Tree(Token("RULE", "fd_valid_id"), [Token("SIMPLE_NAME", "token0")]),
-                                            ],
-                                        ),
                                         Tree(
                                             Token("RULE", "fd_fqn"),
                                             [
@@ -579,7 +582,7 @@ FRAME_DEPL_FILE_TREE = Tree(
                                             [Token("SIMPLE_NAME", "pdu1_token0_Triggering")],
                                         ),
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],

@@ -80,6 +80,8 @@ def _franca_parse_impl(ctx):
     if ctx.attr.interface_depl_only:
         args.add("--interface-depl-only")
     args.add_all(ctx.files.model_pickles, before_each = "--model-pickles")
+    if ctx.attr.pdu_enabled:
+        args.add("--pdu_enabled")
     args.add("--output", output)
 
     inputs = srcs + deps + [manifest]
@@ -112,6 +114,7 @@ _franca_parse = rule(
             doc = "One model registry pickle input; interface_depl_only requires a FIDL design graph.",
         ),
         "need_preprocessor": attr.bool(default = False),
+        "pdu_enabled": attr.bool(default = False),
         "srcs": attr.label_list(allow_files = True, mandatory = True),
         "_parser_runner": attr.label(
             default = Label("//score/parsers/franca_parser:franca_model_parser_runner"),
@@ -121,7 +124,7 @@ _franca_parse = rule(
     },
 )
 
-def franca_parse(name, srcs, deps = [], defined = [], need_preprocessor = False, import_uri_prefixes = [], interface_design_only = False, interface_depl_only = False, model_pickles = [], **kwargs):
+def franca_parse(name, srcs, deps = [], defined = [], need_preprocessor = False, import_uri_prefixes = [], interface_design_only = False, interface_depl_only = False, model_pickles = [], pdu_enabled = False, **kwargs):
     """Create a Franca parsing action whose output is a registry pickle."""
     _franca_parse(
         name = name,
@@ -132,6 +135,7 @@ def franca_parse(name, srcs, deps = [], defined = [], need_preprocessor = False,
         interface_design_only = interface_design_only,
         model_pickles = model_pickles,
         need_preprocessor = need_preprocessor,
+        pdu_enabled = pdu_enabled,
         import_uri_prefixes = import_uri_prefixes,
         **kwargs
     )

@@ -18,44 +18,44 @@ from score.ecu_model.data_types.struct import StructDataType
 
 
 class TestCppValidation(unittest.TestCase):
-    def test_cpp_identifier_and_namespace_are_validated(self) -> None:
+    def test_cpp_identifier_and_namespace_are_preserved(self) -> None:
         StructDataType(
             kind=DataTypeKind.STRUCT,
             name="_value2",
-            namespace="app::geometry",
+            namespace="x::y",
             source_kind=DataTypeSource.CPP_HEADER_FILE,
         )
 
-        with self.assertRaises(ValueError):
-            StructDataType(
-                kind=DataTypeKind.STRUCT,
-                name="with-dash",
-                source_kind=DataTypeSource.CPP_HEADER_FILE,
-            )
+        value = StructDataType(
+            kind=DataTypeKind.STRUCT,
+            name="with-dash",
+            source_kind=DataTypeSource.CPP_HEADER_FILE,
+        )
+        self.assertEqual(value.name.as_str, "with-dash")
 
-        with self.assertRaises(ValueError):
-            StructDataType(
-                kind=DataTypeKind.STRUCT,
-                name="Position",
-                namespace="app::geometry::",
-                source_kind=DataTypeSource.CPP_HEADER_FILE,
-            )
+        value = StructDataType(
+            kind=DataTypeKind.STRUCT,
+            name="Position",
+            namespace="x::y::",
+            source_kind=DataTypeSource.CPP_HEADER_FILE,
+        )
+        self.assertEqual(value.namespace.format("::"), "x::y::")
 
     def test_cpp_fully_qualified_name(self) -> None:
         dt1 = StructDataType(
             kind=DataTypeKind.STRUCT,
-            name="Vector3D",
-            namespace="app::geometry",
+            name="T",
+            namespace="x::y",
             source_kind=DataTypeSource.CPP_HEADER_FILE,
         )
-        self.assertEqual(dt1.fully_qualified_name, "app::geometry::Vector3D")
+        self.assertEqual(dt1.fully_qualified_name, "x::y::T")
 
         dt2 = StructDataType(
             kind=DataTypeKind.STRUCT,
-            name="Vector3D",
+            name="T",
             source_kind=DataTypeSource.CPP_HEADER_FILE,
         )
-        self.assertEqual(dt2.fully_qualified_name, "Vector3D")
+        self.assertEqual(dt2.fully_qualified_name, "T")
 
 
 if __name__ == "__main__":

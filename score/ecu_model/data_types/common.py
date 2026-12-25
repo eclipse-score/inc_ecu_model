@@ -86,6 +86,10 @@ class DataTypeBase(RegisteredModelElement):
         default_factory=dict,
         description="Deployment properties aggregated from all communication bindings using this data type",
     )
+    explicit_deployment_properties: set[str] = Field(
+        default_factory=set,
+        description="Names of explicitly assigned deployment properties, independent of communication binding",
+    )
 
     def model_post_init(self, context: Any, /) -> None:
         """Reject direct instantiation of the abstract base type."""

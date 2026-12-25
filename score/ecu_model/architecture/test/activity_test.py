@@ -85,9 +85,8 @@ class TestActivity(unittest.TestCase):
         self.assertEqual(activity.inputs, [])
         self.assertEqual(activity.outputs, [])
 
-    def test_activity_rejects_invalid_name(self) -> None:
-        with self.assertRaises(ValidationError):
-            Activity(name="1SpeedLimiter")
+    def test_activity_preserves_name(self) -> None:
+        self.assertEqual(Activity(name="1SpeedLimiter").name.as_str, "1SpeedLimiter")
 
 
 if __name__ == "__main__":

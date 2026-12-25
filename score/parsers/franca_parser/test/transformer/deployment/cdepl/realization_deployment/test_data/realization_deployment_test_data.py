@@ -42,10 +42,6 @@ VALID_FDEPL_FILE = FDEPLFileModel(
     namespace=DUMMY_NAMESPACE,
 )
 
-VALID_CURRENT_SERVICE_DEPLOYMENT = ServiceDeployment(
-    name=ValidIdentifier(root="TestApplicationDeployment"),
-)
-
 VALID_IMPORTED_SERVICE_DEPLOYMENT = ServiceDeployment(
     name=ValidIdentifier(root="NodeBlackboxDeployment"),
 )
@@ -87,6 +83,13 @@ TRANSFORMED_REALIZATION_FILE = FCDLFile(
     namespace=DUMMY_NAMESPACE,
     realizations=[VALID_REALIZATION],
     components=[],
+)
+
+VALID_CURRENT_SERVICE_DEPLOYMENT = ServiceDeployment(
+    name=ValidIdentifier(root="TestApplicationDeployment"),
+    target=VALID_DEVICE_COMPONENT,
+    prototype=VALID_PROTOTYPE_DEVICE_DEPLOYMENT,
+    specification=TRANSFORMED_ARCH_SPEC_FILE.specifications[0],
 )
 
 TRANSFORMED_DEVICE_COMPONENT_FILE = FCDLFile(
@@ -335,20 +338,26 @@ VALID_REALIZATION_DEPL_WITH_FQN_WHTBOX_TREE = Tree(
                     Token("RULE", "fd_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_general"),
                             [
+                                None,
+                                None,
+                                VALID_SPEC_TREE,
                                 Tree(
-                                    Token("RULE", "fd_realization"),
+                                    Token("RULE", "fd_overwritable_root_element"),
                                     [
-                                        None,
-                                        VALID_SPEC_TREE,
-                                        VALID_DEVICE_COMP_TREE,
-                                        VALID_REALIZATION_DEPL_NAME_TREE,
-                                        VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_SERVICE_TREE,
+                                        Tree(
+                                            Token("RULE", "fd_realization"),
+                                            [
+                                                VALID_DEVICE_COMP_TREE,
+                                                VALID_REALIZATION_DEPL_NAME_TREE,
+                                                VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_SERVICE_TREE,
+                                            ],
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -369,46 +378,52 @@ VALID_REALIZATION_DEPL_WITH_UQN_WHTBOX_TREE = Tree(
                     Token("RULE", "fd_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_general"),
                             [
+                                None,
+                                None,
                                 Tree(
-                                    Token("RULE", "fd_realization"),
+                                    Token("RULE", "fd_fqn"),
                                     [
-                                        None,
                                         Tree(
-                                            Token("RULE", "fd_fqn"),
+                                            Token("RULE", "fd_valid_id"),
                                             [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [
-                                                        Token(
-                                                            "SIMPLE_NAME",
-                                                            "test_deployment",
-                                                        )
-                                                    ],
+                                                Token(
+                                                    "SIMPLE_NAME",
+                                                    "test_deployment",
                                                 )
                                             ],
                                         ),
-                                        VALID_DEVICE_COMP_TREE,
-                                        VALID_REALIZATION_DEPL_NAME_TREE,
-                                        VALID_WHTBOX_WITH_UNQUALIFIED_NAME_TREE,
-                                        Tree(
-                                            Token("RULE", "fd_fqn"),
-                                            [
-                                                Tree(
-                                                    Token("RULE", "fd_valid_id"),
-                                                    [
-                                                        Token(
-                                                            "SIMPLE_NAME",
-                                                            "NodeBlackboxDeployment",
-                                                        )
-                                                    ],
-                                                )
-                                            ],
-                                        ),
-                                        VALID_SERVICE_TREE,
                                     ],
-                                )
+                                ),
+                                Tree(
+                                    Token("RULE", "fd_overwritable_root_element"),
+                                    [
+                                        Tree(
+                                            Token("RULE", "fd_realization"),
+                                            [
+                                                VALID_DEVICE_COMP_TREE,
+                                                VALID_REALIZATION_DEPL_NAME_TREE,
+                                                VALID_WHTBOX_WITH_UNQUALIFIED_NAME_TREE,
+                                                Tree(
+                                                    Token("RULE", "fd_fqn"),
+                                                    [
+                                                        Tree(
+                                                            Token("RULE", "fd_valid_id"),
+                                                            [
+                                                                Token(
+                                                                    "SIMPLE_NAME",
+                                                                    "NodeBlackboxDeployment",
+                                                                )
+                                                            ],
+                                                        )
+                                                    ],
+                                                ),
+                                                VALID_SERVICE_TREE,
+                                            ],
+                                        ),
+                                    ],
+                                ),
                             ],
                         )
                     ],
@@ -429,19 +444,25 @@ INVALID_REALIZATION_DEPL_WITHOUT_WHTBOX_TREE = Tree(
                     Token("RULE", "fd_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_general"),
                             [
+                                None,
+                                None,
+                                VALID_SPEC_TREE,
                                 Tree(
-                                    Token("RULE", "fd_realization"),
+                                    Token("RULE", "fd_overwritable_root_element"),
                                     [
-                                        None,
-                                        VALID_SPEC_TREE,
-                                        VALID_DEVICE_COMP_TREE,
-                                        VALID_REALIZATION_DEPL_NAME_TREE,
-                                        VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_SERVICE_TREE,
+                                        Tree(
+                                            Token("RULE", "fd_realization"),
+                                            [
+                                                VALID_DEVICE_COMP_TREE,
+                                                VALID_REALIZATION_DEPL_NAME_TREE,
+                                                VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_SERVICE_TREE,
+                                            ],
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -495,20 +516,26 @@ INVALID_REALIZATION_DEPL_WITH_WHTBOX_NO_TARGET_TREE = Tree(
                     Token("RULE", "fd_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_general"),
                             [
+                                None,
+                                None,
+                                VALID_SPEC_TREE,
                                 Tree(
-                                    Token("RULE", "fd_realization"),
+                                    Token("RULE", "fd_overwritable_root_element"),
                                     [
-                                        None,
-                                        VALID_SPEC_TREE,
-                                        VALID_DEVICE_COMP_TREE,
-                                        VALID_REALIZATION_DEPL_NAME_TREE,
-                                        INVALID_WHTBOX_HAS_NO_TARGET_TREE,
-                                        VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_SERVICE_TREE,
+                                        Tree(
+                                            Token("RULE", "fd_realization"),
+                                            [
+                                                VALID_DEVICE_COMP_TREE,
+                                                VALID_REALIZATION_DEPL_NAME_TREE,
+                                                INVALID_WHTBOX_HAS_NO_TARGET_TREE,
+                                                VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_SERVICE_TREE,
+                                            ],
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -529,20 +556,26 @@ INVALID_REALIZATION_DEPL_WITH_SPEC_NO_TARGET_TREE = Tree(
                     Token("RULE", "fd_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_general"),
                             [
+                                None,
+                                None,
+                                INVALID_SPEC_WITH_NO_TARGET_TREE,
                                 Tree(
-                                    Token("RULE", "fd_realization"),
+                                    Token("RULE", "fd_overwritable_root_element"),
                                     [
-                                        None,
-                                        INVALID_SPEC_WITH_NO_TARGET_TREE,
-                                        VALID_DEVICE_COMP_TREE,
-                                        VALID_REALIZATION_DEPL_NAME_TREE,
-                                        VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_SERVICE_TREE,
+                                        Tree(
+                                            Token("RULE", "fd_realization"),
+                                            [
+                                                VALID_DEVICE_COMP_TREE,
+                                                VALID_REALIZATION_DEPL_NAME_TREE,
+                                                VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_SERVICE_TREE,
+                                            ],
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -563,20 +596,26 @@ INVALID_REALIZATION_DEPL_WITH_NO_DEVICE_COMP_TREE = Tree(
                     Token("RULE", "fd_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_general"),
                             [
+                                None,
+                                None,
+                                VALID_SPEC_TREE,
                                 Tree(
-                                    Token("RULE", "fd_realization"),
+                                    Token("RULE", "fd_overwritable_root_element"),
                                     [
-                                        None,
-                                        VALID_SPEC_TREE,
-                                        INVALID_DEVICE_COMP_TREE,
-                                        VALID_REALIZATION_DEPL_NAME_TREE,
-                                        VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_SERVICE_TREE,
+                                        Tree(
+                                            Token("RULE", "fd_realization"),
+                                            [
+                                                INVALID_DEVICE_COMP_TREE,
+                                                VALID_REALIZATION_DEPL_NAME_TREE,
+                                                VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_SERVICE_TREE,
+                                            ],
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],
@@ -597,20 +636,26 @@ INVALID_REALIZATION_DEPL_WITH_SVC_DEPL_NO_TARGET_TREE = Tree(
                     Token("RULE", "fd_definition"),
                     [
                         Tree(
-                            Token("RULE", "fd_overwritable_root_element"),
+                            Token("RULE", "fd_general"),
                             [
+                                None,
+                                None,
+                                VALID_SPEC_TREE,
                                 Tree(
-                                    Token("RULE", "fd_realization"),
+                                    Token("RULE", "fd_overwritable_root_element"),
                                     [
-                                        None,
-                                        VALID_SPEC_TREE,
-                                        VALID_DEVICE_COMP_TREE,
-                                        VALID_REALIZATION_DEPL_NAME_TREE,
-                                        VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
-                                        INVALID_SERVICE_TREE,
+                                        Tree(
+                                            Token("RULE", "fd_realization"),
+                                            [
+                                                VALID_DEVICE_COMP_TREE,
+                                                VALID_REALIZATION_DEPL_NAME_TREE,
+                                                VALID_WHTBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                VALID_BLKBOX_WITH_FULL_QUALIFIED_NAME_TREE,
+                                                INVALID_SERVICE_TREE,
+                                            ],
+                                        )
                                     ],
-                                )
+                                ),
                             ],
                         )
                     ],

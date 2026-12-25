@@ -26,6 +26,8 @@ from score.ecu_model.data_types.identifier import Identifier, QualifiedName, Sel
 from score.ecu_model.model import ModelElement, RegisteredModelElement
 from score.ecu_model.model_category import ModelCategory
 
+EVENT_GROUP_REF_PREFIX = "event_groups#"
+
 _DeploymentPropertyMap = (
     dict[str, object] | dict[Identifier, dict[str, object]] | dict[SelectableIdentifier, dict[str, object]]
 )
@@ -78,6 +80,10 @@ class InterfaceDefinition(ModelElement):
     attributes: dict[Identifier, Attribute] = Field(default_factory=dict)
     methods: dict[SelectableIdentifier, Method] = Field(default_factory=dict)
     datatypes: list[DataTypeBase] = Field(default_factory=list)
+    explicit_deployment_properties: set[str] = Field(
+        default_factory=set,
+        description="Names of explicitly assigned deployment properties, independent of communication binding",
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -129,7 +135,6 @@ class ServiceInterface(RegisteredModelElement):
         "inputs": "inputs#arguments",
         "outputs": "outputs#arguments",
     }
-    _EVENT_GROUP_REF_PREFIX: ClassVar[str] = "event_groups#"
 
     @model_validator(mode="before")
     @classmethod
@@ -186,7 +191,7 @@ class ServiceInterface(RegisteredModelElement):
             name: value
             for name, value in member_properties.items()
             if name not in ServiceInterface._ARGUMENT_PARAM_SET_KEYS.values()
-            and not name.startswith(ServiceInterface._EVENT_GROUP_REF_PREFIX)
+            and not name.startswith(EVENT_GROUP_REF_PREFIX)
         }
 
     @staticmethod
@@ -205,9 +210,9 @@ class ServiceInterface(RegisteredModelElement):
     def _event_group_refs(cls, member_properties: dict[str, object]) -> dict[str, list[str]]:
         """Return event-group names grouped by specification."""
         return {
-            key.removeprefix(cls._EVENT_GROUP_REF_PREFIX): list(value)
+            key.removeprefix(EVENT_GROUP_REF_PREFIX): list(value)
             for key, value in member_properties.items()
-            if key.startswith(cls._EVENT_GROUP_REF_PREFIX) and isinstance(value, dict)
+            if key.startswith(EVENT_GROUP_REF_PREFIX) and isinstance(value, dict)
         }
 
     def get_method_param_set(self, name: SelectableIdentifier) -> dict[str, object]:

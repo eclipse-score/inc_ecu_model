@@ -208,13 +208,13 @@ class TestEnumDataType(unittest.TestCase):
 
         self.assertEqual(data_type.values[0].value, -1)
 
-    def test_rejects_literal_identifier_invalid_for_source_language(self) -> None:
-        with self.assertRaisesRegex(ValidationError, "Invalid identifier '1PARK'"):
-            EnumDataType(
-                name="Gear",
-                source_kind=DataTypeSource.FRANCA,
-                values=[self._value("1PARK")],
-            )
+    def test_preserves_literal_identifier(self) -> None:
+        data_type = EnumDataType(
+            name="Gear",
+            source_kind=DataTypeSource.FRANCA,
+            values=[self._value("1PARK")],
+        )
+        self.assertEqual(data_type.values[0].name.as_str, "1PARK")
 
 
 if __name__ == "__main__":

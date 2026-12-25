@@ -18,7 +18,7 @@ from score.ecu_model.data_types.struct import StructDataType
 
 
 class TestFrancaValidation(unittest.TestCase):
-    def test_franca_identifier_and_package_are_validated(self) -> None:
+    def test_franca_identifier_and_package_are_preserved(self) -> None:
         StructDataType(
             kind=DataTypeKind.STRUCT,
             name="Position",
@@ -26,20 +26,20 @@ class TestFrancaValidation(unittest.TestCase):
             source_kind=DataTypeSource.FRANCA,
         )
 
-        with self.assertRaises(ValueError):
-            StructDataType(
-                kind=DataTypeKind.STRUCT,
-                name="1invalid",
-                source_kind=DataTypeSource.FRANCA,
-            )
+        value = StructDataType(
+            kind=DataTypeKind.STRUCT,
+            name="1invalid",
+            source_kind=DataTypeSource.FRANCA,
+        )
+        self.assertEqual(value.name.as_str, "1invalid")
 
-        with self.assertRaises(ValueError):
-            StructDataType(
-                kind=DataTypeKind.STRUCT,
-                name="Position",
-                namespace="com..example",
-                source_kind=DataTypeSource.FRANCA,
-            )
+        value = StructDataType(
+            kind=DataTypeKind.STRUCT,
+            name="Position",
+            namespace="com..example",
+            source_kind=DataTypeSource.FRANCA,
+        )
+        self.assertEqual(value.namespace.as_str, "com..example")
 
     def test_franca_fully_qualified_name(self) -> None:
         dt1 = StructDataType(

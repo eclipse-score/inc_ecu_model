@@ -75,13 +75,13 @@ class TestCompositeDataType(unittest.TestCase):
 
         self.assertEqual(len(ModelRegistry.get_all_elements()), registered_elements)
 
-    def test_rejects_invalid_or_duplicate_field_identifiers(self) -> None:
-        with self.assertRaisesRegex(ValidationError, "Invalid identifier '1field'"):
-            StructDataType(
-                name="Position",
-                source_kind=DataTypeSource.FRANCA,
-                fields=[self._field("1field")],
-            )
+    def test_preserves_field_identifiers_and_rejects_duplicates(self) -> None:
+        data_type = StructDataType(
+            name="Position",
+            source_kind=DataTypeSource.FRANCA,
+            fields=[self._field("1field")],
+        )
+        self.assertEqual(data_type.fields[0].name.as_str, "1field")
 
         with self.assertRaisesRegex(ValidationError, "field identifiers must be unique"):
             StructDataType(

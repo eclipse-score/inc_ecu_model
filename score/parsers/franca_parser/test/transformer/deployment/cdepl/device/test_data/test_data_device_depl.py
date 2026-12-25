@@ -76,7 +76,7 @@ AEP_GROUP_DEPL_NAME = ValidIdentifier(root="SampleEndpointGroup")
 AEP_GROUP_DEPL_FQN = FullyQualifiedName(root=[AEP_GROUP_DEPL_NAME])
 AEP_GROUP_DEPL_PARAM_SET = [
     DeploymentParameter(name=ValidIdentifier(root="para119"), value=ValidIdentifier(root="value01")),
-    DeploymentParameter(name=ValidIdentifier(root="para120"), value="'234.234.234.234'"),
+    DeploymentParameter(name=ValidIdentifier(root="para120"), value="234.234.234.234"),
     DeploymentParameter(name=ValidIdentifier(root="para121"), value=31338),
 ]
 AEP_GROUP_DEPL = AEpGroupDeployment(
@@ -90,7 +90,7 @@ NWEP_DEPL = NetworkEndpointDeployment(
         ApplicationEndpointDeployment(aep_group=AEP_GROUP_DEPL, bindings=[BindPortDeployment(port=PORT_DEPL)])
     ],
 )
-NWEP_DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="para107"), value='"127.0.0.1"')]
+NWEP_DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="para107"), value="127.0.0.1")]
 AEP_DEPL_PARAM_SET = [DeploymentParameter(name=ValidIdentifier(root="para108"), value=12)]
 AEP_DEPL = ApplicationEndpointDeployment(
     container=NWEP_DEPL,

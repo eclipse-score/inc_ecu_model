@@ -77,7 +77,7 @@ def test_signal_depl_transform_success(signal_deployment_transformer_fixture):
     assert len(signal_deployment.parameter_set) == 1
     assert isinstance(signal_deployment.parameter_set[0], DeploymentParameter)
     assert signal_deployment.parameter_set[0].name.as_str == "para126"
-    assert signal_deployment.parameter_set[0].value == '"signal_value"'
+    assert signal_deployment.parameter_set[0].value == "signal_value"
 
     assert len(signal_deployment.activations) == 1
     active_partial_network_set = signal_deployment.activations[0]

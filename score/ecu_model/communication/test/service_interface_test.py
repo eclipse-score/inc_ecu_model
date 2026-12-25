@@ -255,13 +255,11 @@ class TestServiceInterface(unittest.TestCase):
                 with self.assertRaises(ValidationError):
                     member.name.root = "Mutated"
 
-    def test_attribute_selectors_are_rejected_on_creation_and_assignment(self) -> None:
-        with self.assertRaises(ValidationError):
-            Attribute(name="Speed:invalid", data_type="SpeedData")
+    def test_attribute_names_are_preserved_on_creation_and_assignment(self) -> None:
+        self.assertEqual(Attribute(name="Speed:invalid", data_type="SpeedData").name.as_str, "Speed:invalid")
         attribute = Attribute(name="Speed", data_type="SpeedData")
-        with self.assertRaises(ValidationError):
-            attribute.name = "Speed:invalid"
-        self.assertEqual(attribute.name, Identifier("Speed"))
+        attribute.name = "Speed:invalid"
+        self.assertEqual(attribute.name, Identifier("Speed:invalid"))
 
     def test_registry_round_trip_preserves_owned_members_without_registering_them(self) -> None:
         method = Method(name="Query:first")

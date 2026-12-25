@@ -1,0 +1,3 @@
+package example.deployment
+import example.units.* from "pdu_units.fsdl"
+partial_networks SampleNetworks { partial_network_basic SAMPLE_ON=2 }
