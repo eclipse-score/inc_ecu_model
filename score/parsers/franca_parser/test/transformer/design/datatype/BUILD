@@ -36,6 +36,7 @@ py_test(
     deps = [
         "//score/parsers/franca_parser",
         "//score/parsers/franca_parser/test:input_groups",
+        "//score/parsers/franca_parser/transformer:transformer_utils",
     ],
 )
 

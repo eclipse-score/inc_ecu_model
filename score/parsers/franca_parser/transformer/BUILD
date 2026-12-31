@@ -14,6 +14,16 @@
 load("@rules_python//python:defs.bzl", "py_library")
 
 py_library(
+    name = "transformer_utils",
+    srcs = ["transformer_utils.py"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//score/ecu_model/data_types",
+        "//score/parsers/franca_parser/model",
+    ],
+)
+
+py_library(
     name = "transformer",
     srcs = [
         "__init__.py",
@@ -32,6 +42,7 @@ py_library(
         "//score/parsers/franca_parser:__subpackages__",
     ],
     deps = [
+        ":transformer_utils",
         "//score/ecu_model:common",
         "//score/ecu_model:parsed_file_graph",
         "//score/ecu_model/communication",
