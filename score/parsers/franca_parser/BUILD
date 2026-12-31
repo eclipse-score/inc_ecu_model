@@ -35,7 +35,11 @@ py_library(
     ],
     deps = [
         ":deployment_property_applier",
+        "//score/ecu_model",
+        "//score/ecu_model/architecture",
         "//score/ecu_model/communication",
+        "//score/ecu_model/data_types",
+        "//score/parsers/franca_parser/model",
     ],
 )
 

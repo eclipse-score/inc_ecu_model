@@ -11,6 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
+import json
 import unittest
 from datetime import timedelta
 
@@ -20,7 +21,7 @@ from score.ecu_model.architecture.activity import Activity
 from score.ecu_model.architecture.application import Application
 from score.ecu_model.architecture.chain import Chain, ChainNode
 from score.ecu_model.architecture.ecu import Ecu
-from score.ecu_model.data_types.identifier import QualifiedName
+from score.ecu_model.data_types.identifier import Identifier, QualifiedName
 from score.ecu_model.model import ModelRegistry
 
 
@@ -52,13 +53,55 @@ class TestEcu(unittest.TestCase):
         self.assertEqual(ecu.fully_qualified_name, "AdpEcu")
         self.assertEqual(ecu.deployment_properties, {})
 
-    def test_ecu_requires_at_least_one_application(self) -> None:
-        with self.assertRaises(ValidationError):
-            Ecu(name="AdpEcu", applications=[])
+    def test_ecu_allows_no_applications(self) -> None:
+        ecu = Ecu(name="AdpEcu", applications=[])
+
+        self.assertEqual(ecu.applications, [])
+
+    def test_ecu_is_registered_and_serializable_without_applications(self) -> None:
+        ecu = Ecu(name="AdpEcu", applications=[], deployment_properties={"AgingRequiresTestedCycle": True})
+
+        self.assertEqual(ModelRegistry.get_all_ecus(), {ecu.id: ecu})
+        serialized = ModelRegistry.serialize()
+        ModelRegistry.elements.clear()
+        self.assertEqual(ModelRegistry.deserialize(serialized, validate_model=True), 1)
+
+        restored = next(iter(ModelRegistry.get_all_ecus().values()))
+        self.assertEqual(restored.fully_qualified_name, ecu.fully_qualified_name)
+        self.assertEqual(restored.deployment_properties, ecu.deployment_properties)
 
     def test_ecu_rejects_duplicate_application_names(self) -> None:
+        existing = Ecu(name="AdpEcu", applications=[])
         with self.assertRaises(ValidationError):
             Ecu(name="AdpEcu", applications=[self._application(), self._application()])
+        self.assertEqual(ModelRegistry.get_all_ecus(), {existing.id: existing})
+
+    def test_ecu_model_validate_does_not_register_invalid_ecu(self) -> None:
+        application = self._application()
+        with self.assertRaises(ValidationError):
+            Ecu.model_validate({"name": "AdpEcu", "applications": [application, application]})
+        self.assertEqual(ModelRegistry.get_all_ecus(), {})
+
+        data = {"name": "AdpEcu", "applications": [application.model_dump(mode="json")] * 2}
+        with self.assertRaises(ValidationError):
+            Ecu.model_validate_json(json.dumps(data))
+        self.assertEqual(ModelRegistry.get_all_ecus(), {})
+
+    def test_model_construct_checks_ecu_invariants_before_registration(self) -> None:
+        application = self._application()
+        with self.assertRaisesRegex(ValueError, "application names must be unique"):
+            Ecu.model_construct(name=Identifier("Invalid"), applications=[application, application])
+        self.assertEqual(ModelRegistry.get_all_ecus(), {})
+
+        valid = Ecu.model_construct(name=Identifier("Valid"), applications=[])
+        self.assertIs(ModelRegistry.get_all_ecus()[valid.id], valid)
+
+    def test_ecu_still_validates_application_assignment(self) -> None:
+        application = self._application()
+        ecu = Ecu(name="AdpEcu", applications=[application])
+
+        with self.assertRaises(ValidationError):
+            ecu.applications = [application, application]
 
     def test_ecu_accepts_applications_with_equal_names_in_different_namespaces(self) -> None:
         driving = Application(
@@ -120,6 +163,7 @@ class TestEcuChains(unittest.TestCase):
                 chains=[self._chain("FastChain", sensing), self._chain("SlowChain", sensing)],
             )
         self.assertIn("is part of multiple chains", str(context.exception))
+        self.assertEqual(ModelRegistry.get_all_ecus(), {})
 
     def test_ecu_rejects_a_chain_referencing_a_foreign_application(self) -> None:
         deployed = Application(name="SensingApp", activities=[Activity(name="Sensor")])
@@ -128,6 +172,7 @@ class TestEcuChains(unittest.TestCase):
         with self.assertRaises(ValidationError) as context:
             Ecu(name="AdpEcu", applications=[deployed], chains=[self._chain("SlowChain", foreign)])
         self.assertIn("which is not deployed on this ECU", str(context.exception))
+        self.assertEqual(ModelRegistry.get_all_ecus(), {})
 
     def test_ecu_rejects_duplicate_chain_names(self) -> None:
         sensing = Application(name="SensingApp", activities=[Activity(name="Sensor")])
@@ -140,6 +185,7 @@ class TestEcuChains(unittest.TestCase):
                 chains=[self._chain("FastChain", sensing), self._chain("FastChain", planning)],
             )
         self.assertIn("chain names must be unique", str(context.exception))
+        self.assertEqual(ModelRegistry.get_all_ecus(), {})
 
 
 if __name__ == "__main__":

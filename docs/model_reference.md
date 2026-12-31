@@ -242,7 +242,7 @@ Return the dot-separated chain name.
 
 Inherits from [`RegisteredModelElement`](#registeredmodelelement).
 
-A deployment target grouping the applications that run on it.
+A deployment target optionally grouping the applications that run on it.
 
 **Fields**
 
@@ -261,6 +261,12 @@ A deployment target grouping the applications that run on it.
 | `_validate_property_names` | field, after | `deployment_properties` | Validates `deployment_properties`. |
 | `_validate_unique_application_names` | model, after | _the whole model_ | Validates the model as a whole. |
 | `_validate_chains` | model, after | _the whole model_ | Validates the model as a whole. |
+
+#### `model_post_init(self, context: 'object', /) -> 'None'`
+
+_method_
+
+Check ECU invariants before the superclass registers the instance.
 
 #### `fully_qualified_name`
 
@@ -1055,6 +1061,12 @@ _classmethod_
 
 Return a snapshot of registered parsed file graphs.
 
+#### `get_all_ecus(cls) -> 'dict[UUID, Ecu]'`
+
+_classmethod_
+
+Return a snapshot of registered ECUs.
+
 #### `serialize(cls) -> 'bytes'`
 
 _classmethod_
@@ -1116,3 +1128,4 @@ Categories supported by the model registry.
 | `DATA_TYPES` | `'data_types'` |
 | `SERVICE_INTERFACES` | `'service_interfaces'` |
 | `PARSED_FILE_GRAPHS` | `'parsed_file_graphs'` |
+| `ECUS` | `'ecus'` |

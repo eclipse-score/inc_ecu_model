@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
 from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
@@ -21,10 +22,13 @@ from score.ecu_model.architecture.application import Application
 from score.ecu_model.architecture.chain import Chain
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName
 from score.ecu_model.model import RegisteredModelElement
+from score.ecu_model.model_category import ModelCategory
 
 
 class Ecu(RegisteredModelElement):
-    """A deployment target grouping the applications that run on it."""
+    """A deployment target optionally grouping the applications that run on it."""
+
+    category: ClassVar[ModelCategory] = ModelCategory.ECUS
 
     name: Identifier = Field(description="Identifier of the ECU, unique within the owning system")
     namespace: QualifiedName = Field(
@@ -32,7 +36,6 @@ class Ecu(RegisteredModelElement):
         description="Namespace in which the ECU is declared",
     )
     applications: list[Application] = Field(
-        min_length=1,
         description="Applications deployed on this ECU",
     )
     chains: list[Chain] = Field(
@@ -43,6 +46,12 @@ class Ecu(RegisteredModelElement):
         default_factory=dict,
         description="Deployment metadata attached to this ECU",
     )
+
+    def model_post_init(self, context: object, /) -> None:
+        """Check ECU invariants before the superclass registers the instance."""
+        self._validate_unique_application_names()
+        self._validate_chains()
+        super().model_post_init(context)
 
     @field_validator("deployment_properties")
     @classmethod
