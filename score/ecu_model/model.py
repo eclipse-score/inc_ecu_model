@@ -26,6 +26,7 @@ from pydantic import (
 from score.ecu_model.model_category import ModelCategory
 
 if TYPE_CHECKING:
+    from score.ecu_model.architecture.ecu import Ecu
     from score.ecu_model.communication.binding import NetworkKind
     from score.ecu_model.communication.service_interface import ServiceInterface
     from score.ecu_model.data_types.common import DataTypeBase
@@ -100,6 +101,12 @@ class ModelRegistry:
     def get_all_parsed_file_graphs(cls) -> dict[UUID, RegisteredModelElement]:
         """Return a snapshot of registered parsed file graphs."""
         elements = cls.elements.get(ModelCategory.PARSED_FILE_GRAPHS.value, {})
+        return dict(elements)
+
+    @classmethod
+    def get_all_ecus(cls) -> dict[UUID, Ecu]:
+        """Return a snapshot of registered ECUs."""
+        elements = cls.elements.get(ModelCategory.ECUS.value, {})
         return dict(elements)
 
     @classmethod

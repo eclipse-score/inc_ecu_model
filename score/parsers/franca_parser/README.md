@@ -20,6 +20,9 @@ graph.transform_files()
 ```
 
 `FrancaParser` supports `.fidl`, `.fcdl`, `.fsdl`, `.fdepl`, and `.cdepl` sources.
+Nested FCDL devices are preserved in the Franca parser's private model but ignored
+when building the shared ECU model. Multiple top-level FCDL device declarations with
+the same fully qualified name in a parsed file graph are rejected.
 To use the PDU deployment grammar for `.fdepl` and `.cdepl`, enable it explicitly:
 
 ```python

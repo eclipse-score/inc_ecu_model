@@ -123,6 +123,7 @@ class FrancaFileGraphTransformer:
 
         # Complete binding projection before model materialization.
         self._deployment_property_applier.apply_interface_deployments()
+        self._ecu_model_builder.create_ecus(self._transformed_files)
         self._ecu_model_builder.create_service_interfaces()
 
     def preserve_design(self) -> None:

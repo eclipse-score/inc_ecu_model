@@ -13,13 +13,21 @@
 
 """Build ECU models from registered Franca deployment properties."""
 
+from collections.abc import Mapping
+from pathlib import Path
+
+from score.ecu_model.architecture.ecu import Ecu
 from score.ecu_model.communication.binding import CommunicationBinding, NetworkKind, ProtocolKind
 from score.ecu_model.communication.service_interface import Broadcast, Method, ServiceInterface
 from score.ecu_model.data_types.composite import DataTypeField
+from score.ecu_model.data_types.identifier import Identifier, QualifiedName
+from score.ecu_model.model import ModelRegistry
 from score.parsers.franca_parser.deployment_property_applier import (
     DeploymentPropertyApplier,
     get_fqn,
 )
+from score.parsers.franca_parser.model.fcdl.fcdl_file import FCDLFile
+from score.parsers.franca_parser.model.franca_file import FrancaFileModel
 
 
 class EcuModelBuilder:
@@ -27,11 +35,51 @@ class EcuModelBuilder:
 
     def __init__(self, registry: DeploymentPropertyApplier) -> None:
         self._registry = registry
+        self._ecu_map: dict[str, Ecu] = {}
         self._service_interface_map: dict[tuple[str, NetworkKind], ServiceInterface] = {}
+
+    @property
+    def ecu_map(self) -> dict[str, Ecu]:
+        """Return public ECU models indexed by fully qualified name."""
+        return self._ecu_map
 
     @property
     def service_Interface_map(self) -> dict[tuple[str, NetworkKind], ServiceInterface]:
         return self._service_interface_map
+
+    def create_ecus(self, transformed_files: Mapping[Path, FrancaFileModel]) -> None:
+        """Materialize FCDL ECU targets and attach their resolved device deployment properties."""
+        franca_ecus = [
+            ecu
+            for file_model in transformed_files.values()
+            if isinstance(file_model, FCDLFile)
+            for ecu in file_model.devices or []
+        ]
+        declared_ecus: set[str] = set()
+        for franca_ecu in franca_ecus:
+            ecu_fqn = get_fqn(franca_ecu)
+            if ecu_fqn in declared_ecus:
+                raise ValueError(f"Duplicate FCDL device declaration: {ecu_fqn}")
+            declared_ecus.add(ecu_fqn)
+
+        ecus_by_fqn = {ecu.fully_qualified_name: ecu for ecu in ModelRegistry.get_all_ecus().values()}
+        for franca_ecu in franca_ecus:
+            ecu_fqn = get_fqn(franca_ecu)
+            ecu = ecus_by_fqn.get(ecu_fqn)
+            properties = self._registry.properties_for(ecu_fqn)
+            if ecu is None:
+                namespace_fqn = ecu_fqn.rpartition(".")[0]
+                namespace = QualifiedName(tuple(Identifier(part) for part in namespace_fqn.split(".") if part))
+                ecu = Ecu(
+                    name=franca_ecu.name,
+                    namespace=namespace,
+                    applications=[],
+                    deployment_properties=properties.copy(),
+                )
+                ecus_by_fqn[ecu_fqn] = ecu
+            elif properties:
+                ecu.deployment_properties = {**ecu.deployment_properties, **properties}
+            self._ecu_map[ecu_fqn] = ecu
 
     def create_service_interfaces(self) -> None:
         """Build ECU service models sharing effective registry property values."""
