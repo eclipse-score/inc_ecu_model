@@ -23,16 +23,19 @@ from lark.exceptions import VisitError
 from score.ecu_model.data_types.array import ArrayDataType
 from score.ecu_model.data_types.common import DataTypeBase, DataTypeSource
 from score.ecu_model.data_types.enum import EnumDataType
+from score.ecu_model.data_types.identifier import Identifier
 from score.ecu_model.data_types.map import MapDataType
 from score.ecu_model.data_types.primitives import PrimitiveDataType
 from score.ecu_model.data_types.struct import StructDataType
 from score.ecu_model.data_types.typedef import TypedefDataType
 from score.ecu_model.model import ModelRegistry
+from score.parsers.franca_parser.model.fidl.type_collection import TypeCollection
 from score.parsers.franca_parser.parser import FrancaParser
 from score.parsers.franca_parser.test.input_groups import make_parser
 from score.parsers.franca_parser.transformer.fdepl_transformer import FDEPLTransformer
 from score.parsers.franca_parser.transformer.fidl_transformer import FIDLTransformer
 from score.parsers.franca_parser.transformer.file_graph_transformer import FrancaFileGraphTransformer
+from score.parsers.franca_parser.transformer.transformer_utils import get_fqn_with_self_name
 
 TEST_DATA_DIRECTORY = Path(__file__).parent / "test_data" / "datatype_definitions"
 REFERENCE_DATA_DIRECTORY = Path(__file__).parent / "test_data" / "reference_resolution"
@@ -40,6 +43,23 @@ REFERENCE_DATA_DIRECTORY = Path(__file__).parent / "test_data" / "reference_reso
 
 class FIDLDatatypeTransformerTest(unittest.TestCase):
     """Verify FIDL datatype declarations transform into Orion models."""
+
+    def test_named_scope_fqn_includes_its_own_name(self) -> None:
+        with TemporaryDirectory() as directory:
+            source_file = Path(directory) / "types.fidl"
+            source_file.write_text(
+                "package example.testmodels typeCollection sampletypes { typedef Sample is UInt8 } "
+                "interface API { version { major 1 minor 0 } }",
+                encoding="utf-8",
+            )
+            graph = FrancaFileGraphTransformer(make_parser([source_file], []).parse_files())
+            graph.transform_files()
+            model = graph.transformed_files[Path(source_file.name)]
+            self.assertEqual(get_fqn_with_self_name(model.type_collections[0]), "example.testmodels.sampletypes")
+            self.assertEqual(get_fqn_with_self_name(model.interfaces[0]), "example.testmodels.API")
+            self.assertEqual(get_fqn_with_self_name(model), "example.testmodels")
+
+        self.assertEqual(get_fqn_with_self_name(TypeCollection(name=Identifier("Types"))), "Types")
 
     def test_integer_callbacks_share_literal_conversion_and_errors(self) -> None:
         callbacks = {
@@ -79,6 +99,44 @@ class FIDLDatatypeTransformerTest(unittest.TestCase):
                 array, enum = graph.transformed_files[Path(source_file.name)].type_collections[0].datatypes
                 self.assertEqual((array.dimension_min, array.dimension_max), (2, 16))
                 self.assertEqual([value.value for value in enum.values], [2, 16])
+
+    def test_inline_arrays_use_the_fidl_package_as_namespace(self) -> None:
+        for package, collection in (("example.testmodels", "sampletypes"), ("example.testmodels.sampletypes", "")):
+            with self.subTest(package=package, collection=collection), TemporaryDirectory() as directory:
+                source_file = Path(directory) / "types.fidl"
+                source_file.write_text(
+                    f"package {package} typeCollection {collection} {{ "
+                    "struct Samples { String[0,10] values } "
+                    "union Choice { UInt8[8] bytes } } "
+                    "interface API { version { major 1 minor 0 } "
+                    "attribute UInt8[8] values "
+                    "method update { in { UInt8[8] request } out { UInt8[8] response } } "
+                    "broadcast changed { out { UInt8[8] values } } }",
+                    encoding="utf-8",
+                )
+                graph = FrancaFileGraphTransformer(make_parser([source_file], []).parse_files())
+                graph.transform_files()
+                model = graph.transformed_files[Path(source_file.name)]
+                struct, union = model.type_collections[0].datatypes
+                self.assertIsInstance(struct, StructDataType)
+                self.assertEqual(struct.namespace.as_str, "example.testmodels.sampletypes")
+                (interface,) = model.interfaces
+                (attribute,) = interface.attributes.values()
+                (method,) = interface.methods.values()
+                (broadcast,) = interface.broadcasts.values()
+                for site, declaration in (
+                    ("struct field", struct.fields[0]),
+                    ("union field", union.fields[0]),
+                    ("attribute", attribute),
+                    ("method input", method.inputs[0]),
+                    ("method output", method.outputs[0]),
+                    ("broadcast output", broadcast.outputs[0]),
+                ):
+                    with self.subTest(site=site):
+                        self.assertIsInstance(declaration.data_type, ArrayDataType)
+                        self.assertEqual(declaration.data_type.namespace.as_str, package)
+                        self.assertTrue(declaration.data_type.is_inline)
+                        self.assertIsNone(declaration.data_type.name)
 
     def test_array_bounds_and_enum_values_reject_nonzero_decimal_leading_zeros(self) -> None:
         for literal in ("08", "010"):

@@ -125,6 +125,7 @@ class FIDLTransformer(FrancaFileTransformer):
         self._pending_datatype_references_by_declaration: dict[int, list[PendingDatatypeReference]] = {}
         self._pending_datatype_references: list[PendingDatatypeReference] = []
         self._pending_design_enums: list[EnumDataType] = []
+        self._inline_arrays: list[ArrayDataType] = []
 
     @property
     def pending_datatype_references(self) -> list[PendingDatatypeReference]:
@@ -162,15 +163,16 @@ class FIDLTransformer(FrancaFileTransformer):
             names.append(type_def_scope.name)
         return QualifiedName(tuple(names))
 
-    @classmethod
-    def _apply_declaration_metadata(cls, file_model: FIDLFileModel) -> None:
-        """Set package namespaces on scopes and qualified namespaces and source URIs on their datatypes."""
+    def _apply_declaration_metadata(self, file_model: FIDLFileModel) -> None:
+        """Set declaration metadata and preserve the source package on inline arrays."""
         for type_def_scope in [*file_model.type_collections, *file_model.interfaces]:
             type_def_scope.namespace = file_model.namespace
-            namespace = cls._declaration_namespace(file_model.namespace, type_def_scope)
+            namespace = self._declaration_namespace(file_model.namespace, type_def_scope)
             for datatype in type_def_scope.datatypes:
                 datatype.namespace = namespace
                 datatype.source_uri = str(file_model.file_path)
+        for array in self._inline_arrays:
+            array.namespace = file_model.namespace
 
     @staticmethod
     def _next_enum_value(value: int | float | bool | str | None) -> int:
@@ -457,7 +459,7 @@ class FIDLTransformer(FrancaFileTransformer):
 
     @v_args(inline=True)
     def fi_element_declaration(self, data_type: object, *elements: object) -> DataTypeField:
-        """Transform a FIDL struct or union field declaration."""
+        """Transform a FIDL field, parameter, or attribute declaration."""
         field_name = next(element for element in elements if isinstance(element, Identifier))
         dimensions = next((element for element in elements if isinstance(element, tuple)), None)
         if dimensions is not None:
@@ -470,6 +472,7 @@ class FIDLTransformer(FrancaFileTransformer):
                 dimension_max=dimension_max,
             )
             self._validate_design_array(data_type, f"inline array in field {field_name.as_str}")
+            self._inline_arrays.append(data_type)
         return DataTypeField(name=field_name, data_type=data_type)
 
     @staticmethod

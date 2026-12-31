@@ -16,29 +16,10 @@
 from pathlib import Path
 
 from score.ecu_model.data_types.identifier import Identifier, QualifiedName
-from score.parsers.franca_parser.model.cdepl.device_deployment import AdapterDeployment
 from score.parsers.franca_parser.model.fcdl.components import ComponentType
-
-
-def get_fqn_with_self_name(element):
-    parts = []
-    seen = set()
-    while element is not None:
-        if id(element) in seen:
-            raise RuntimeError("Circular model containment")
-        seen.add(id(element))
-        if hasattr(element, "namespace"):
-            namespace = element.namespace
-            if namespace is not None:
-                parts.insert(0, namespace.as_str)
-            break
-        name = getattr(element, "name", None)
-        if name is None and isinstance(element, AdapterDeployment):
-            name = getattr(element.target, "name", None)
-        if name is not None:
-            parts.insert(0, name.as_str)
-        element = getattr(element, "container", None)
-    return ".".join(parts)
+from score.parsers.franca_parser.transformer.transformer_utils import (
+    get_fqn_with_self_name as get_fqn_with_self_name,
+)
 
 
 def _as_fqn(name):
